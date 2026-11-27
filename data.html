@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>binfobits — Multi-Layer Data Table</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="brand-header">
+      <div class="brand-left">
+        <div class="brand-identity-row">
+          <div class="brand-logo-slot" id="jsLogoMount"></div>
+          <span class="brand-caption">PRECISION THROUGH STRUCTURE</span>
+        </div>
+        <p class="brand-desc">
+          Multi-layer probability data matrix across 1h to 48h range oscillation windows.
+        </p>
+        <nav class="header-nav-links" aria-label="Header Navigation Tabs">
+          <a href="index.html" class="header-nav-btn">Dashboard</a>
+          <a href="data.html" class="header-nav-btn active">Data</a>
+          <a href="info.html" class="header-nav-btn">Info</a>
+          <a href="fund.html" class="header-nav-btn">Fund</a>
+        </nav>
+      </div>
+      <div class="price-box">
+        <div style="font-size:0.7rem; color:var(--text-muted); letter-spacing:0.5px;">LIVE / LAST PRICE</div>
+        <div id="hdrPrice" style="font-size:1.25rem; font-weight:800; color:var(--accent-gold);">--</div>
+      </div>
+    </header>
+
+    <div class="fetch-bar">
+      <span class="ticker-badge" id="activePairBadge">BTCUSDT • USDⓈ-M PERP</span>
+      <input id="tokenInput" type="text" value="BTC" placeholder="Enter token (e.g. BTC, ETH, CAP)" onkeydown="if(event.key==='Enter') generateFromBinance()" />
+      <button class="btn-gold" onclick="generateFromBinance()">Fetch JSON Data</button>
+      <span class="status-note" id="statusText">Ready</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Layer / TF</th>
+            <th>Osc. Pos</th>
+            <th>Range (Low – High)</th>
+            <th>Mid &amp; Width</th>
+            <th>Prob. Setup</th>
+            <th>Entry / Target / SL</th>
+          </tr>
+        </thead>
+        <tbody id="matrixBody"></tbody>
+      </table>
+    </div>
+
+    <footer class="pro-footer main-page-footer">
+      <div class="pro-footer-copy">
+        &copy; <span class="brand-accent">binfobits</span> <span class="copy-year">2026</span>
+      </div>
+      <div class="pro-footer-nav">
+        <a href="data.html">Data</a>
+        <span class="sep">|</span>
+        <a href="info.html">Info</a>
+        <span class="sep">|</span>
+        <a href="fund.html">Fund</a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Auto-render matrix table directly on standalone data page load
+    window.addEventListener('load', () => {
+      const origGen = generateFromBinance;
+      generateFromBinance = async function() {
+        await origGen();
+        renderStandaloneMatrix();
+      };
+      renderStandaloneMatrix();
+    });
+
+    function renderStandaloneMatrix() {
+      const tbody = document.getElementById("matrixBody");
+      if (!tbody || !currentLayersData.length) return;
+      tbody.innerHTML = currentLayersData.map(l => `
+        <tr onclick="location.href='index.html'">
+          <td><strong>${l.label}</strong></td>
+          <td>${l.oscPosPct.toFixed(1)}%</td>
+          <td>$${fmt(l.low)} – $${fmt(l.high)}</td>
+          <td>Mid: $${fmt(l.mid)}<br><span style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</span></td>
+          <td><span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span><br><small>${l.setupTitle}</small></td>
+          <td>
+            Entry: <strong>$${fmt(l.entryLow)}–$${fmt(l.entryHigh)}</strong><br>
+            Target: <span class="${l.direction === 'short' ? 'dn' : 'up'}">$${fmt(l.t1)}–$${fmt(l.t2)}</span><br>
+            Stop: <span class="sl">$${fmt(l.sl)}</span>
+          </td>
+        </tr>
+      `).join("");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>binfobits — Support &amp; AI Integration Fund</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="brand-header">
+      <div class="brand-left">
+        <div class="brand-identity-row">
+          <div class="brand-logo-slot" id="jsLogoMount"></div>
+          <span class="brand-caption">PRECISION THROUGH STRUCTURE</span>
+        </div>
+        <p class="brand-desc">
+          Support community development, AI engine integration, and infrastructure funding.
+        </p>
+        <nav class="header-nav-links" aria-label="Header Navigation Tabs">
+          <a href="index.html" class="header-nav-btn">Dashboard</a>
+          <a href="data.html" class="header-nav-btn">Data</a>
+          <a href="info.html" class="header-nav-btn">Info</a>
+          <a href="fund.html" class="header-nav-btn active">Fund</a>
+        </nav>
+      </div>
+    </header>
+
+    <div style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:16px; padding:24px; margin-bottom:24px;">
+      <h2 style="color:var(--accent-gold); margin-bottom:12px;">Support &amp; AI Integration Fund</h2>
+
+      <div class="detail-rationale" style="margin-bottom:16px;">
+        <strong>Free for Everyone:</strong> This project service is completely <strong>free for everyone</strong> to use.
+      </div>
+
+      <div class="detail-rationale" style="margin-bottom:20px;">
+        <strong>Why Fund:</strong> If you find these multi-timeframe box calculations helpful and would like to support ongoing platform improvements and upcoming <strong>AI integration</strong>, your contribution helps accelerate development, automation, and research.
+      </div>
+
+      <h3 style="color:var(--accent-amber-soft); font-size:1.05rem; margin-bottom:10px;">Funding Addresses / Crypto Support</h3>
+      <div class="wallet-list" id="standaloneWalletList"></div>
+    </div>
+
+    <footer class="pro-footer main-page-footer">
+      <div class="pro-footer-copy">
+        &copy; <span class="brand-accent">binfobits</span> <span class="copy-year">2026</span>
+      </div>
+      <div class="pro-footer-nav">
+        <a href="data.html">Data</a>
+        <span class="sep">|</span>
+        <a href="info.html">Info</a>
+        <span class="sep">|</span>
+        <a href="fund.html">Fund</a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    window.addEventListener('load', () => {
+      const container = document.getElementById("standaloneWalletList");
+      if (container && typeof renderFundWalletsHtml === 'function') {
+        container.innerHTML = renderFundWalletsHtml();
+      }
+    });
+  </script>
+</body>
+</html>
