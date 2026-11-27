@@ -38,9 +38,10 @@ body {
 
 .container { max-width: 1380px; margin: 0 auto; }
 
+/* Header Styling - Compact & Professional Tagline */
 .brand-header {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-  gap: 18px; margin-bottom: 16px; padding: 20px 24px;
+  gap: 16px; margin-bottom: 16px; padding: 18px 22px;
   background:
     radial-gradient(circle at top left, rgba(252, 211, 77, 0.13), transparent 55%),
     linear-gradient(135deg, #121826 0%, #0a0d14 100%);
@@ -49,33 +50,35 @@ body {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
 }
 
-.brand-left { display: flex; flex-direction: column; gap: 7px; max-width: 780px; }
+.brand-left { display: flex; flex-direction: column; gap: 6px; max-width: 780px; }
 
 .brand-identity-row {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
 }
 
 .brand-logo-slot {
-  display: inline-flex; align-items: center; gap: 10px;
+  display: inline-flex; align-items: center; gap: 8px;
 }
 
 .brand-wordmark {
-  font-size: 1.72rem; font-weight: 900; letter-spacing: -0.4px;
+  font-size: 1.65rem; font-weight: 900; letter-spacing: -0.4px;
   background: linear-gradient(90deg, #fffdf5 12%, #fcd34d 92%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 
+/* Sleek, Compact Tagline Badge */
 .brand-caption {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.65rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
   color: var(--accent-amber-soft);
-  background: rgba(252, 211, 77, 0.1);
-  border: 1px solid rgba(252, 211, 77, 0.28);
-  padding: 4px 11px; border-radius: 999px;
+  background: rgba(252, 211, 77, 0.08);
+  border: 1px solid rgba(252, 211, 77, 0.22);
+  padding: 2px 8px; border-radius: 999px;
+  white-space: nowrap; margin-top: 2px;
 }
 
 .brand-desc {
-  font-size: 0.9rem; color: var(--text-secondary); font-weight: 500; line-height: 1.48;
+  font-size: 0.88rem; color: var(--text-secondary); font-weight: 500; line-height: 1.45;
 }
 
 .header-nav-links {
@@ -100,7 +103,7 @@ body {
 .price-box {
   text-align: right; font-variant-numeric: tabular-nums;
   background: #0d121c; border: 1px solid var(--border-subtle);
-  padding: 11px 16px; border-radius: 12px; min-width: 155px;
+  padding: 10px 15px; border-radius: 12px; min-width: 150px;
 }
 
 .fetch-bar {
@@ -247,7 +250,7 @@ tbody tr:hover { background: var(--bg-hover); }
 
 .close-btn {
   background: #171e2d; border: 1px solid var(--border-subtle); color: var(--text-primary);
-  padding: 7px 13px; border-radius: 9px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  padding: 7px 13px; border-radius: 999px; font-weight: 700; cursor: pointer; flex-shrink: 0;
 }
 .close-btn:hover { border-color: #fda4af; color: #fda4af; }
 
@@ -261,16 +264,13 @@ tbody tr:hover { background: var(--bg-hover); }
   padding: 13px 15px; font-size: 0.89rem; color: var(--text-secondary); line-height: 1.6; margin-top: 12px;
 }
 
-.wallet-list {
-  display: flex; flex-direction: column; gap: 12px; margin-top: 14px;
-}
+.wallet-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
 
 .address-box {
   background: #090d14; border: 1px solid rgba(252, 211, 77, 0.28);
   border-radius: 12px; padding: 13px 16px; display: flex; flex-wrap: wrap;
   justify-content: space-between; align-items: center; gap: 12px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  transition: border-color 0.15s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); transition: border-color 0.15s ease;
 }
 .address-box:hover { border-color: var(--accent-gold); }
 
@@ -287,9 +287,7 @@ tbody tr:hover { background: var(--bg-hover); }
   transition: all 0.15s ease; white-space: nowrap;
 }
 .copy-mini-btn:hover { background: rgba(252, 211, 77, 0.28); border-color: var(--accent-gold); }
-.copy-mini-btn.copied {
-  background: var(--long-bg); border-color: var(--long-border); color: var(--long-text);
-}
+.copy-mini-btn.copied { background: var(--long-bg); border-color: var(--long-border); color: var(--long-text); }
 
 .detail-footer-wrap {
   margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-subtle);
@@ -314,7 +312,5 @@ tbody tr:hover { background: var(--bg-hover); }
   color: var(--accent-amber-soft); font-size: 0.8rem; font-weight: 700;
   padding: 3px 10px; border-radius: 999px; cursor: pointer; text-decoration: none; transition: all 0.15s ease;
 }
-.pro-footer-nav a:hover {
-  background: rgba(252, 211, 77, 0.2); border-color: var(--accent-gold); color: var(--accent-gold);
-}
+.pro-footer-nav a:hover { background: rgba(252, 211, 77, 0.2); border-color: var(--accent-gold); color: var(--accent-gold); }
 .main-page-footer { margin-top: 24px; }

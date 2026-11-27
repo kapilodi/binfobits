@@ -6,29 +6,9 @@
   <title>binfobits — Multi-Layer Data Table</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body data-page-id="data">
   <div class="container">
-    <header class="brand-header">
-      <div class="brand-left">
-        <div class="brand-identity-row">
-          <div class="brand-logo-slot" id="jsLogoMount"></div>
-          <span class="brand-caption">PRECISION THROUGH STRUCTURE</span>
-        </div>
-        <p class="brand-desc">
-          Multi-layer probability data matrix across 1h to 48h range oscillation windows.
-        </p>
-        <nav class="header-nav-links" aria-label="Header Navigation Tabs">
-          <a href="index.html" class="header-nav-btn">Dashboard</a>
-          <a href="data.html" class="header-nav-btn active">Data</a>
-          <a href="info.html" class="header-nav-btn">Info</a>
-          <a href="fund.html" class="header-nav-btn">Fund</a>
-        </nav>
-      </div>
-      <div class="price-box">
-        <div style="font-size:0.7rem; color:var(--text-muted); letter-spacing:0.5px;">LIVE / LAST PRICE</div>
-        <div id="hdrPrice" style="font-size:1.25rem; font-weight:800; color:var(--accent-gold);">--</div>
-      </div>
-    </header>
+    <div id="header-placeholder"></div>
 
     <div class="fetch-bar">
       <span class="ticker-badge" id="activePairBadge">BTCUSDT • USDⓈ-M PERP</span>
@@ -53,18 +33,7 @@
       </table>
     </div>
 
-    <footer class="pro-footer main-page-footer">
-      <div class="pro-footer-copy">
-        &copy; <span class="brand-accent">binfobits</span> <span class="copy-year">2026</span>
-      </div>
-      <div class="pro-footer-nav">
-        <a href="data.html">Data</a>
-        <span class="sep">|</span>
-        <a href="info.html">Info</a>
-        <span class="sep">|</span>
-        <a href="fund.html">Fund</a>
-      </div>
-    </footer>
+    <div id="footer-placeholder"></div>
   </div>
 
   <script src="app.js"></script>

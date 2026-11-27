@@ -1,7 +1,21 @@
-// Build compact geometric logo + wordmark in JS
-(function mountBrandLogo() {
+// Modular Component Loader for Header & Footer
+async function loadComponent(placeholderId, filename, onComplete) {
+  const elem = document.getElementById(placeholderId);
+  if (!elem) return;
+  try {
+    const res = await fetch(filename);
+    if (res.ok) {
+      elem.innerHTML = await res.text();
+      if (onComplete) onComplete();
+    }
+  } catch (e) {
+    console.warn(`Could not load ${filename} dynamically, fallback active.`);
+  }
+}
+
+function mountBrandLogo() {
   const mount = document.getElementById("jsLogoMount");
-  if (!mount) return;
+  if (!mount || mount.children.length > 0) return;
 
   const svgNS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNS, "svg");
@@ -52,13 +66,30 @@
 
   mount.appendChild(svg);
   mount.appendChild(word);
-})();
+}
+
+function updateActiveNavState() {
+  const pageId = document.body.getAttribute("data-page-id");
+  if (!pageId) return;
+  document.querySelectorAll(".header-nav-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-page") === pageId);
+  });
+}
+
+// Init Components on Load
+window.addEventListener("DOMContentLoaded", () => {
+  loadComponent("header-placeholder", "header.html", () => {
+    mountBrandLogo();
+    updateActiveNavState();
+  });
+  loadComponent("footer-placeholder", "footer.html");
+  loadComponent("modal-footer-placeholder", "footer.html");
+});
 
 const FAPI_BASE = "https://fapi.binance.com";
 const DATA_BASE = "https://fapi.binance.com/futures/data";
 const BINANCE_REF_ID = "1142705591";
 
-// Exact wallet addresses matching user's deposit screenshots:
 const FUND_WALLETS = [
   { id: "usdt_bep20", label: "USDT (BEP20 — BNB Smart Chain)", address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
   { id: "usdt_tron",  label: "USDT (TRC20 — TRON Network)",     address: "TBoyYk2cZFDjUnzHPFdhfa1HgzoZvMt1C8" },

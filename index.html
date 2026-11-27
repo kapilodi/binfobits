@@ -6,29 +6,9 @@
   <title>binfobits — Main Dashboard</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body data-page-id="index">
   <div class="container">
-    <header class="brand-header">
-      <div class="brand-left">
-        <div class="brand-identity-row">
-          <div class="brand-logo-slot" id="jsLogoMount"></div>
-          <span class="brand-caption">PRECISION THROUGH STRUCTURE</span>
-        </div>
-        <p class="brand-desc">
-          Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts.
-        </p>
-        <nav class="header-nav-links" aria-label="Header Navigation Tabs">
-          <a href="index.html" class="header-nav-btn active">Dashboard</a>
-          <a href="data.html" class="header-nav-btn">Data</a>
-          <a href="info.html" class="header-nav-btn">Info</a>
-          <a href="fund.html" class="header-nav-btn">Fund</a>
-        </nav>
-      </div>
-      <div class="price-box">
-        <div style="font-size:0.7rem; color:var(--text-muted); letter-spacing:0.5px;">LIVE / LAST PRICE</div>
-        <div id="hdrPrice" style="font-size:1.25rem; font-weight:800; color:var(--accent-gold);">--</div>
-      </div>
-    </header>
+    <div id="header-placeholder"></div>
 
     <div class="fetch-bar">
       <span class="ticker-badge" id="activePairBadge">BTCUSDT • USDⓈ-M PERP</span>
@@ -39,18 +19,7 @@
 
     <section class="box-ribbon" id="cardsContainer"></section>
 
-    <footer class="pro-footer main-page-footer">
-      <div class="pro-footer-copy">
-        &copy; <span class="brand-accent">binfobits</span> <span class="copy-year">2026</span>
-      </div>
-      <div class="pro-footer-nav">
-        <a href="data.html">Data</a>
-        <span class="sep">|</span>
-        <a href="info.html">Info</a>
-        <span class="sep">|</span>
-        <a href="fund.html">Fund</a>
-      </div>
-    </footer>
+    <div id="footer-placeholder"></div>
   </div>
 
   <!-- Detail Modal Overlay -->
@@ -78,18 +47,7 @@
           <a id="modalTradeBtn" href="#" target="_blank" rel="noopener noreferrer" class="trade-link">⚡ Trade on Binance ↗</a>
         </div>
 
-        <footer class="pro-footer">
-          <div class="pro-footer-copy">
-            &copy; <span class="brand-accent">binfobits</span> <span class="copy-year">2026</span>
-          </div>
-          <div class="pro-footer-nav">
-            <a href="data.html">Data</a>
-            <span class="sep">|</span>
-            <a href="info.html">Info</a>
-            <span class="sep">|</span>
-            <a href="fund.html">Fund</a>
-          </div>
-        </footer>
+        <div id="modal-footer-placeholder"></div>
       </div>
     </div>
   </div>
