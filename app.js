@@ -1,69 +1,28 @@
-// Build compact geometric logo + wordmark in JS
-(function mountBrandLogo() {
-  const mount = document.getElementById("jsLogoMount");
-  if (!mount) return;
-
-  const svgNS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("width", "36");
-  svg.setAttribute("height", "36");
-  svg.setAttribute("viewBox", "0 0 36 36");
-  svg.setAttribute("aria-hidden", "true");
-
-  const bg = document.createElementNS(svgNS, "rect");
-  bg.setAttribute("x", "1");
-  bg.setAttribute("y", "1");
-  bg.setAttribute("width", "34");
-  bg.setAttribute("height", "34");
-  bg.setAttribute("rx", "9");
-  bg.setAttribute("fill", "#151c2b");
-  bg.setAttribute("stroke", "#fcd34d");
-  bg.setAttribute("stroke-width", "1.4");
-  svg.appendChild(bg);
-
-  const box = document.createElementNS(svgNS, "rect");
-  box.setAttribute("x", "8");
-  box.setAttribute("y", "10");
-  box.setAttribute("width", "11");
-  box.setAttribute("height", "16");
-  box.setAttribute("rx", "2.5");
-  box.setAttribute("fill", "rgba(252, 211, 77, 0.16)");
-  box.setAttribute("stroke", "#fcd34d");
-  box.setAttribute("stroke-width", "1.5");
-  svg.appendChild(box);
-
-  const bits = [
-    { cx: "24.5", cy: "11.5", r: "2.4", fill: "#6ee7b7" },
-    { cx: "24.5", cy: "18",   r: "2.4", fill: "#fcd34d" },
-    { cx: "24.5", cy: "24.5", r: "2.4", fill: "#7dd3fc" }
-  ];
-  bits.forEach(b => {
-    const c = document.createElementNS(svgNS, "circle");
-    c.setAttribute("cx", b.cx);
-    c.setAttribute("cy", b.cy);
-    c.setAttribute("r", b.r);
-    c.setAttribute("fill", b.fill);
-    svg.appendChild(c);
-  });
-
-  const word = document.createElement("span");
-  word.className = "brand-wordmark";
-  word.textContent = "binfobits";
-
-  mount.appendChild(svg);
-  mount.appendChild(word);
-})();
-
 const FAPI_BASE = "https://fapi.binance.com";
 const DATA_BASE = "https://fapi.binance.com/futures/data";
 const BINANCE_REF_ID = "1142705591";
 
+const FALLBACK_README_TEXT = "Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.";
+
+// Sorted USD-M Perpetual tokens list (used immediately & enriched via live exchangeInfo)
+const FALLBACK_PERP_TOKENS = [
+  "1000PEPE", "1000SHIB", "AAVE", "ADA", "APT", "ARB", "ATOM", "AVAX", "BCH", "BNB",
+  "BONK", "BTC", "CAP", "DOGE", "DOT", "ENA", "ETH", "FIL", "HBAR", "LINK",
+  "LTC", "MUBARAK", "NEAR", "OM", "ONDO", "PEPE", "PIEVERSE", "PROM", "SOL", "SOON",
+  "SUI", "TON", "TRX", "VIRTUAL", "WIF", "XLM", "XRP", "ZEC"
+];
+
+let availablePerpTokens = [...FALLBACK_PERP_TOKENS].sort((a, b) => a.localeCompare(b));
+let filteredSuggestions = [];
+let activeSuggestIndex = -1;
+
 const FUND_WALLETS = [
-  { id: "usdt_bep20", label: "USDT (BEP20 — BNB Smart Chain)", address: "ADD_USDT_BEP20_WALLET_ADDRESS" },
-  { id: "usdt_trc20", label: "USDT (TRC20 — Tron Network)", address: "ADD_USDT_TRC20_WALLET_ADDRESS" },
-  { id: "usdc_bep20", label: "USDC (BEP20 — BNB Smart Chain)", address: "ADD_USDC_BEP20_WALLET_ADDRESS" },
-  { id: "usdc_erc20", label: "USDC (ERC20 — Ethereum)", address: "ADD_USDC_ERC20_WALLET_ADDRESS" },
-  { id: "ref_id",     label: "Temporary Support Reference (Binance Referral ID)", address: BINANCE_REF_ID }
+  { id: "usdt_bep20", label: "USDT (BEP20 — BNB Smart Chain)", address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
+  { id: "usdt_tron",  label: "USDT (TRC20 — TRON Network)",     address: "TBoyYk2cZFDjUnzHPFdhfa1HgzoZvMt1C8" },
+  { id: "usdt_base",  label: "USDT (Base Network)",             address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
+  { id: "usdc_bep20", label: "USDC (BEP20 — BNB Smart Chain)", address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
+  { id: "usdc_eth",   label: "USDC (ERC20 — Ethereum Network)",address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
+  { id: "ref_id",     label: "Binance Referral Support ID",     address: BINANCE_REF_ID }
 ];
 
 const TIMEFRAMES = [
@@ -79,11 +38,424 @@ const TIMEFRAMES = [
 let fetchTimestamp = Date.now();
 let currentLayersData = [];
 let currentSymbol = "BTCUSDT";
-let activeLayerIndex = 0;
-let currentModalTab = "detail";
+let progressTimer = null;
 
-const currentYear = new Date().getFullYear();
-document.querySelectorAll(".copy-year").forEach(el => { el.textContent = currentYear; });
+function mountBrandLogo() {
+  const mount = document.getElementById("jsLogoMount");
+  if (!mount || mount.children.length > 0) return;
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("width", "34");
+  svg.setAttribute("height", "34");
+  svg.setAttribute("viewBox", "0 0 36 36");
+  svg.setAttribute("aria-hidden", "true");
+
+  const bg = document.createElementNS(svgNS, "rect");
+  bg.setAttribute("x", "1"); bg.setAttribute("y", "1");
+  bg.setAttribute("width", "34"); bg.setAttribute("height", "34");
+  bg.setAttribute("rx", "9"); bg.setAttribute("fill", "#151c2b");
+  bg.setAttribute("stroke", "#fcd34d"); bg.setAttribute("stroke-width", "1.4");
+  svg.appendChild(bg);
+
+  const box = document.createElementNS(svgNS, "rect");
+  box.setAttribute("x", "8"); box.setAttribute("y", "10");
+  box.setAttribute("width", "11"); box.setAttribute("height", "16");
+  box.setAttribute("rx", "2.5"); box.setAttribute("fill", "rgba(252, 211, 77, 0.16)");
+  box.setAttribute("stroke", "#fcd34d"); box.setAttribute("stroke-width", "1.5");
+  svg.appendChild(box);
+
+  const bits = [
+    { cx: "24.5", cy: "11.5", r: "2.4", fill: "#6ee7b7" },
+    { cx: "24.5", cy: "18",   r: "2.4", fill: "#fcd34d" },
+    { cx: "24.5", cy: "24.5", r: "2.4", fill: "#7dd3fc" }
+  ];
+  bits.forEach(b => {
+    const c = document.createElementNS(svgNS, "circle");
+    c.setAttribute("cx", b.cx); c.setAttribute("cy", b.cy); c.setAttribute("r", b.r);
+    c.setAttribute("fill", b.fill);
+    svg.appendChild(c);
+  });
+
+  const word = document.createElement("span");
+  word.className = "brand-wordmark";
+  word.textContent = "binfobits";
+
+  mount.appendChild(svg);
+  mount.appendChild(word);
+}
+
+function hideCurrentPageNavLinks() {
+  const pageId = document.body.getAttribute("data-page-id");
+  if (!pageId) return;
+
+  document.querySelectorAll(".header-nav-btn").forEach(btn => {
+    if (btn.getAttribute("data-page") === pageId) {
+      btn.style.display = "none";
+    }
+  });
+
+  document.querySelectorAll("#footerNavLinks a").forEach(link => {
+    if (link.getAttribute("data-page") === pageId) {
+      const sepAfter = link.nextElementSibling;
+      if (sepAfter && sepAfter.classList.contains("sep")) {
+        sepAfter.remove();
+      } else {
+        const prevSep = link.previousElementSibling;
+        if (prevSep && prevSep.classList.contains("sep")) prevSep.remove();
+      }
+      link.remove();
+    }
+  });
+
+  const footerNav = document.getElementById("footerNavLinks");
+  if (footerNav) {
+    const children = Array.from(footerNav.children);
+    if (children.length && children[children.length - 1].classList.contains("sep")) {
+      children[children.length - 1].remove();
+    }
+    if (children.length && children[0].classList.contains("sep")) {
+      children[0].remove();
+    }
+  }
+}
+
+async function loadReadmeDescription() {
+  const mount = document.getElementById("readmeTextMount");
+  if (!mount) return;
+  try {
+    const res = await fetch("README.md", { cache: "no-store" });
+    if (!res.ok) throw new Error("README fetch failed");
+    const md = await res.text();
+    const lines = md.split("\n").map(l => l.trim()).filter(Boolean);
+    const bodyLines = lines.filter(l => !l.startsWith("#"));
+    const cleanText = (bodyLines.length ? bodyLines.join(" ") : md).replace(/\*\*/g, "");
+    mount.textContent = cleanText;
+  } catch {
+    mount.textContent = FALLBACK_README_TEXT;
+  }
+}
+
+async function loadComponent(placeholderId, filename, onComplete) {
+  const elem = document.getElementById(placeholderId);
+  if (!elem) return;
+  try {
+    const res = await fetch(filename, { cache: "no-store" });
+    if (res.ok) {
+      elem.innerHTML = await res.text();
+      if (onComplete) onComplete();
+    }
+  } catch (e) {
+    console.warn(`Could not load ${filename}`);
+  }
+}
+
+async function syncUsdMPerpTokenList() {
+  try {
+    const info = await safeFetchJson(`${FAPI_BASE}/fapi/v1/exchangeInfo`);
+    if (info && Array.isArray(info.symbols)) {
+      const symbols = info.symbols
+        .filter(s => s.contractType === "PERPETUAL" && s.status === "TRADING" && s.quoteAsset === "USDT")
+        .map(s => String(s.baseAsset || s.symbol.replace(/USDT$/, "")).toUpperCase());
+      if (symbols.length > 0) {
+        availablePerpTokens = Array.from(new Set(symbols)).sort((a, b) => a.localeCompare(b));
+      }
+    }
+  } catch {
+    // Keep sorted fallback list
+  }
+}
+
+function positionSuggestMenuDirection() {
+  const menu = document.getElementById("tokenSuggestMenu");
+  const input = document.getElementById("tokenInput");
+  if (!menu || !input) return;
+
+  const rect = input.getBoundingClientRect();
+  const vv = window.visualViewport;
+  const visibleBottom = vv ? (vv.offsetTop + vv.height) : window.innerHeight;
+  const spaceBelow = visibleBottom - rect.bottom;
+  const spaceAbove = rect.top - (vv ? vv.offsetTop : 0);
+
+  if (spaceBelow < 230 && spaceAbove > spaceBelow) {
+    menu.classList.add("drop-up");
+  } else {
+    menu.classList.remove("drop-up");
+  }
+}
+
+function renderTokenSuggestions(queryText = "") {
+  const menu = document.getElementById("tokenSuggestMenu");
+  if (!menu) return;
+
+  const q = queryText.trim().toUpperCase().replace(/USDT$/, "");
+  const sortedPool = [...availablePerpTokens].sort((a, b) => a.localeCompare(b));
+
+  if (!q) {
+    filteredSuggestions = sortedPool.slice(0, 15);
+  } else {
+    const startsWithMatches = sortedPool.filter(sym => sym.startsWith(q));
+    const includesMatches = sortedPool.filter(sym => !sym.startsWith(q) && sym.includes(q));
+    filteredSuggestions = [...startsWithMatches, ...includesMatches].slice(0, 20);
+  }
+
+  activeSuggestIndex = filteredSuggestions.length > 0 ? 0 : -1;
+
+  if (filteredSuggestions.length === 0) {
+    menu.innerHTML = `
+      <div class="token-suggest-header">
+        <span>USDⓈ-M PERPETUALS</span>
+        <span>0 matches</span>
+      </div>
+      <div class="token-suggest-empty">No matching perpetual token. Press Enter to check "${q}USDT".</div>
+    `;
+    positionSuggestMenuDirection();
+    menu.classList.add("open");
+    return;
+  }
+
+  menu.innerHTML = `
+    <div class="token-suggest-header">
+      <span>USDⓈ-M PERPETUALS (SORTED)</span>
+      <span>${filteredSuggestions.length} shown</span>
+    </div>
+    ${filteredSuggestions.map((baseSym, idx) => `
+      <button
+        type="button"
+        class="token-suggest-item ${idx === activeSuggestIndex ? "active" : ""}"
+        onmousedown="selectSuggestedToken(event, '${baseSym}')"
+        ontouchstart="selectSuggestedToken(event, '${baseSym}')"
+      >
+        <span class="token-sym-main">
+          <span class="token-base-code">${baseSym}</span>
+          <span class="token-pair-sub">${baseSym}USDT</span>
+        </span>
+        <span class="token-type-pill">PERP</span>
+      </button>
+    `).join("")}
+  `;
+
+  positionSuggestMenuDirection();
+  menu.classList.add("open");
+}
+
+function handleTokenInputFocus() {
+  const input = document.getElementById("tokenInput");
+  renderTokenSuggestions(input ? input.value : "");
+}
+
+function handleTokenInputChange() {
+  const input = document.getElementById("tokenInput");
+  if (!input) return;
+  input.value = input.value.toUpperCase();
+  renderTokenSuggestions(input.value);
+}
+
+function closeTokenSuggestMenu() {
+  const menu = document.getElementById("tokenSuggestMenu");
+  if (menu) menu.classList.remove("open");
+}
+
+function selectSuggestedToken(event, baseSym) {
+  if (event) event.preventDefault();
+  const input = document.getElementById("tokenInput");
+  if (input) input.value = baseSym;
+  closeTokenSuggestMenu();
+
+  const pageId = document.body.getAttribute("data-page-id");
+  if (pageId === "box") {
+    runStrategyEngine();
+  } else if (pageId === "data") {
+    generateFromBinance();
+  }
+}
+
+function handleTokenKeyDown(event, mode = "engine") {
+  const menu = document.getElementById("tokenSuggestMenu");
+  const isOpen = menu && menu.classList.contains("open") && filteredSuggestions.length > 0;
+
+  if (event.key === "ArrowDown") {
+    if (!isOpen) {
+      handleTokenInputFocus();
+      return;
+    }
+    event.preventDefault();
+    activeSuggestIndex = (activeSuggestIndex + 1) % filteredSuggestions.length;
+    highlightActiveSuggestion();
+    return;
+  }
+
+  if (event.key === "ArrowUp") {
+    if (!isOpen) return;
+    event.preventDefault();
+    activeSuggestIndex = (activeSuggestIndex - 1 + filteredSuggestions.length) % filteredSuggestions.length;
+    highlightActiveSuggestion();
+    return;
+  }
+
+  if (event.key === "Escape") {
+    closeTokenSuggestMenu();
+    return;
+  }
+
+  if (event.key === "Enter") {
+    const input = document.getElementById("tokenInput");
+    if (isOpen && activeSuggestIndex >= 0 && input && !input.value.trim()) {
+      input.value = filteredSuggestions[activeSuggestIndex];
+    }
+    closeTokenSuggestMenu();
+    if (mode === "engine") {
+      runStrategyEngine();
+    } else {
+      generateFromBinance();
+    }
+  }
+}
+
+function highlightActiveSuggestion() {
+  const menu = document.getElementById("tokenSuggestMenu");
+  if (!menu) return;
+  const items = menu.querySelectorAll(".token-suggest-item");
+  items.forEach((el, idx) => {
+    const active = idx === activeSuggestIndex;
+    el.classList.toggle("active", active);
+    if (active) el.scrollIntoView({ block: "nearest" });
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const wrapper = document.getElementById("tokenSearchWrapper");
+  if (wrapper && !wrapper.contains(e.target)) {
+    closeTokenSuggestMenu();
+  }
+});
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", positionSuggestMenuDirection);
+  window.visualViewport.addEventListener("scroll", positionSuggestMenuDirection);
+}
+window.addEventListener("resize", positionSuggestMenuDirection);
+
+function showJsProgressLoader(labelText = "Generating strategy boxes...") {
+  const mount = document.getElementById("loaderMount");
+  if (!mount) return;
+  clearInterval(progressTimer);
+
+  mount.innerHTML = `
+    <div class="engine-loader-box" id="activeJsLoader">
+      <div class="loader-top-row">
+        <div class="loader-left-group">
+          <div class="js-spinner-ring" aria-hidden="true"></div>
+          <div>
+            <div style="font-size:0.86rem; font-weight:800; color:var(--accent-gold);" id="loaderStepText">${labelText}</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">Scanning 1h–48h oscillation ranges &amp; probability setups</div>
+          </div>
+        </div>
+        <span id="loaderPercentText" style="font-size:0.84rem; font-weight:800; color:var(--accent-amber-soft); font-variant-numeric:tabular-nums;">15%</span>
+      </div>
+      <div class="js-progress-track">
+        <div class="js-progress-bar" id="loaderProgressBar" style="width:15%;"></div>
+      </div>
+    </div>
+  `;
+
+  let pct = 15;
+  progressTimer = setInterval(() => {
+    pct = Math.min(92, pct + Math.floor(Math.random() * 14) + 6);
+    const bar = document.getElementById("loaderProgressBar");
+    const txt = document.getElementById("loaderPercentText");
+    if (bar) bar.style.width = `${pct}%`;
+    if (txt) txt.textContent = `${pct}%`;
+  }, 140);
+}
+
+function completeJsProgressLoader() {
+  clearInterval(progressTimer);
+  const bar = document.getElementById("loaderProgressBar");
+  const txt = document.getElementById("loaderPercentText");
+  const mount = document.getElementById("loaderMount");
+  if (bar) bar.style.width = "100%";
+  if (txt) txt.textContent = "100%";
+  setTimeout(() => {
+    if (mount) mount.innerHTML = "";
+  }, 220);
+}
+
+function runStrategyEngine() {
+  closeTokenSuggestMenu();
+  const inputEl = document.getElementById("tokenInput");
+  const iframe = document.getElementById("strategyEngineFrame");
+  const statusEl = document.getElementById("statusText");
+  const badgeEl = document.getElementById("activePairBadge");
+
+  const raw = inputEl && inputEl.value.trim() ? inputEl.value.trim().toUpperCase() : "BTC";
+  const symbol = raw.endsWith("USDT") ? raw : `${raw}USDT`;
+  currentSymbol = symbol;
+
+  if (badgeEl) badgeEl.textContent = `${symbol} • USDⓈ-M PERP`;
+  if (statusEl) statusEl.textContent = `Running strategy engine for ${symbol}...`;
+
+  showJsProgressLoader(`Generating strategy boxes for ${symbol}...`);
+
+  if (iframe) {
+    iframe.src = `engine.html?symbol=${encodeURIComponent(symbol)}&t=${Date.now()}`;
+  }
+}
+
+function syncIframeHeight() {
+  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
+  if (!isEnginePage || !window.parent || window.parent === window) return;
+  const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, 360);
+  window.parent.postMessage({
+    source: "binfobits-engine",
+    type: "resize",
+    height
+  }, "*");
+}
+
+window.addEventListener("message", (event) => {
+  if (!event.data || event.data.source !== "binfobits-engine") return;
+  if (event.data.type === "loading") {
+    showJsProgressLoader(`Generating strategy boxes for ${event.data.symbol}...`);
+  } else if (event.data.type === "loaded") {
+    completeJsProgressLoader();
+    const priceEl = document.getElementById("hdrPrice");
+    const metaEl = document.getElementById("livePriceMeta");
+    const statusEl = document.getElementById("statusText");
+    if (priceEl && event.data.price) priceEl.textContent = event.data.price;
+    if (metaEl && event.data.meta) metaEl.textContent = event.data.meta;
+    if (statusEl && event.data.status) statusEl.textContent = event.data.status;
+  } else if (event.data.type === "resize" && event.data.height) {
+    const iframe = document.getElementById("strategyEngineFrame");
+    if (iframe) iframe.style.height = `${event.data.height + 12}px`;
+  } else if (event.data.type === "openBoxDetails") {
+    const idx = event.data.index ?? 0;
+    const sym = event.data.symbol || currentSymbol;
+    openBoxDetailsPage(idx, sym);
+  }
+});
+
+function openBoxDetailsPage(index, symbol = currentSymbol) {
+  window.top.location.href = `box-details.html?symbol=${encodeURIComponent(symbol)}&layer=${index}`;
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const year = new Date().getFullYear();
+  document.querySelectorAll(".copy-year").forEach(el => { el.textContent = year; });
+
+  loadComponent("header-placeholder", "header.html", () => {
+    mountBrandLogo();
+    hideCurrentPageNavLinks();
+  });
+
+  loadComponent("footer-placeholder", "footer.html", () => {
+    document.querySelectorAll(".copy-year").forEach(el => { el.textContent = year; });
+    hideCurrentPageNavLinks();
+  });
+
+  loadReadmeDescription();
+  syncUsdMPerpTokenList();
+});
 
 function fmt(num) {
   if (!isFinite(num)) return "--";
@@ -151,17 +523,12 @@ function computeLayer(klines, bars, currentPrice, biasScore) {
     direction = "short";
     setupTitle = "Upper Layer Fade / Rejection";
     prob = Math.min(48, Math.round(24 + (oscPosPct - 70) * 0.5 + Math.max(0, -biasScore) * 15));
-    entryLow = mid;
-    entryHigh = high;
-    t1 = mid;
-    t2 = low;
-    sl = high * 1.015;
+    entryLow = mid; entryHigh = high; t1 = mid; t2 = low; sl = high * 1.015;
   } else if (oscPosPct >= 92 && biasScore > 0) {
     direction = "breakout";
     setupTitle = "Range Ceiling Breakout";
     prob = Math.min(42, Math.round(18 + Math.max(0, biasScore) * 20));
-    entryLow = high * 0.998;
-    entryHigh = high * 1.005;
+    entryLow = high * 0.998; entryHigh = high * 1.005;
     t1 = high * (1 + Math.max(widthPct, 2.5) / 100);
     t2 = high * (1 + Math.max(widthPct, 4) / 100);
     sl = mid;
@@ -171,9 +538,7 @@ function computeLayer(klines, bars, currentPrice, biasScore) {
     prob = Math.min(50, Math.round(25 + (100 - oscPosPct) * 0.18 + Math.max(0, biasScore) * 15));
     entryLow = Math.min(low, currentPrice * 0.995);
     entryHigh = Math.max(mid, currentPrice);
-    t1 = mid;
-    t2 = high;
-    sl = low * 0.985;
+    t1 = mid; t2 = high; sl = low * 0.985;
   }
 
   const rationale = `The ${bars}h window range is $${fmt(low)}–$${fmt(high)} (${widthPct.toFixed(2)}% width). Current oscillator position is at ${oscPosPct.toFixed(1)}%.`;
@@ -209,26 +574,44 @@ function renderSparklineSvg(l, strokeColor) {
   `;
 }
 
-async function generateFromBinance() {
+async function generateFromBinance(overrideSymbol = null) {
+  closeTokenSuggestMenu();
+  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
   const inputEl = document.getElementById("tokenInput");
-  if (!inputEl) return;
-  const raw = inputEl.value.trim().toUpperCase();
+  let raw = overrideSymbol;
+
+  if (!raw) {
+    const params = new URLSearchParams(window.location.search);
+    raw = params.get("symbol") || (inputEl && inputEl.value.trim() ? inputEl.value.trim().toUpperCase() : "BTC");
+  }
   if (!raw) return;
+
   currentSymbol = raw.endsWith("USDT") ? raw : `${raw}USDT`;
+
   const statusEl = document.getElementById("statusText");
   if (statusEl) statusEl.textContent = `Fetching ${currentSymbol} data...`;
+
+  if (isEnginePage) {
+    showJsProgressLoader(`Generating strategy boxes for ${currentSymbol}...`);
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ source: "binfobits-engine", type: "loading", symbol: currentSymbol }, "*");
+    }
+  } else {
+    showJsProgressLoader(`Fetching ${currentSymbol} data...`);
+  }
 
   const [klines, ticker, premium, oi, taker] = await Promise.all([
     safeFetchJson(`${FAPI_BASE}/fapi/v1/klines?symbol=${currentSymbol}&interval=1h&limit=50`),
     safeFetchJson(`${FAPI_BASE}/fapi/v1/ticker/24hr?symbol=${currentSymbol}`),
     safeFetchJson(`${FAPI_BASE}/fapi/v1/premiumIndex?symbol=${currentSymbol}`),
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/openInterest?symbol=${currentSymbol}`),
+    safeFetchJson(`${DATA_BASE}/openInterest?symbol=${currentSymbol}`),
     safeFetchJson(`${DATA_BASE}/takerlongshortRatio?symbol=${currentSymbol}&period=1h&limit=1`)
   ]);
 
   if (!Array.isArray(klines) || klines.length === 0) {
     const errMsg = klines && klines.error ? klines.error : "Empty response";
-    if (statusEl) statusEl.textContent = `Failed to load ${currentSymbol} (${errMsg}). Check symbol or network.`;
+    if (statusEl) statusEl.textContent = `Failed to load ${currentSymbol} (${errMsg}).`;
+    completeJsProgressLoader();
     return;
   }
 
@@ -243,11 +626,13 @@ async function generateFromBinance() {
     : 1.0;
 
   const biasScore = Math.max(-1, Math.min(1, (buySellRatio - 1) * 0.8 - fundingRate * 20));
+  const formattedPrice = `$${fmt(lastPrice)}`;
 
   const badgeEl = document.getElementById("activePairBadge");
   if (badgeEl) badgeEl.textContent = `${currentSymbol} • USDⓈ-M PERP`;
+
   const priceEl = document.getElementById("hdrPrice");
-  if (priceEl) priceEl.textContent = `$${fmt(lastPrice)}`;
+  if (priceEl) priceEl.textContent = formattedPrice;
 
   currentLayersData = TIMEFRAMES.map((tf, index) => ({
     index,
@@ -262,7 +647,7 @@ async function generateFromBinance() {
     cardsContainer.innerHTML = currentLayersData.map(l => {
       const stroke = l.direction === "short" ? "#fda4af" : (l.direction === "breakout" ? "#7dd3fc" : "#6ee7b7");
       return `
-        <div class="box-card ${l.direction}" onclick="openDetailTab(${l.index}, 'detail')">
+        <div class="box-card ${l.direction}" onclick="handleCardClick(${l.index})">
           <div class="card-top-strip">
             <span class="brand-mini-tag">binfobits</span>
             <span class="card-timer-pill" id="cardTimer-${l.index}">Calculating...</span>
@@ -296,7 +681,87 @@ async function generateFromBinance() {
 
   updateCountdowns();
   const oiVal = oi && oi.openInterest ? Number(parseFloat(oi.openInterest)).toLocaleString() : "N/A";
-  if (statusEl) statusEl.textContent = `Updated ${currentSymbol} | Funding: ${(fundingRate * 100).toFixed(4)}% | Buy/Sell: ${buySellRatio.toFixed(3)} | OI: ${oiVal}`;
+  const summaryLine = `Updated ${currentSymbol} | Funding: ${(fundingRate * 100).toFixed(4)}% | Buy/Sell: ${buySellRatio.toFixed(3)} | OI: ${oiVal}`;
+  if (statusEl) statusEl.textContent = summaryLine;
+
+  completeJsProgressLoader();
+
+  if (isEnginePage && window.parent && window.parent !== window) {
+    window.parent.postMessage({
+      source: "binfobits-engine",
+      type: "loaded",
+      symbol: currentSymbol,
+      price: formattedPrice,
+      meta: `${currentSymbol} • Funding ${(fundingRate * 100).toFixed(4)}%`,
+      status: summaryLine
+    }, "*");
+    setTimeout(syncIframeHeight, 60);
+    setTimeout(syncIframeHeight, 300);
+  }
+}
+
+function handleCardClick(index) {
+  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
+  if (isEnginePage && window.parent && window.parent !== window) {
+    window.parent.postMessage({
+      source: "binfobits-engine",
+      type: "openBoxDetails",
+      index,
+      symbol: currentSymbol
+    }, "*");
+    return;
+  }
+  openBoxDetailsPage(index, currentSymbol);
+}
+
+async function renderStandaloneBoxDetailsPage() {
+  const bodyEl = document.getElementById("standaloneBoxDetailBody");
+  const titleEl = document.getElementById("detailPageTitle");
+  const tradeBtn = document.getElementById("standaloneTradeBtn");
+  if (!bodyEl) return;
+
+  const params = new URLSearchParams(window.location.search);
+  const symRaw = (params.get("symbol") || "BTCUSDT").toUpperCase();
+  const symbol = symRaw.endsWith("USDT") ? symRaw : `${symRaw}USDT`;
+  const layerIdx = Math.max(0, Math.min(TIMEFRAMES.length - 1, parseInt(params.get("layer") || "0", 10) || 0));
+
+  if (tradeBtn) tradeBtn.href = getTradeUrl(symbol);
+
+  const [klines, ticker, premium, taker] = await Promise.all([
+    safeFetchJson(`${FAPI_BASE}/fapi/v1/klines?symbol=${symbol}&interval=1h&limit=50`),
+    safeFetchJson(`${FAPI_BASE}/fapi/v1/ticker/24hr?symbol=${symbol}`),
+    safeFetchJson(`${FAPI_BASE}/fapi/v1/premiumIndex?symbol=${symbol}`),
+    safeFetchJson(`${DATA_BASE}/takerlongshortRatio?symbol=${symbol}&period=1h&limit=1`)
+  ]);
+
+  if (!Array.isArray(klines) || klines.length === 0) {
+    bodyEl.innerHTML = `<div class="detail-rationale">Unable to fetch live box details for ${symbol}.</div>`;
+    return;
+  }
+
+  const lastPrice = ticker && ticker.lastPrice ? parseFloat(ticker.lastPrice) : parseFloat(klines[klines.length - 1][4]);
+  const fundingRate = premium && premium.lastFundingRate ? parseFloat(premium.lastFundingRate) : 0;
+  const buySellRatio = Array.isArray(taker) && taker[0] && taker[0].buySellRatio ? parseFloat(taker[0].buySellRatio) : 1.0;
+  const biasScore = Math.max(-1, Math.min(1, (buySellRatio - 1) * 0.8 - fundingRate * 20));
+  const tf = TIMEFRAMES[layerIdx];
+  const l = computeLayer(klines, tf.bars, lastPrice, biasScore);
+
+  if (titleEl) titleEl.textContent = `${symbol} — ${tf.label} (${l.direction.toUpperCase()})`;
+
+  bodyEl.innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-box"><div class="detail-box-lbl">Entry Zone</div><div class="detail-box-val" style="color:var(--accent-gold);">$${fmt(l.entryLow)} – $${fmt(l.entryHigh)}</div></div>
+      <div class="detail-box"><div class="detail-box-lbl">Target Zone</div><div class="detail-box-val" style="color:${l.direction === 'short' ? 'var(--short-text)' : 'var(--long-text)'};">$${fmt(l.t1)} – $${fmt(l.t2)}</div></div>
+      <div class="detail-box"><div class="detail-box-lbl">Stop Loss</div><div class="detail-box-val" style="color:var(--sl-text);">$${fmt(l.sl)}</div></div>
+      <div class="detail-box"><div class="detail-box-lbl">Win Probability</div><div class="detail-box-val" style="color:var(--prob-text);">~${l.prob}% (${l.setupTitle})</div></div>
+      <div class="detail-box"><div class="detail-box-lbl">Oscillator Position</div><div class="detail-box-val">${l.oscPosPct.toFixed(1)}% (Low to High)</div></div>
+      <div class="detail-box"><div class="detail-box-lbl">Layer Range</div><div class="detail-box-val">$${fmt(l.low)} – $${fmt(l.high)}</div></div>
+    </div>
+    <div class="detail-rationale">
+      <strong>Setup Rationale:</strong> ${l.rationale}<br/>
+      <strong>Invalidation Rule:</strong> ${l.invalidation}
+    </div>
+  `;
 }
 
 function updateCountdowns() {
@@ -313,51 +778,13 @@ function updateCountdowns() {
 }
 setInterval(updateCountdowns, 1000);
 
-function renderDataTableHtml() {
-  if (!currentLayersData.length) {
-    return `<div class="detail-rationale">No layer data loaded yet. Fetch a token first.</div>`;
-  }
-  const rows = currentLayersData.map(l => `
-    <tr onclick="openDetailTab(${l.index}, 'detail')">
-      <td><strong>${l.label}</strong></td>
-      <td>${l.oscPosPct.toFixed(1)}%</td>
-      <td>$${fmt(l.low)} – $${fmt(l.high)}</td>
-      <td>Mid: $${fmt(l.mid)}<br><span style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</span></td>
-      <td><span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span><br><small>${l.setupTitle}</small></td>
-      <td>
-        Entry: <strong>$${fmt(l.entryLow)}–$${fmt(l.entryHigh)}</strong><br>
-        Target: <span class="${l.direction === 'short' ? 'dn' : 'up'}">$${fmt(l.t1)}–$${fmt(l.t2)}</span><br>
-        Stop: <span class="sl">$${fmt(l.sl)}</span>
-      </td>
-    </tr>
-  `).join("");
-
-  return `
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>Layer / TF</th>
-            <th>Osc. Pos</th>
-            <th>Range (Low – High)</th>
-            <th>Mid &amp; Width</th>
-            <th>Prob. Setup</th>
-            <th>Entry / Target / SL</th>
-          </tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>
-  `;
-}
-
 function renderFundWalletsHtml() {
   return `
     <div class="wallet-list">
       ${FUND_WALLETS.map(w => `
         <div class="address-box">
-          <div style="min-width:220px; flex:1;">
-            <div class="detail-box-lbl" style="margin-bottom:2px;">${w.label}</div>
+          <div style="min-width:240px; flex:1;">
+            <div class="detail-box-lbl" style="margin-bottom:2px; font-weight:700;">${w.label}</div>
             <div class="address-code" id="addr-${w.id}">${w.address}</div>
           </div>
           <button type="button" class="copy-mini-btn" id="copyBtn-${w.id}" onclick="copyWalletAddress('${w.id}')">Copy</button>
@@ -365,101 +792,6 @@ function renderFundWalletsHtml() {
       `).join("")}
     </div>
   `;
-}
-
-function renderModalContent() {
-  const l = currentLayersData[activeLayerIndex] || currentLayersData[0];
-  const titleEl = document.getElementById("modalTitle");
-  const bodyEl = document.getElementById("modalBody");
-  const tradeBtn = document.getElementById("modalTradeBtn");
-  if (tradeBtn) tradeBtn.href = getTradeUrl(currentSymbol);
-
-  const tBtnDetail = document.getElementById("tabBtnDetail");
-  const tBtnTable = document.getElementById("tabBtnTable");
-  const tBtnInfo = document.getElementById("tabBtnInfo");
-  const tBtnFund = document.getElementById("tabBtnFund");
-
-  if (tBtnDetail) tBtnDetail.classList.toggle("active", currentModalTab === "detail");
-  if (tBtnTable) tBtnTable.classList.toggle("active", currentModalTab === "table");
-  if (tBtnInfo) tBtnInfo.classList.toggle("active", currentModalTab === "info");
-  if (tBtnFund) tBtnFund.classList.toggle("active", currentModalTab === "fund");
-
-  if (currentModalTab === "table") {
-    if (titleEl) titleEl.textContent = `${currentSymbol} — Multi-Layer Data`;
-    if (bodyEl) bodyEl.innerHTML = renderDataTableHtml();
-    return;
-  }
-
-  if (currentModalTab === "info") {
-    if (titleEl) titleEl.textContent = "About binfobits & Study Guide";
-    if (bodyEl) bodyEl.innerHTML = `
-      <div class="detail-rationale">
-        <strong>Purpose of This Tool:</strong> <strong>binfobits</strong> is designed solely as a quick discovery tool to identify potential market ranges, multi-layer oscillator zones, and arithmetic probability setups on Binance USDⓈ-M Perpetual contracts.<br/><br/>
-        <strong>Study Aid Notice:</strong> Please use these generated trade signals strictly as a <strong>trade signal study aid</strong> and analytical reference—not as financial or investment advice. Always verify chart structure, liquidity, funding, and personal risk tolerance before executing any trade.<br/><br/>
-        <strong>AI Integration Support:</strong> Interested in supporting future AI integration and smarter signal analytics for this project? Visit the <button type="button" class="inline-link-btn" onclick="switchModalTab('fund')">Fund</button> tab or inspect all layers in the <button type="button" class="inline-link-btn" onclick="switchModalTab('table')">Data</button> tab.
-      </div>
-    `;
-    return;
-  }
-
-  if (currentModalTab === "fund") {
-    if (titleEl) titleEl.textContent = "Support & AI Integration Fund";
-    if (bodyEl) bodyEl.innerHTML = `
-      <div class="detail-rationale">
-        <strong>Free for Everyone:</strong> This project service is completely <strong>free for everyone</strong> to use.<br/><br/>
-        <strong>Why Fund:</strong> If you find these multi-timeframe box calculations helpful and would like to support ongoing platform improvements and upcoming <strong>AI integration</strong>, your contribution helps accelerate development, automation, and research.<br/><br/>
-        You can also review usage guidelines in the <button type="button" class="inline-link-btn" onclick="switchModalTab('info')">Info</button> tab or view all layers in the <button type="button" class="inline-link-btn" onclick="switchModalTab('table')">Data</button> tab.
-      </div>
-      ${renderFundWalletsHtml()}
-    `;
-    return;
-  }
-
-  if (!l) return;
-  if (titleEl) titleEl.textContent = `${currentSymbol} — ${l.label} (${l.direction.toUpperCase()})`;
-  if (bodyEl) bodyEl.innerHTML = `
-    <div class="detail-grid">
-      <div class="detail-box"><div class="detail-box-lbl">Entry Zone</div><div class="detail-box-val" style="color:var(--accent-gold);">$${fmt(l.entryLow)} – $${fmt(l.entryHigh)}</div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Target Zone</div><div class="detail-box-val" style="color:${l.direction === 'short' ? 'var(--short-text)' : 'var(--long-text)'};">$${fmt(l.t1)} – $${fmt(l.t2)}</div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Stop Loss</div><div class="detail-box-val" style="color:var(--sl-text);">$${fmt(l.sl)}</div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Win Probability</div><div class="detail-box-val" style="color:var(--prob-text);">~${l.prob}% (${l.setupTitle})</div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Oscillator Position</div><div class="detail-box-val">${l.oscPosPct.toFixed(1)}% (Low to High)</div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Layer Range</div><div class="detail-box-val">$${fmt(l.low)} – $${fmt(l.high)}</div></div>
-    </div>
-    <div class="detail-rationale">
-      <strong>Setup Rationale:</strong> ${l.rationale}<br/>
-      <strong>Invalidation Rule:</strong> ${l.invalidation}
-    </div>
-  `;
-}
-
-function switchModalTab(tabName) {
-  currentModalTab = tabName;
-  renderModalContent();
-  const overlay = document.getElementById("detailModal");
-  if (overlay) overlay.scrollTop = 0;
-}
-
-function openDetailTab(index, tabName = "detail") {
-  activeLayerIndex = index;
-  currentModalTab = tabName;
-  renderModalContent();
-  const overlay = document.getElementById("detailModal");
-  if (overlay) {
-    overlay.classList.add("active");
-    overlay.scrollTop = 0;
-  }
-}
-
-function openStandaloneTab(tabName) {
-  if (tabName === 'table') location.href = 'data.html';
-  else if (tabName === 'info') location.href = 'info.html';
-  else if (tabName === 'fund') location.href = 'fund.html';
-}
-
-function closeDetailTab() {
-  const overlay = document.getElementById("detailModal");
-  if (overlay) overlay.classList.remove("active");
 }
 
 async function copyWalletAddress(walletId) {
@@ -489,8 +821,6 @@ async function copyWalletAddress(walletId) {
     }, 1600);
   }
 }
-
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetailTab(); });
 
 if (document.getElementById("cardsContainer")) {
   generateFromBinance();
