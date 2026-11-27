@@ -2,7 +2,7 @@ const FAPI_BASE = "https://fapi.binance.com";
 const DATA_BASE = "https://fapi.binance.com/futures/data";
 const BINANCE_REF_ID = "1142705591";
 
-const FALLBACK_README_TEXT = `Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.`;
+const FALLBACK_README_TEXT = "Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.";
 
 const FUND_WALLETS = [
   { id: "usdt_bep20", label: "USDT (BEP20 — BNB Smart Chain)", address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
@@ -26,8 +26,6 @@ const TIMEFRAMES = [
 let fetchTimestamp = Date.now();
 let currentLayersData = [];
 let currentSymbol = "BTCUSDT";
-let activeLayerIndex = 0;
-let currentModalTab = "detail";
 let progressTimer = null;
 
 function mountBrandLogo() {
@@ -75,7 +73,6 @@ function mountBrandLogo() {
   mount.appendChild(word);
 }
 
-// Hide active page link in header & footer navigation
 function hideCurrentPageNavLinks() {
   const pageId = document.body.getAttribute("data-page-id");
   if (!pageId) return;
@@ -141,8 +138,7 @@ async function loadComponent(placeholderId, filename, onComplete) {
   }
 }
 
-// JS Progress Bar + Circular Spinner Animation
-function showJsProgressLoader(labelText = "Generating multi-layer strategy boxes...") {
+function showJsProgressLoader(labelText = "Generating strategy boxes...") {
   const mount = document.getElementById("loaderMount");
   if (!mount) return;
   clearInterval(progressTimer);
@@ -172,7 +168,7 @@ function showJsProgressLoader(labelText = "Generating multi-layer strategy boxes
     const txt = document.getElementById("loaderPercentText");
     if (bar) bar.style.width = `${pct}%`;
     if (txt) txt.textContent = `${pct}%`;
-  }, 160);
+  }, 140);
 }
 
 function completeJsProgressLoader() {
@@ -184,10 +180,9 @@ function completeJsProgressLoader() {
   if (txt) txt.textContent = "100%";
   setTimeout(() => {
     if (mount) mount.innerHTML = "";
-  }, 240);
+  }, 220);
 }
 
-// Trigger strategy engine inside iframe on index.html
 function runStrategyEngine() {
   const inputEl = document.getElementById("tokenInput");
   const iframe = document.getElementById("strategyEngineFrame");
@@ -202,17 +197,28 @@ function runStrategyEngine() {
   if (badgeEl) badgeEl.textContent = `${symbol} • USDⓈ-M PERP`;
   if (statusEl) statusEl.textContent = `Running strategy engine for ${symbol}...`;
 
-  showJsProgressLoader(`Building strategy boxes for ${symbol}...`);
+  showJsProgressLoader(`Generating strategy boxes for ${symbol}...`);
 
   if (iframe) {
     iframe.src = `engine.html?symbol=${encodeURIComponent(symbol)}&t=${Date.now()}`;
   }
 }
 
+function syncIframeHeight() {
+  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
+  if (!isEnginePage || !window.parent || window.parent === window) return;
+  const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, 360);
+  window.parent.postMessage({
+    source: "binfobits-engine",
+    type: "resize",
+    height
+  }, "*");
+}
+
 window.addEventListener("message", (event) => {
   if (!event.data || event.data.source !== "binfobits-engine") return;
   if (event.data.type === "loading") {
-    showJsProgressLoader(`Scanning ${event.data.symbol} multi-timeframe boxes...`);
+    showJsProgressLoader(`Generating strategy boxes for ${event.data.symbol}...`);
   } else if (event.data.type === "loaded") {
     completeJsProgressLoader();
     const priceEl = document.getElementById("hdrPrice");
@@ -221,6 +227,9 @@ window.addEventListener("message", (event) => {
     if (priceEl && event.data.price) priceEl.textContent = event.data.price;
     if (metaEl && event.data.meta) metaEl.textContent = event.data.meta;
     if (statusEl && event.data.status) statusEl.textContent = event.data.status;
+  } else if (event.data.type === "resize" && event.data.height) {
+    const iframe = document.getElementById("strategyEngineFrame");
+    if (iframe) iframe.style.height = `${event.data.height + 12}px`;
   } else if (event.data.type === "openBoxDetails") {
     const idx = event.data.index ?? 0;
     const sym = event.data.symbol || currentSymbol;
@@ -242,11 +251,6 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 
   loadComponent("footer-placeholder", "footer.html", () => {
-    document.querySelectorAll(".copy-year").forEach(el => { el.textContent = year; });
-    hideCurrentPageNavLinks();
-  });
-
-  loadComponent("modal-footer-placeholder", "footer.html", () => {
     document.querySelectorAll(".copy-year").forEach(el => { el.textContent = year; });
     hideCurrentPageNavLinks();
   });
@@ -388,9 +392,13 @@ async function generateFromBinance(overrideSymbol = null) {
   const statusEl = document.getElementById("statusText");
   if (statusEl) statusEl.textContent = `Fetching ${currentSymbol} data...`;
 
-  if (!isEnginePage) showJsProgressLoader(`Loading ${currentSymbol} market layers...`);
-  if (isEnginePage && window.parent && window.parent !== window) {
-    window.parent.postMessage({ source: "binfobits-engine", type: "loading", symbol: currentSymbol }, "*");
+  if (isEnginePage) {
+    showJsProgressLoader(`Generating strategy boxes for ${currentSymbol}...`);
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ source: "binfobits-engine", type: "loading", symbol: currentSymbol }, "*");
+    }
+  } else {
+    showJsProgressLoader(`Fetching ${currentSymbol} data...`);
   }
 
   const [klines, ticker, premium, oi, taker] = await Promise.all([
@@ -404,7 +412,7 @@ async function generateFromBinance(overrideSymbol = null) {
   if (!Array.isArray(klines) || klines.length === 0) {
     const errMsg = klines && klines.error ? klines.error : "Empty response";
     if (statusEl) statusEl.textContent = `Failed to load ${currentSymbol} (${errMsg}).`;
-    if (!isEnginePage) completeJsProgressLoader();
+    completeJsProgressLoader();
     return;
   }
 
@@ -426,15 +434,6 @@ async function generateFromBinance(overrideSymbol = null) {
 
   const priceEl = document.getElementById("hdrPrice");
   if (priceEl) priceEl.textContent = formattedPrice;
-
-  const engineBanner = document.getElementById("engineLiveBanner");
-  const engineHdrPrice = document.getElementById("engineHdrPrice");
-  const enginePairTag = document.getElementById("enginePairTag");
-  if (isEnginePage && engineBanner && engineHdrPrice && enginePairTag) {
-    engineBanner.style.display = "flex";
-    engineHdrPrice.textContent = formattedPrice;
-    enginePairTag.textContent = `${currentSymbol} • USDⓈ-M`;
-  }
 
   currentLayersData = TIMEFRAMES.map((tf, index) => ({
     index,
@@ -486,7 +485,8 @@ async function generateFromBinance(overrideSymbol = null) {
   const summaryLine = `Updated ${currentSymbol} | Funding: ${(fundingRate * 100).toFixed(4)}% | Buy/Sell: ${buySellRatio.toFixed(3)} | OI: ${oiVal}`;
   if (statusEl) statusEl.textContent = summaryLine;
 
-  if (!isEnginePage) completeJsProgressLoader();
+  completeJsProgressLoader();
+
   if (isEnginePage && window.parent && window.parent !== window) {
     window.parent.postMessage({
       source: "binfobits-engine",
@@ -496,6 +496,8 @@ async function generateFromBinance(overrideSymbol = null) {
       meta: `${currentSymbol} • Funding ${(fundingRate * 100).toFixed(4)}%`,
       status: summaryLine
     }, "*");
+    setTimeout(syncIframeHeight, 60);
+    setTimeout(syncIframeHeight, 300);
   }
 }
 
@@ -534,7 +536,7 @@ async function renderStandaloneBoxDetailsPage() {
   ]);
 
   if (!Array.isArray(klines) || klines.length === 0) {
-    bodyEl.innerHTML = `<div class="detail-rationale">Unable to fetch live box details for ${symbol}. Please check network or select a box from the Box page.</div>`;
+    bodyEl.innerHTML = `<div class="detail-rationale">Unable to fetch live box details for ${symbol}.</div>`;
     return;
   }
 

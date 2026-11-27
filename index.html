@@ -10,11 +10,6 @@
   <div class="container">
     <div id="header-placeholder"></div>
 
-    <div class="readme-showcase" id="readmeDescriptionBox">
-      <div class="readme-badge">README OVERVIEW</div>
-      <div class="readme-content" id="readmeTextMount">Loading overview from README.md...</div>
-    </div>
-
     <div class="fetch-bar">
       <span class="ticker-badge" id="activePairBadge">BTCUSDT • USDⓈ-M PERP</span>
       <input id="tokenInput" type="text" value="BTC" placeholder="Enter token (e.g. BTC, ETH, CAP, PIEVERSE)" onkeydown="if(event.key==='Enter') runStrategyEngine()" />
@@ -26,12 +21,19 @@
       <span class="live-dot"></span>
       <span class="live-label">LIVE / LAST PRICE:</span>
       <span class="live-value" id="hdrPrice">--</span>
-      <span class="live-meta-note" id="livePriceMeta">Waiting for engine fetch</span>
+      <span class="live-meta-note" id="livePriceMeta"></span>
     </div>
 
-    <section class="engine-host-section" aria-label="Strategy Engine Output">
+    <div id="loaderMount"></div>
+
+    <section class="engine-host-section" id="engineHostSection" aria-label="Strategy Engine Output">
       <iframe id="strategyEngineFrame" src="engine.html?symbol=BTCUSDT" title="binfobits Strategy Engine" loading="eager"></iframe>
     </section>
+
+    <div class="readme-showcase" id="readmeDescriptionBox">
+      <div class="readme-badge">README OVERVIEW</div>
+      <div class="readme-content" id="readmeTextMount">Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.</div>
+    </div>
 
     <div id="footer-placeholder"></div>
   </div>

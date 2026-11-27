@@ -7,45 +7,8 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body data-page-id="engine" class="engine-standalone">
-  <div id="engineLiveBanner" class="live-price-strip" style="display:none;">
-    <span class="live-dot"></span>
-    <span>LIVE / LAST PRICE:</span>
-    <strong id="engineHdrPrice">--</strong>
-    <span class="live-pair-tag" id="enginePairTag">BTCUSDT</span>
-  </div>
-
   <div id="loaderMount"></div>
   <section class="box-ribbon" id="cardsContainer"></section>
-
-  <!-- Detail Modal Overlay -->
-  <div class="detail-overlay" id="detailModal" onclick="closeDetailTab()">
-    <div class="detail-panel" onclick="event.stopPropagation()">
-      <div class="detail-top">
-        <div>
-          <div style="font-size:0.74rem; font-weight:800; color:var(--accent-gold); text-transform:uppercase; letter-spacing:0.6px;">binfobits • Box Details</div>
-          <h3 id="modalTitle" style="font-size:1.28rem; margin-top:2px;">--</h3>
-        </div>
-        <button class="close-btn" onclick="closeDetailTab()">✖️ Close</button>
-      </div>
-
-      <div class="modal-tabs" role="tablist">
-        <button class="modal-tab-btn active" id="tabBtnDetail" onclick="switchModalTab('detail')">📊 Box Details</button>
-        <button class="modal-tab-btn" id="tabBtnTable" onclick="switchModalTab('table')">📋 Data</button>
-        <button class="modal-tab-btn" id="tabBtnInfo" onclick="switchModalTab('info')">ℹ️ About</button>
-        <button class="modal-tab-btn" id="tabBtnFund" onclick="switchModalTab('fund')">💛 Fund</button>
-      </div>
-
-      <div id="modalBody"></div>
-
-      <div class="detail-footer-wrap">
-        <div class="detail-action-row">
-          <a id="modalTradeBtn" href="#" target="_blank" rel="noopener noreferrer" class="trade-link">⚡ Trade on Binance ↗</a>
-        </div>
-        <div id="modal-footer-placeholder"></div>
-      </div>
-    </div>
-  </div>
-
   <script src="app.js"></script>
 </body>
 </html>
