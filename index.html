@@ -3,53 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>binfobits — Main Dashboard</title>
+  <title>binfobits — Box</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-page-id="index">
+<body data-page-id="box">
   <div class="container">
     <div id="header-placeholder"></div>
 
+    <div class="readme-showcase" id="readmeDescriptionBox">
+      <div class="readme-badge">README OVERVIEW</div>
+      <div class="readme-content" id="readmeTextMount">Loading overview from README.md...</div>
+    </div>
+
     <div class="fetch-bar">
       <span class="ticker-badge" id="activePairBadge">BTCUSDT • USDⓈ-M PERP</span>
-      <input id="tokenInput" type="text" value="BTC" placeholder="Enter token (e.g. BTC, ETH, CAP, PIEVERSE)" onkeydown="if(event.key==='Enter') generateFromBinance()" />
-      <button class="btn-gold" onclick="generateFromBinance()">Fetch JSON &amp; Build Setups</button>
+      <input id="tokenInput" type="text" value="BTC" placeholder="Enter token (e.g. BTC, ETH, CAP, PIEVERSE)" onkeydown="if(event.key==='Enter') runStrategyEngine()" />
+      <button class="btn-gold" id="createStrategyBtn" onclick="runStrategyEngine()">Create Strategy</button>
       <span class="status-note" id="statusText">Ready</span>
     </div>
 
-    <section class="box-ribbon" id="cardsContainer"></section>
+    <div class="live-price-below-btn" id="belowBtnPriceBar">
+      <span class="live-dot"></span>
+      <span class="live-label">LIVE / LAST PRICE:</span>
+      <span class="live-value" id="hdrPrice">--</span>
+      <span class="live-meta-note" id="livePriceMeta">Waiting for engine fetch</span>
+    </div>
+
+    <section class="engine-host-section" aria-label="Strategy Engine Output">
+      <iframe id="strategyEngineFrame" src="engine.html?symbol=BTCUSDT" title="binfobits Strategy Engine" loading="eager"></iframe>
+    </section>
 
     <div id="footer-placeholder"></div>
-  </div>
-
-  <!-- Detail Modal Overlay -->
-  <div class="detail-overlay" id="detailModal" onclick="closeDetailTab()">
-    <div class="detail-panel" onclick="event.stopPropagation()">
-      <div class="detail-top">
-        <div>
-          <div style="font-size:0.74rem; font-weight:800; color:var(--accent-gold); text-transform:uppercase; letter-spacing:0.6px;">binfobits • PRECISION THROUGH STRUCTURE</div>
-          <h3 id="modalTitle" style="font-size:1.28rem; margin-top:2px;">--</h3>
-        </div>
-        <button class="close-btn" onclick="closeDetailTab()">✖️ Close</button>
-      </div>
-
-      <div class="modal-tabs" role="tablist">
-        <button class="modal-tab-btn active" id="tabBtnDetail" onclick="switchModalTab('detail')">📊 Trade Details</button>
-        <button class="modal-tab-btn" id="tabBtnTable" onclick="switchModalTab('table')">📋 Data</button>
-        <button class="modal-tab-btn" id="tabBtnInfo" onclick="switchModalTab('info')">ℹ️ Info</button>
-        <button class="modal-tab-btn" id="tabBtnFund" onclick="switchModalTab('fund')">💛 Fund</button>
-      </div>
-
-      <div id="modalBody"></div>
-
-      <div class="detail-footer-wrap">
-        <div class="detail-action-row">
-          <a id="modalTradeBtn" href="#" target="_blank" rel="noopener noreferrer" class="trade-link">⚡ Trade on Binance ↗</a>
-        </div>
-
-        <div id="modal-footer-placeholder"></div>
-      </div>
-    </div>
   </div>
 
   <script src="app.js"></script>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>binfobits — Box Details</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page-id="box-details">
+  <div class="container">
+    <div id="header-placeholder"></div>
+
+    <div class="readme-showcase" id="readmeDescriptionBox">
+      <div class="readme-badge">README OVERVIEW</div>
+      <div class="readme-content" id="readmeTextMount">Loading overview from README.md...</div>
+    </div>
+
+    <div class="detail-panel standalone-detail-panel">
+      <div class="detail-top">
+        <div>
+          <div style="font-size:0.74rem; font-weight:800; color:var(--accent-gold); text-transform:uppercase; letter-spacing:0.6px;">binfobits • Box Details</div>
+          <h2 id="detailPageTitle" style="font-size:1.3rem; margin-top:2px;">Selected Box Setup</h2>
+        </div>
+        <a href="index.html" class="close-btn" style="text-decoration:none;">← Back to Box</a>
+      </div>
+
+      <div id="standaloneBoxDetailBody"></div>
+
+      <div class="detail-footer-wrap">
+        <div class="detail-action-row">
+          <a id="standaloneTradeBtn" href="#" target="_blank" rel="noopener noreferrer" class="trade-link">⚡ Trade on Binance ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      renderStandaloneBoxDetailsPage();
+    });
+  </script>
+</body>
+</html>
