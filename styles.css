@@ -473,7 +473,6 @@ tbody tr:hover { background: var(--bg-hover); }
   line-height: 1;
 }
 
-/* Signal Expiry & Countdown Bar inside Box Details */
 .signal-status-bar {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   gap: 10px;
@@ -510,7 +509,6 @@ tbody tr:hover { background: var(--bg-hover); }
   color: var(--expired-text);
 }
 
-/* Strategy Visualization Chart Card */
 .strategy-chart-card {
   background: #090d14;
   border: 1px solid rgba(252, 211, 77, 0.25);

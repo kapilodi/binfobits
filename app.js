@@ -1,8 +1,8 @@
 const FAPI_BASE = "https://fapi.binance.com";
 const DATA_BASE = "https://fapi.binance.com/futures/data";
 const BINANCE_REF_ID = "1142705591";
-const SESSION_SYMBOL_KEY = "binfobits_active_symbol";
-const SESSION_FETCH_TS_KEY = "binfobits_fetch_ts";
+const COOKIE_CACHE_KEY = "binfobits_fetched_data";
+const SESSION_NAV_FLAG = "binfobits_internal_nav";
 
 const FALLBACK_README_TEXT = "Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.";
 
@@ -42,24 +42,55 @@ let currentSymbol = "";
 let progressTimer = null;
 let detailCountdownInterval = null;
 
-function saveActiveSessionState(symbol, ts = Date.now()) {
+// Cookie / Storage Management Functions
+function setCookieCache(payload) {
   try {
-    sessionStorage.setItem(SESSION_SYMBOL_KEY, symbol);
-    sessionStorage.setItem(SESSION_FETCH_TS_KEY, String(ts));
+    const dataStr = JSON.stringify(payload);
+    document.cookie = `${COOKIE_CACHE_KEY}=${encodeURIComponent(dataStr)}; path=/; max-age=86400; SameSite=Lax`;
+    localStorage.setItem(COOKIE_CACHE_KEY, dataStr);
   } catch {}
 }
 
-function restoreActiveSymbolFromSession() {
+function getCookieCache() {
   try {
-    const savedSym = sessionStorage.getItem(SESSION_SYMBOL_KEY);
-    const savedTs = sessionStorage.getItem(SESSION_FETCH_TS_KEY);
-    if (savedTs && !Number.isNaN(Number(savedTs))) {
-      fetchTimestamp = Number(savedTs);
+    let raw = "";
+    const nameEQ = COOKIE_CACHE_KEY + "=";
+    const ca = document.cookie.split(';');
+    for (let i = 0; i < ca.length; i++) {
+      let c = ca[i].trim();
+      if (c.indexOf(nameEQ) === 0) {
+        raw = decodeURIComponent(c.substring(nameEQ.length));
+        break;
+      }
     }
-    return savedSym ? savedSym.trim().toUpperCase() : "";
+    if (!raw) {
+      raw = localStorage.getItem(COOKIE_CACHE_KEY) || "";
+    }
+    if (raw) {
+      return JSON.parse(raw);
+    }
+  } catch {}
+  return null;
+}
+
+function markInternalNavigation() {
+  try {
+    sessionStorage.setItem(SESSION_NAV_FLAG, "1");
+  } catch {}
+}
+
+function isInternalNavigation() {
+  try {
+    return sessionStorage.getItem(SESSION_NAV_FLAG) === "1";
   } catch {
-    return "";
+    return false;
   }
+}
+
+function clearInternalNavigation() {
+  try {
+    sessionStorage.removeItem(SESSION_NAV_FLAG);
+  } catch {}
 }
 
 function mountBrandLogo() {
@@ -289,9 +320,9 @@ function selectSuggestedToken(event, baseSym) {
 
   const pageId = document.body.getAttribute("data-page-id");
   if (pageId === "box") {
-    runStrategyEngine();
+    runStrategyEngine(true);
   } else if (pageId === "data") {
-    generateFromBinance(baseSym);
+    generateFromBinance(baseSym, true);
   }
 }
 
@@ -330,9 +361,9 @@ function handleTokenKeyDown(event, mode = "engine") {
     }
     closeTokenSuggestMenu();
     if (mode === "engine") {
-      runStrategyEngine();
+      runStrategyEngine(true);
     } else {
-      generateFromBinance();
+      generateFromBinance(null, true);
     }
   }
 }
@@ -406,7 +437,7 @@ function completeJsProgressLoader() {
   }, 220);
 }
 
-function runStrategyEngine() {
+function runStrategyEngine(forceFresh = false) {
   closeTokenSuggestMenu();
   const inputEl = document.getElementById("tokenInput");
   const iframe = document.getElementById("strategyEngineFrame");
@@ -422,7 +453,6 @@ function runStrategyEngine() {
 
   const symbol = raw.endsWith("USDT") ? raw : `${raw}USDT`;
   currentSymbol = symbol;
-  saveActiveSessionState(symbol, Date.now());
 
   if (badgeEl) badgeEl.textContent = `${symbol} • USDⓈ-M PERP`;
   if (statusEl) statusEl.textContent = `Running strategy engine for ${symbol}...`;
@@ -431,7 +461,7 @@ function runStrategyEngine() {
 
   if (iframe) {
     iframe.style.height = "380px";
-    iframe.src = `engine.html?symbol=${encodeURIComponent(symbol)}&t=${Date.now()}`;
+    iframe.src = `engine.html?symbol=${encodeURIComponent(symbol)}&force=${forceFresh ? 1 : 0}&t=${Date.now()}`;
   }
 }
 
@@ -469,16 +499,17 @@ window.addEventListener("message", (event) => {
 });
 
 function openBoxDetailsPage(index, symbol = currentSymbol) {
-  const targetSym = symbol || restoreActiveSymbolFromSession() || "BTCUSDT";
-  saveActiveSessionState(targetSym, fetchTimestamp || Date.now());
-  window.top.location.href = `box-details.html?symbol=${encodeURIComponent(targetSym)}&layer=${index}&ts=${encodeURIComponent(String(fetchTimestamp || Date.now()))}`;
+  markInternalNavigation();
+  const cached = getCookieCache();
+  const targetSym = symbol || (cached ? cached.symbol : "BTCUSDT");
+  window.top.location.href = `box-details.html?symbol=${encodeURIComponent(targetSym)}&layer=${index}`;
 }
 
 function closeBoxDetailsAndReturn() {
-  const params = new URLSearchParams(window.location.search);
-  const sym = (params.get("symbol") || currentSymbol || restoreActiveSymbolFromSession() || "").toUpperCase();
+  markInternalNavigation();
+  const cached = getCookieCache();
+  const sym = currentSymbol || (cached ? cached.symbol : "");
   if (sym) {
-    saveActiveSessionState(sym, fetchTimestamp || Date.now());
     window.location.href = `index.html?symbol=${encodeURIComponent(sym)}`;
   } else {
     window.location.href = "index.html";
@@ -504,22 +535,30 @@ window.addEventListener("DOMContentLoaded", () => {
 
   const pageId = document.body.getAttribute("data-page-id");
   if (pageId === "box") {
+    const internalNav = isInternalNavigation();
+    const cached = getCookieCache();
     const params = new URLSearchParams(window.location.search);
     const urlSym = (params.get("symbol") || "").trim().toUpperCase();
-    const sessionSym = restoreActiveSymbolFromSession();
-    const activeSym = urlSym || sessionSym;
-    if (activeSym) {
+
+    if (internalNav && (urlSym || (cached && cached.symbol))) {
+      const activeSym = urlSym || cached.symbol;
       const normalized = activeSym.endsWith("USDT") ? activeSym : `${activeSym}USDT`;
       currentSymbol = normalized;
+
       const inputEl = document.getElementById("tokenInput");
       if (inputEl) inputEl.value = normalized.replace(/USDT$/, "");
+
       const badgeEl = document.getElementById("activePairBadge");
-      if (badgeEl) badgeEl.textContent = `${normalized} • USDⓈ-M PERP`;
+      if (badgeEl) badgeEl.textContent = `${normalized} • USDⓈ-M PERP (CACHED)`;
+
       const iframe = document.getElementById("strategyEngineFrame");
       if (iframe) {
         iframe.style.height = "760px";
-        iframe.src = `engine.html?symbol=${encodeURIComponent(normalized)}&t=${Date.now()}`;
+        iframe.src = `engine.html?symbol=${encodeURIComponent(normalized)}&force=0&t=${Date.now()}`;
       }
+    } else {
+      // Direct open or page refresh: clear internal navigation flag and do NOT auto-render old cache on fresh entry
+      clearInternalNavigation();
     }
   }
 });
@@ -677,7 +716,7 @@ function renderStrategySetupChartSvg(l, currentPrice) {
   return `
     <svg class="strategy-svg-chart" viewBox="0 0 640 220" preserveAspectRatio="none">
       <!-- Range Box Band -->
-      <rect x="95" y="${yHigh}" width="430" height="${Math.max(8, Number(yLow) - Number(yHigh)).toFixed(1)}" fill="rgba(125, 211, 252, 0.08)" stroke="rgba(186, 230, 253, 0.35)" stroke-dasharray="4,3"/>
+      <rect x="95" y="${yHigh}" width="430" height="${Math.max(8, Number(yLow) - Number(yHigh)).toFixed(1)}" fill="rgba(125, 211, 77, 0.08)" stroke="rgba(186, 230, 253, 0.35)" stroke-dasharray="4,3"/>
 
       <!-- Entry Zone Band -->
       <rect x="95" y="${entryY}" width="430" height="${entryHeight.toFixed(1)}" fill="rgba(252, 211, 77, 0.18)" stroke="rgba(252, 211, 77, 0.55)"/>
@@ -712,79 +751,23 @@ function renderStrategySetupChartSvg(l, currentPrice) {
   `;
 }
 
-async function generateFromBinance(overrideSymbol = null) {
-  closeTokenSuggestMenu();
-  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
-  const inputEl = document.getElementById("tokenInput");
-  let raw = overrideSymbol;
+function renderLayersDataToContainer(symbol, layers, fetchTs, lastPrice, statusText) {
+  currentSymbol = symbol;
+  currentLayersData = layers;
+  fetchTimestamp = fetchTs;
 
-  if (!raw) {
-    const params = new URLSearchParams(window.location.search);
-    raw = (params.get("symbol") || (inputEl ? inputEl.value.trim().toUpperCase() : "")).trim();
-  }
-  if (!raw) return;
-
-  currentSymbol = raw.endsWith("USDT") ? raw : `${raw}USDT`;
-
-  const statusEl = document.getElementById("statusText");
-  if (statusEl) statusEl.textContent = `Fetching ${currentSymbol} data...`;
-
-  if (isEnginePage) {
-    showJsProgressLoader(`Generating strategy boxes for ${currentSymbol}...`);
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ source: "binfobits-engine", type: "loading", symbol: currentSymbol }, "*");
-    }
-  } else {
-    showJsProgressLoader(`Fetching ${currentSymbol} data...`);
-  }
-
-  const [klines, ticker, premium, oi, taker] = await Promise.all([
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/klines?symbol=${currentSymbol}&interval=1h&limit=50`),
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/ticker/24hr?symbol=${currentSymbol}`),
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/premiumIndex?symbol=${currentSymbol}`),
-    safeFetchJson(`${DATA_BASE}/openInterest?symbol=${currentSymbol}`),
-    safeFetchJson(`${DATA_BASE}/takerlongshortRatio?symbol=${currentSymbol}&period=1h&limit=1`)
-  ]);
-
-  if (!Array.isArray(klines) || klines.length === 0) {
-    const errMsg = klines && klines.error ? klines.error : "Empty response";
-    if (statusEl) statusEl.textContent = `Failed to load ${currentSymbol} (${errMsg}).`;
-    completeJsProgressLoader();
-    return;
-  }
-
-  fetchTimestamp = Date.now();
-  saveActiveSessionState(currentSymbol, fetchTimestamp);
-
-  const lastPrice = ticker && ticker.lastPrice
-    ? parseFloat(ticker.lastPrice)
-    : parseFloat(klines[klines.length - 1][4]);
-
-  const fundingRate = premium && premium.lastFundingRate ? parseFloat(premium.lastFundingRate) : 0;
-  const buySellRatio = Array.isArray(taker) && taker[0] && taker[0].buySellRatio
-    ? parseFloat(taker[0].buySellRatio)
-    : 1.0;
-
-  const biasScore = Math.max(-1, Math.min(1, (buySellRatio - 1) * 0.8 - fundingRate * 20));
   const formattedPrice = `$${fmt(lastPrice)}`;
 
   const badgeEl = document.getElementById("activePairBadge");
-  if (badgeEl) badgeEl.textContent = `${currentSymbol} • USDⓈ-M PERP`;
+  if (badgeEl) badgeEl.textContent = `${symbol} • USDⓈ-M PERP`;
 
   const priceEl = document.getElementById("hdrPrice");
   if (priceEl) priceEl.textContent = formattedPrice;
 
-  currentLayersData = TIMEFRAMES.map((tf, index) => ({
-    index,
-    label: tf.label,
-    windowHours: tf.windowHours,
-    ...computeLayer(klines, tf.bars, lastPrice, biasScore)
-  }));
-
   const cardsContainer = document.getElementById("cardsContainer");
   if (cardsContainer) {
-    const tradeUrl = getTradeUrl(currentSymbol);
-    cardsContainer.innerHTML = currentLayersData.map(l => {
+    const tradeUrl = getTradeUrl(symbol);
+    cardsContainer.innerHTML = layers.map(l => {
       const stroke = l.direction === "short" ? "#fda4af" : (l.direction === "breakout" ? "#7dd3fc" : "#6ee7b7");
       return `
         <div class="box-card ${l.direction}" onclick="handleCardClick(${l.index})">
@@ -820,24 +803,111 @@ async function generateFromBinance(overrideSymbol = null) {
   }
 
   updateCountdowns();
-  const oiVal = oi && oi.openInterest ? Number(parseFloat(oi.openInterest)).toLocaleString() : "N/A";
-  const summaryLine = `Updated ${currentSymbol} | Funding: ${(fundingRate * 100).toFixed(4)}% | Buy/Sell: ${buySellRatio.toFixed(3)} | OI: ${oiVal}`;
-  if (statusEl) statusEl.textContent = summaryLine;
+
+  const statusEl = document.getElementById("statusText");
+  if (statusEl) statusEl.textContent = statusText;
 
   completeJsProgressLoader();
 
+  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
   if (isEnginePage && window.parent && window.parent !== window) {
     window.parent.postMessage({
       source: "binfobits-engine",
       type: "loaded",
-      symbol: currentSymbol,
+      symbol: symbol,
       price: formattedPrice,
-      meta: `${currentSymbol} • Funding ${(fundingRate * 100).toFixed(4)}%`,
-      status: summaryLine
+      meta: `${symbol} • Precision Range Strategy`,
+      status: statusText
     }, "*");
     setTimeout(syncIframeHeight, 60);
     setTimeout(syncIframeHeight, 300);
   }
+}
+
+async function generateFromBinance(overrideSymbol = null, forceFresh = false) {
+  closeTokenSuggestMenu();
+  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
+  const inputEl = document.getElementById("tokenInput");
+  let raw = overrideSymbol;
+
+  if (!raw) {
+    const params = new URLSearchParams(window.location.search);
+    raw = (params.get("symbol") || (inputEl ? inputEl.value.trim().toUpperCase() : "")).trim();
+  }
+  if (!raw) return;
+
+  const symbol = raw.endsWith("USDT") ? raw : `${raw}USDT`;
+  currentSymbol = symbol;
+
+  const cached = getCookieCache();
+  const internalNav = isInternalNavigation();
+
+  // If user clicked Close from Box Details / came via internal nav and cache matches symbol, load cached instantly without network fetch
+  if (!forceFresh && internalNav && cached && cached.symbol === symbol && Array.isArray(cached.layers) && cached.layers.length > 0) {
+    renderLayersDataToContainer(symbol, cached.layers, cached.fetchTimestamp, cached.lastPrice, `Loaded cached setup for ${symbol} (Fast Return)`);
+    return;
+  }
+
+  const statusEl = document.getElementById("statusText");
+  if (statusEl) statusEl.textContent = `Fetching fresh ${symbol} data...`;
+
+  if (isEnginePage) {
+    showJsProgressLoader(`Generating strategy boxes for ${symbol}...`);
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ source: "binfobits-engine", type: "loading", symbol: symbol }, "*");
+    }
+  } else {
+    showJsProgressLoader(`Fetching fresh ${symbol} data...`);
+  }
+
+  const [klines, ticker, premium, oi, taker] = await Promise.all([
+    safeFetchJson(`${FAPI_BASE}/fapi/v1/klines?symbol=${symbol}&interval=1h&limit=50`),
+    safeFetchJson(`${FAPI_BASE}/fapi/v1/ticker/24hr?symbol=${symbol}`),
+    safeFetchJson(`${FAPI_BASE}/fapi/v1/premiumIndex?symbol=${symbol}`),
+    safeFetchJson(`${DATA_BASE}/openInterest?symbol=${symbol}`),
+    safeFetchJson(`${DATA_BASE}/takerlongshortRatio?symbol=${symbol}&period=1h&limit=1`)
+  ]);
+
+  if (!Array.isArray(klines) || klines.length === 0) {
+    const errMsg = klines && klines.error ? klines.error : "Empty response";
+    if (statusEl) statusEl.textContent = `Failed to load ${symbol} (${errMsg}).`;
+    completeJsProgressLoader();
+    return;
+  }
+
+  const fetchTs = Date.now();
+  const lastPrice = ticker && ticker.lastPrice
+    ? parseFloat(ticker.lastPrice)
+    : parseFloat(klines[klines.length - 1][4]);
+
+  const fundingRate = premium && premium.lastFundingRate ? parseFloat(premium.lastFundingRate) : 0;
+  const buySellRatio = Array.isArray(taker) && taker[0] && taker[0].buySellRatio
+    ? parseFloat(taker[0].buySellRatio)
+    : 1.0;
+
+  const biasScore = Math.max(-1, Math.min(1, (buySellRatio - 1) * 0.8 - fundingRate * 20));
+
+  const layers = TIMEFRAMES.map((tf, index) => ({
+    index,
+    label: tf.label,
+    windowHours: tf.windowHours,
+    ...computeLayer(klines, tf.bars, lastPrice, biasScore)
+  }));
+
+  const oiVal = oi && oi.openInterest ? Number(parseFloat(oi.openInterest)).toLocaleString() : "N/A";
+  const summaryLine = `Updated ${symbol} | Funding: ${(fundingRate * 100).toFixed(4)}% | Buy/Sell: ${buySellRatio.toFixed(3)} | OI: ${oiVal}`;
+
+  // Save to Cookie & Local Storage for smooth internal navigation
+  setCookieCache({
+    symbol,
+    fetchTimestamp: fetchTs,
+    lastPrice,
+    fundingRate,
+    buySellRatio,
+    layers
+  });
+
+  renderLayersDataToContainer(symbol, layers, fetchTs, lastPrice, summaryLine);
 }
 
 function handleCardClick(index) {
@@ -861,40 +931,43 @@ async function renderStandaloneBoxDetailsPage() {
   const chartMount = document.getElementById("strategyChartMount");
   if (!bodyEl) return;
 
+  const cached = getCookieCache();
   const params = new URLSearchParams(window.location.search);
-  const symRaw = (params.get("symbol") || restoreActiveSymbolFromSession() || "BTCUSDT").toUpperCase();
+  const symRaw = (params.get("symbol") || (cached ? cached.symbol : "BTCUSDT")).toUpperCase();
   const symbol = symRaw.endsWith("USDT") ? symRaw : `${symRaw}USDT`;
   currentSymbol = symbol;
-
-  const queryTs = Number(params.get("ts"));
-  if (queryTs && !Number.isNaN(queryTs)) {
-    fetchTimestamp = queryTs;
-  } else {
-    restoreActiveSymbolFromSession();
-  }
 
   const layerIdx = Math.max(0, Math.min(TIMEFRAMES.length - 1, parseInt(params.get("layer") || "0", 10) || 0));
 
   if (tradeBtn) tradeBtn.href = getTradeUrl(symbol);
 
-  const [klines, ticker, premium, taker] = await Promise.all([
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/klines?symbol=${symbol}&interval=1h&limit=50`),
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/ticker/24hr?symbol=${symbol}`),
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/premiumIndex?symbol=${symbol}`),
-    safeFetchJson(`${DATA_BASE}/takerlongshortRatio?symbol=${symbol}&period=1h&limit=1`)
-  ]);
+  let l = null;
+  let lastPrice = 0;
+  let tf = TIMEFRAMES[layerIdx];
+  let fetchTs = cached ? cached.fetchTimestamp : Date.now();
 
-  if (!Array.isArray(klines) || klines.length === 0) {
-    bodyEl.innerHTML = `<div class="detail-rationale">Unable to fetch live box details for ${symbol}.</div>`;
-    return;
+  if (cached && cached.symbol === symbol && Array.isArray(cached.layers) && cached.layers[layerIdx]) {
+    l = cached.layers[layerIdx];
+    lastPrice = cached.lastPrice;
+  } else {
+    const [klines, ticker, premium, taker] = await Promise.all([
+      safeFetchJson(`${FAPI_BASE}/fapi/v1/klines?symbol=${symbol}&interval=1h&limit=50`),
+      safeFetchJson(`${FAPI_BASE}/fapi/v1/ticker/24hr?symbol=${symbol}`),
+      safeFetchJson(`${FAPI_BASE}/fapi/v1/premiumIndex?symbol=${symbol}`),
+      safeFetchJson(`${DATA_BASE}/takerlongshortRatio?symbol=${symbol}&period=1h&limit=1`)
+    ]);
+
+    if (!Array.isArray(klines) || klines.length === 0) {
+      bodyEl.innerHTML = `<div class="detail-rationale">Unable to fetch live box details for ${symbol}.</div>`;
+      return;
+    }
+
+    lastPrice = ticker && ticker.lastPrice ? parseFloat(ticker.lastPrice) : parseFloat(klines[klines.length - 1][4]);
+    const fundingRate = premium && premium.lastFundingRate ? parseFloat(premium.lastFundingRate) : 0;
+    const buySellRatio = Array.isArray(taker) && taker[0] && taker[0].buySellRatio ? parseFloat(taker[0].buySellRatio) : 1.0;
+    const biasScore = Math.max(-1, Math.min(1, (buySellRatio - 1) * 0.8 - fundingRate * 20));
+    l = computeLayer(klines, tf.bars, lastPrice, biasScore);
   }
-
-  const lastPrice = ticker && ticker.lastPrice ? parseFloat(ticker.lastPrice) : parseFloat(klines[klines.length - 1][4]);
-  const fundingRate = premium && premium.lastFundingRate ? parseFloat(premium.lastFundingRate) : 0;
-  const buySellRatio = Array.isArray(taker) && taker[0] && taker[0].buySellRatio ? parseFloat(taker[0].buySellRatio) : 1.0;
-  const biasScore = Math.max(-1, Math.min(1, (buySellRatio - 1) * 0.8 - fundingRate * 20));
-  const tf = TIMEFRAMES[layerIdx];
-  const l = computeLayer(klines, tf.bars, lastPrice, biasScore);
 
   if (titleEl) titleEl.textContent = `${symbol} — ${tf.label} (${l.direction.toUpperCase()})`;
 
@@ -918,7 +991,7 @@ async function renderStandaloneBoxDetailsPage() {
   }
 
   const refreshDetailTimer = () => {
-    const rem = (fetchTimestamp + tf.windowHours * 3600000) - Date.now();
+    const rem = (fetchTs + tf.windowHours * 3600000) - Date.now();
     const st = formatCountdown(rem);
     const badgeEl = document.getElementById("detailSignalStatus");
     const timerEl = document.getElementById("detailCountdownTimer");
@@ -996,9 +1069,10 @@ async function copyWalletAddress(walletId) {
 }
 
 if (document.getElementById("cardsContainer")) {
-  const p = new URLSearchParams(window.location.search);
-  const sym = (p.get("symbol") || restoreActiveSymbolFromSession() || "").trim();
+  const params = new URLSearchParams(window.location.search);
+  const sym = (params.get("symbol") || "").trim();
+  const forceParam = params.get("force") === "1";
   if (sym) {
-    generateFromBinance(sym);
+    generateFromBinance(sym, forceParam);
   }
 }

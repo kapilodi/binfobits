@@ -27,7 +27,7 @@
         />
         <div class="token-suggest-menu" id="tokenSuggestMenu" role="listbox" aria-label="USD-M Perpetual Tokens"></div>
       </div>
-      <button class="btn-gold" onclick="generateFromBinance()">Create Strategy</button>
+      <button class="btn-gold" onclick="generateFromBinance(null, true)">Create Strategy</button>
       <span class="status-note" id="statusText">Enter a token name and press Enter or Create Strategy</span>
     </div>
 
@@ -68,15 +68,14 @@
   <script>
     window.addEventListener('load', () => {
       const origGen = generateFromBinance;
-      generateFromBinance = async function() {
-        await origGen();
+      generateFromBinance = async function(overrideSymbol = null, forceFresh = false) {
+        await origGen(overrideSymbol, forceFresh);
         renderStandaloneMatrix();
       };
-      const savedSym = restoreActiveSymbolFromSession();
-      if (savedSym) {
-        generateFromBinance(savedSym);
-      } else {
-        renderStandaloneMatrix();
+      
+      const cached = getCookieCache();
+      if (cached && cached.symbol) {
+        generateFromBinance(cached.symbol, false);
       }
     });
 
