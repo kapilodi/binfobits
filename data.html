@@ -6,25 +6,36 @@
   <title>binfobits — Multi-Layer Data Table</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-page-id="data">
+<body>
   <div class="container">
-    <div id="header-placeholder"></div>
+    <header class="brand-header">
+      <div class="brand-left">
+        <div class="brand-identity-row">
+          <div class="brand-logo-slot" id="jsLogoMount"></div>
+          <span class="brand-caption">PRECISION THROUGH STRUCTURE</span>
+        </div>
+        <p class="brand-desc">
+          Multi-layer probability data matrix across 1h to 48h range oscillation windows.
+        </p>
+        <nav class="header-nav-links" aria-label="Header Navigation Tabs">
+          <a href="index.html" class="header-nav-btn">Dashboard</a>
+          <a href="data.html" class="header-nav-btn active">Data</a>
+          <a href="info.html" class="header-nav-btn">Info</a>
+          <a href="fund.html" class="header-nav-btn">Fund</a>
+        </nav>
+      </div>
+      <div class="price-box">
+        <div style="font-size:0.7rem; color:var(--text-muted); letter-spacing:0.5px;">LIVE / LAST PRICE</div>
+        <div id="hdrPrice" style="font-size:1.25rem; font-weight:800; color:var(--accent-gold);">--</div>
+      </div>
+    </header>
 
     <div class="fetch-bar">
       <span class="ticker-badge" id="activePairBadge">BTCUSDT • USDⓈ-M PERP</span>
       <input id="tokenInput" type="text" value="BTC" placeholder="Enter token (e.g. BTC, ETH, CAP)" onkeydown="if(event.key==='Enter') generateFromBinance()" />
-      <button class="btn-gold" onclick="generateFromBinance()">Create Strategy</button>
+      <button class="btn-gold" onclick="generateFromBinance()">Fetch JSON Data</button>
       <span class="status-note" id="statusText">Ready</span>
     </div>
-
-    <div class="live-price-below-btn" id="belowBtnPriceBar">
-      <span class="live-dot"></span>
-      <span class="live-label">LIVE / LAST PRICE:</span>
-      <span class="live-value" id="hdrPrice">--</span>
-      <span class="live-meta-note" id="livePriceMeta"></span>
-    </div>
-
-    <div id="loaderMount"></div>
 
     <div class="table-wrapper">
       <table>
@@ -42,16 +53,23 @@
       </table>
     </div>
 
-    <div class="readme-showcase" id="readmeDescriptionBox">
-      <div class="readme-badge">README OVERVIEW</div>
-      <div class="readme-content" id="readmeTextMount">Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.</div>
-    </div>
-
-    <div id="footer-placeholder"></div>
+    <footer class="pro-footer main-page-footer">
+      <div class="pro-footer-copy">
+        &copy; <span class="brand-accent">binfobits</span> <span class="copy-year">2026</span>
+      </div>
+      <div class="pro-footer-nav">
+        <a href="data.html">Data</a>
+        <span class="sep">|</span>
+        <a href="info.html">Info</a>
+        <span class="sep">|</span>
+        <a href="fund.html">Fund</a>
+      </div>
+    </footer>
   </div>
 
   <script src="app.js"></script>
   <script>
+    // Auto-render matrix table directly on standalone data page load
     window.addEventListener('load', () => {
       const origGen = generateFromBinance;
       generateFromBinance = async function() {
@@ -65,7 +83,7 @@
       const tbody = document.getElementById("matrixBody");
       if (!tbody || !currentLayersData.length) return;
       tbody.innerHTML = currentLayersData.map(l => `
-        <tr onclick="openBoxDetailsPage(${l.index})">
+        <tr onclick="location.href='index.html'">
           <td><strong>${l.label}</strong></td>
           <td>${l.oscPosPct.toFixed(1)}%</td>
           <td>$${fmt(l.low)} – $${fmt(l.high)}</td>

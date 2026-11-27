@@ -1,0 +1,180 @@
+import requests
+from datetime import datetime, timezone
+import json
+
+BASE_URL = "https://fapi.binance.com"
+DATA_URL = "https://fapi.binance.com/futures/data"
+
+def get_json(url, params=None):
+    try:
+        r = requests.get(url, params=params, timeout=12)
+        r.raise_for_status()
+        return r.json()
+    except Exception as e:
+        return {"error": str(e)}
+
+def ms_to_utc(ms):
+    try:
+        return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    except:
+        return str(ms)
+
+def calc_box(klines):
+    if not klines or "error" in klines:
+        return None
+    highs = [float(k[2]) for k in klines]
+    lows  = [float(k[3]) for k in klines]
+    high = max(highs)
+    low = min(lows)
+    return {
+        "high": high,
+        "low": low,
+        "mid": round((high + low) / 2, 6),
+        "width_pct": round((high - low) / low * 100, 2) if low > 0 else 0
+    }
+
+def fetch_all(symbol):
+    symbol = symbol.upper().strip()
+    if not symbol.endswith("USDT"):
+        symbol += "USDT"
+
+    print(f"\n⏳ {symbol} ഡാറ്റ ശേഖരിക്കുന്നു...\n")
+
+    result = {
+        "symbol": symbol,
+        "snapshot_time": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+    }
+
+    # 1. Price + Funding
+    premium = get_json(f"{BASE_URL}/fapi/v1/premiumIndex", {"symbol": symbol})
+    if "error" not in premium:
+        result["price"] = {
+            "mark_price": float(premium.get("markPrice", 0)),
+            "index_price": float(premium.get("indexPrice", 0)),
+            "last_funding_rate": float(premium.get("lastFundingRate", 0)),
+            "funding_rate_pct": round(float(premium.get("lastFundingRate", 0)) * 100, 4),
+            "next_funding_time": ms_to_utc(premium.get("nextFundingTime", 0))
+        }
+
+    # 2. 24h Ticker
+    ticker = get_json(f"{BASE_URL}/fapi/v1/ticker/24hr", {"symbol": symbol})
+    if "error" not in ticker:
+        result["ticker_24h"] = {
+            "last_price": float(ticker.get("lastPrice", 0)),
+            "price_change_pct": float(ticker.get("priceChangePercent", 0)),
+            "high": float(ticker.get("highPrice", 0)),
+            "low": float(ticker.get("lowPrice", 0)),
+            "volume": float(ticker.get("volume", 0)),
+            "quote_volume_usdt": float(ticker.get("quoteVolume", 0))
+        }
+
+    # 3. Open Interest
+    oi = get_json(f"{BASE_URL}/fapi/v1/openInterest", {"symbol": symbol})
+    if "error" not in oi:
+        result["open_interest"] = float(oi.get("openInterest", 0))
+
+    # 4. Top Trader Long/Short Account Ratio
+    top_account = get_json(f"{DATA_URL}/topLongShortAccountRatio", {
+        "symbol": symbol, "period": "1h", "limit": 1
+    })
+    if isinstance(top_account, list) and len(top_account) > 0:
+        t = top_account[0]
+        result["top_trader_account"] = {
+            "long_account": float(t.get("longAccount", 0)),
+            "short_account": float(t.get("shortAccount", 0)),
+            "long_short_ratio": float(t.get("longShortRatio", 0))
+        }
+
+    # 5. Top Trader Position Ratio
+    top_position = get_json(f"{DATA_URL}/topLongShortPositionRatio", {
+        "symbol": symbol, "period": "1h", "limit": 1
+    })
+    if isinstance(top_position, list) and len(top_position) > 0:
+        t = top_position[0]
+        result["top_trader_position"] = {
+            "long_position": float(t.get("longAccount", 0)),
+            "short_position": float(t.get("shortAccount", 0)),
+            "long_short_ratio": float(t.get("longShortRatio", 0))
+        }
+
+    # 6. Global Long/Short Ratio
+    global_ls = get_json(f"{DATA_URL}/globalLongShortAccountRatio", {
+        "symbol": symbol, "period": "1h", "limit": 1
+    })
+    if isinstance(global_ls, list) and len(global_ls) > 0:
+        t = global_ls[0]
+        result["global_long_short"] = {
+            "long_account": float(t.get("longAccount", 0)),
+            "short_account": float(t.get("shortAccount", 0)),
+            "long_short_ratio": float(t.get("longShortRatio", 0))
+        }
+
+    # 7. Taker Buy/Sell Volume
+    taker = get_json(f"{DATA_URL}/takerlongshortRatio", {
+        "symbol": symbol, "period": "1h", "limit": 1
+    })
+    if isinstance(taker, list) and len(taker) > 0:
+        t = taker[0]
+        result["taker_volume"] = {
+            "buy_sell_ratio": float(t.get("buySellRatio", 0)),
+            "buy_vol": float(t.get("buyVol", 0)),
+            "sell_vol": float(t.get("sellVol", 0))
+        }
+
+    # 8. Recent Liquidations (last few)
+    liq = get_json(f"{BASE_URL}/fapi/v1/allForceOrders", {
+        "symbol": symbol, "limit": 10
+    })
+    if isinstance(liq, list):
+        result["recent_liquidations"] = [
+            {
+                "side": x.get("side"),
+                "price": float(x.get("price", 0)),
+                "qty": float(x.get("origQty", 0)),
+                "time": ms_to_utc(x.get("time", 0))
+            } for x in liq[:5]
+        ]
+
+    # 9. Order Book (top 10) - Bid/Ask pressure
+    depth = get_json(f"{BASE_URL}/fapi/v1/depth", {"symbol": symbol, "limit": 10})
+    if "error" not in depth:
+        bids = sum(float(b[1]) for b in depth.get("bids", []))
+        asks = sum(float(a[1]) for a in depth.get("asks", []))
+        result["orderbook_pressure"] = {
+            "bid_volume": round(bids, 2),
+            "ask_volume": round(asks, 2),
+            "bid_ask_ratio": round(bids / asks, 3) if asks > 0 else 0
+        }
+
+    # 10. Multi-timeframe Boxes (using 1h klines)
+    klines = get_json(f"{BASE_URL}/fapi/v1/klines", {
+        "symbol": symbol, "interval": "1h", "limit": 50
+    })
+    if isinstance(klines, list):
+        result["boxes"] = {
+            "3h":  calc_box(klines[-3:]),
+            "6h":  calc_box(klines[-6:]),
+            "8h":  calc_box(klines[-8:]),
+            "12h": calc_box(klines[-12:]),
+            "24h": calc_box(klines[-24:]),
+            "48h": calc_box(klines[-48:] if len(klines) >= 48 else klines)
+        }
+
+    return result
+
+# ================== MAIN ==================
+if __name__ == "__main__":
+    print("=" * 50)
+    print("   Binance Futures Data Grabber")
+    print("=" * 50)
+    
+    symbol = input("\nഏത് ടോക്കൺ വേണം? (ഉദാ: CAP / PIEVERSE / BTC): ").strip()
+    
+    if not symbol:
+        print("ടോക്കൺ നൽകിയില്ല. പുറത്തുകടക്കുന്നു.")
+    else:
+        data = fetch_all(symbol)
+        print("\n" + "=" * 50)
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print("=" * 50)
+        print("\n✅ ഡാറ്റ റെഡി")
