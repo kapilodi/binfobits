@@ -11,7 +11,7 @@
     <div id="header-placeholder"></div>
 
     <div class="fetch-bar">
-      <span class="ticker-badge" id="activePairBadge">BTCUSDT • USDⓈ-M PERP</span>
+      <span class="ticker-badge" id="activePairBadge">USDⓈ-M PERP • READY</span>
       <div class="token-search-wrapper" id="tokenSearchWrapper">
         <input
           id="tokenInput"
@@ -28,7 +28,7 @@
         <div class="token-suggest-menu" id="tokenSuggestMenu" role="listbox" aria-label="USD-M Perpetual Tokens"></div>
       </div>
       <button class="btn-gold" id="createStrategyBtn" onclick="runStrategyEngine()">Create Strategy</button>
-      <span class="status-note" id="statusText">Ready</span>
+      <span class="status-note" id="statusText">Enter a token name and press Enter or Create Strategy</span>
     </div>
 
     <div class="live-price-below-btn" id="belowBtnPriceBar">
@@ -41,7 +41,7 @@
     <div id="loaderMount"></div>
 
     <section class="engine-host-section" id="engineHostSection" aria-label="Strategy Engine Output">
-      <iframe id="strategyEngineFrame" src="engine.html?symbol=BTCUSDT" title="binfobits Strategy Engine" loading="eager"></iframe>
+      <iframe id="strategyEngineFrame" src="about:blank" title="binfobits Strategy Engine" loading="eager"></iframe>
     </section>
 
     <div class="readme-showcase" id="readmeDescriptionBox">

@@ -42,9 +42,12 @@ body.engine-standalone {
   min-height: auto;
 }
 
+body.no-header-nav .header-nav-links {
+  display: none !important;
+}
+
 .container { max-width: 1380px; margin: 0 auto; }
 
-/* Header with Gold Gradient & Tagline Pill */
 .brand-header {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   gap: 14px; margin-bottom: 14px; padding: 16px 20px;
@@ -102,7 +105,6 @@ body.engine-standalone {
   transform: translateY(-1px);
 }
 
-/* Stylish README Description Showcase */
 .readme-showcase {
   position: relative;
   background:
@@ -150,7 +152,6 @@ body.engine-standalone {
   white-space: nowrap;
 }
 
-/* Autocomplete Dropdown / Drop-Up Container */
 .token-search-wrapper {
   position: relative;
   flex: 1 1 220px;
@@ -344,11 +345,12 @@ body.engine-standalone {
 
 #strategyEngineFrame {
   width: 100%;
-  height: 760px;
+  height: 0px;
   border: none;
   border-radius: 16px;
   background: transparent;
   display: block;
+  transition: height 0.2s ease;
 }
 
 .box-ribbon {
@@ -429,7 +431,7 @@ tbody tr:hover { background: var(--bg-hover); }
 .sl { color: var(--sl-text); font-weight: 700; }
 
 .detail-panel {
-  width: 100%; max-width: 860px;
+  width: 100%; max-width: 960px;
   background: linear-gradient(160deg, #121826 0%, #0b0f17 100%);
   border: 1px solid rgba(252, 211, 77, 0.4); border-radius: 18px; padding: 22px 24px 20px;
   box-shadow: 0 24px 64px rgba(0,0,0,0.88); position: relative;
@@ -447,10 +449,112 @@ tbody tr:hover { background: var(--bg-hover); }
 
 .close-btn {
   background: #171e2d; border: 1px solid var(--border-subtle); color: var(--text-primary);
-  padding: 6px 13px; border-radius: 999px; font-weight: 700; cursor: pointer; flex-shrink: 0;
-  font-size: 0.8rem;
+  padding: 6px 14px; border-radius: 999px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  font-size: 0.82rem; display: inline-flex; align-items: center; gap: 6px;
+  transition: all 0.15s ease;
 }
-.close-btn:hover { border-color: #fcd34d; color: var(--accent-gold); }
+
+.close-btn-red {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+
+.close-btn-red:hover {
+  background: rgba(239, 68, 68, 0.24);
+  border-color: #ff4d4d;
+  color: #ffffff;
+}
+
+.red-x-icon {
+  color: #ff4d4d;
+  font-weight: 900;
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+/* Signal Expiry & Countdown Bar inside Box Details */
+.signal-status-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 10px;
+  background: #0c1018;
+  border: 1px solid rgba(252, 211, 77, 0.24);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.signal-status-item {
+  display: flex; align-items: center; gap: 8px;
+}
+
+.signal-status-lbl {
+  font-size: 0.7rem; font-weight: 800; letter-spacing: 0.5px; color: var(--text-muted);
+}
+
+.signal-status-badge {
+  font-size: 0.76rem; font-weight: 800; padding: 2px 10px; border-radius: 999px;
+  background: var(--long-bg); color: var(--long-text); border: 1px solid var(--long-border);
+}
+
+.signal-status-badge.expired {
+  background: var(--expired-bg); color: var(--expired-text); border-color: var(--expired-border);
+}
+
+.signal-countdown-val {
+  font-size: 0.88rem; font-weight: 800; color: var(--accent-gold);
+}
+
+.signal-countdown-val.expired {
+  color: var(--expired-text);
+}
+
+/* Strategy Visualization Chart Card */
+.strategy-chart-card {
+  background: #090d14;
+  border: 1px solid rgba(252, 211, 77, 0.25);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-top: 14px;
+}
+
+.strategy-chart-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 10px; margin-bottom: 10px;
+}
+
+.strategy-chart-title {
+  font-size: 0.92rem; font-weight: 800; color: var(--accent-gold);
+}
+
+.strategy-chart-sub {
+  font-size: 0.74rem; color: var(--text-muted);
+}
+
+.chart-legend-inline {
+  display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary);
+}
+
+.chart-legend-inline span {
+  display: inline-flex; align-items: center; gap: 5px;
+}
+
+.leg-dot {
+  width: 9px; height: 9px; border-radius: 50%; display: inline-block;
+}
+.leg-dot.entry { background: #fcd34d; }
+.leg-dot.target { background: #6ee7b7; }
+.leg-dot.sl { background: #ff4d4d; }
+
+.strategy-svg-chart {
+  width: 100%;
+  height: 230px;
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0d131f 0%, #080b12 100%);
+  border: 1px solid #1b2334;
+}
 
 .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0; }
 .detail-box { background: #131926; border: 1px solid var(--border-subtle); border-radius: 11px; padding: 12px 14px; }

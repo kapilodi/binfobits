@@ -11,7 +11,7 @@
     <div id="header-placeholder"></div>
 
     <div class="fetch-bar">
-      <span class="ticker-badge" id="activePairBadge">BTCUSDT • USDⓈ-M PERP</span>
+      <span class="ticker-badge" id="activePairBadge">USDⓈ-M PERP • READY</span>
       <div class="token-search-wrapper" id="tokenSearchWrapper">
         <input
           id="tokenInput"
@@ -28,7 +28,7 @@
         <div class="token-suggest-menu" id="tokenSuggestMenu" role="listbox" aria-label="USD-M Perpetual Tokens"></div>
       </div>
       <button class="btn-gold" onclick="generateFromBinance()">Create Strategy</button>
-      <span class="status-note" id="statusText">Ready</span>
+      <span class="status-note" id="statusText">Enter a token name and press Enter or Create Strategy</span>
     </div>
 
     <div class="live-price-below-btn" id="belowBtnPriceBar">
@@ -72,7 +72,12 @@
         await origGen();
         renderStandaloneMatrix();
       };
-      renderStandaloneMatrix();
+      const savedSym = restoreActiveSymbolFromSession();
+      if (savedSym) {
+        generateFromBinance(savedSym);
+      } else {
+        renderStandaloneMatrix();
+      }
     });
 
     function renderStandaloneMatrix() {

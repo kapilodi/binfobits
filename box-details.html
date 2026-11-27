@@ -6,7 +6,7 @@
   <title>binfobits — Box Details</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-page-id="box-details">
+<body data-page-id="box-details" class="no-header-nav">
   <div class="container">
     <div id="header-placeholder"></div>
 
@@ -16,10 +16,38 @@
           <div style="font-size:0.72rem; font-weight:800; color:var(--accent-gold); text-transform:uppercase; letter-spacing:0.6px;">binfobits • Box Details</div>
           <h2 id="detailPageTitle" style="font-size:1.25rem; margin-top:2px;">Selected Box Setup</h2>
         </div>
-        <a href="index.html" class="close-btn" style="text-decoration:none;">← Box</a>
+        <button type="button" class="close-btn close-btn-red" id="closeDetailBtn" onclick="closeBoxDetailsAndReturn()" aria-label="Close Box Details">
+          <span class="red-x-icon">✕</span> Close
+        </button>
+      </div>
+
+      <div class="signal-status-bar" id="detailSignalStatusBar">
+        <div class="signal-status-item">
+          <span class="signal-status-lbl">SIGNAL LIFECYCLE:</span>
+          <span class="signal-status-badge" id="detailSignalStatus">Active</span>
+        </div>
+        <div class="signal-status-item">
+          <span class="signal-status-lbl">COUNTDOWN TIMER:</span>
+          <span class="signal-countdown-val" id="detailCountdownTimer">--h : --m : --s</span>
+        </div>
       </div>
 
       <div id="standaloneBoxDetailBody"></div>
+
+      <div class="strategy-chart-card" id="strategyChartSection">
+        <div class="strategy-chart-header">
+          <div>
+            <div class="strategy-chart-title">Trade Strategy Structure Chart</div>
+            <div class="strategy-chart-sub">Entry Zone, Target 1 / Target 2, Stop Loss &amp; Range Box</div>
+          </div>
+          <div class="chart-legend-inline">
+            <span><i class="leg-dot entry"></i>Entry</span>
+            <span><i class="leg-dot target"></i>Target</span>
+            <span><i class="leg-dot sl"></i>Stop Loss</span>
+          </div>
+        </div>
+        <div id="strategyChartMount"></div>
+      </div>
 
       <div class="detail-footer-wrap">
         <div class="detail-action-row">

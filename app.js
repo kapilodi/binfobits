@@ -1,10 +1,11 @@
 const FAPI_BASE = "https://fapi.binance.com";
 const DATA_BASE = "https://fapi.binance.com/futures/data";
 const BINANCE_REF_ID = "1142705591";
+const SESSION_SYMBOL_KEY = "binfobits_active_symbol";
+const SESSION_FETCH_TS_KEY = "binfobits_fetch_ts";
 
 const FALLBACK_README_TEXT = "Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.";
 
-// Sorted USD-M Perpetual tokens list (used immediately & enriched via live exchangeInfo)
 const FALLBACK_PERP_TOKENS = [
   "1000PEPE", "1000SHIB", "AAVE", "ADA", "APT", "ARB", "ATOM", "AVAX", "BCH", "BNB",
   "BONK", "BTC", "CAP", "DOGE", "DOT", "ENA", "ETH", "FIL", "HBAR", "LINK",
@@ -37,8 +38,29 @@ const TIMEFRAMES = [
 
 let fetchTimestamp = Date.now();
 let currentLayersData = [];
-let currentSymbol = "BTCUSDT";
+let currentSymbol = "";
 let progressTimer = null;
+let detailCountdownInterval = null;
+
+function saveActiveSessionState(symbol, ts = Date.now()) {
+  try {
+    sessionStorage.setItem(SESSION_SYMBOL_KEY, symbol);
+    sessionStorage.setItem(SESSION_FETCH_TS_KEY, String(ts));
+  } catch {}
+}
+
+function restoreActiveSymbolFromSession() {
+  try {
+    const savedSym = sessionStorage.getItem(SESSION_SYMBOL_KEY);
+    const savedTs = sessionStorage.getItem(SESSION_FETCH_TS_KEY);
+    if (savedTs && !Number.isNaN(Number(savedTs))) {
+      fetchTimestamp = Number(savedTs);
+    }
+    return savedSym ? savedSym.trim().toUpperCase() : "";
+  } catch {
+    return "";
+  }
+}
 
 function mountBrandLogo() {
   const mount = document.getElementById("jsLogoMount");
@@ -88,6 +110,11 @@ function mountBrandLogo() {
 function hideCurrentPageNavLinks() {
   const pageId = document.body.getAttribute("data-page-id");
   if (!pageId) return;
+
+  if (pageId === "box-details") {
+    const headerNav = document.getElementById("headerNavLinks");
+    if (headerNav) headerNav.remove();
+  }
 
   document.querySelectorAll(".header-nav-btn").forEach(btn => {
     if (btn.getAttribute("data-page") === pageId) {
@@ -161,9 +188,7 @@ async function syncUsdMPerpTokenList() {
         availablePerpTokens = Array.from(new Set(symbols)).sort((a, b) => a.localeCompare(b));
       }
     }
-  } catch {
-    // Keep sorted fallback list
-  }
+  } catch {}
 }
 
 function positionSuggestMenuDirection() {
@@ -266,7 +291,7 @@ function selectSuggestedToken(event, baseSym) {
   if (pageId === "box") {
     runStrategyEngine();
   } else if (pageId === "data") {
-    generateFromBinance();
+    generateFromBinance(baseSym);
   }
 }
 
@@ -388,9 +413,16 @@ function runStrategyEngine() {
   const statusEl = document.getElementById("statusText");
   const badgeEl = document.getElementById("activePairBadge");
 
-  const raw = inputEl && inputEl.value.trim() ? inputEl.value.trim().toUpperCase() : "BTC";
+  const raw = inputEl ? inputEl.value.trim().toUpperCase() : "";
+  if (!raw) {
+    if (statusEl) statusEl.textContent = "Please enter a token name first.";
+    if (inputEl) inputEl.focus();
+    return;
+  }
+
   const symbol = raw.endsWith("USDT") ? raw : `${raw}USDT`;
   currentSymbol = symbol;
+  saveActiveSessionState(symbol, Date.now());
 
   if (badgeEl) badgeEl.textContent = `${symbol} • USDⓈ-M PERP`;
   if (statusEl) statusEl.textContent = `Running strategy engine for ${symbol}...`;
@@ -398,6 +430,7 @@ function runStrategyEngine() {
   showJsProgressLoader(`Generating strategy boxes for ${symbol}...`);
 
   if (iframe) {
+    iframe.style.height = "380px";
     iframe.src = `engine.html?symbol=${encodeURIComponent(symbol)}&t=${Date.now()}`;
   }
 }
@@ -405,7 +438,7 @@ function runStrategyEngine() {
 function syncIframeHeight() {
   const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
   if (!isEnginePage || !window.parent || window.parent === window) return;
-  const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, 360);
+  const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, 320);
   window.parent.postMessage({
     source: "binfobits-engine",
     type: "resize",
@@ -425,9 +458,9 @@ window.addEventListener("message", (event) => {
     if (priceEl && event.data.price) priceEl.textContent = event.data.price;
     if (metaEl && event.data.meta) metaEl.textContent = event.data.meta;
     if (statusEl && event.data.status) statusEl.textContent = event.data.status;
-  } else if (event.data.type === "resize" && event.data.height) {
+  } else if (event.data.type === "resize" && typeof event.data.height === "number") {
     const iframe = document.getElementById("strategyEngineFrame");
-    if (iframe) iframe.style.height = `${event.data.height + 12}px`;
+    if (iframe) iframe.style.height = `${event.data.height + 10}px`;
   } else if (event.data.type === "openBoxDetails") {
     const idx = event.data.index ?? 0;
     const sym = event.data.symbol || currentSymbol;
@@ -436,7 +469,20 @@ window.addEventListener("message", (event) => {
 });
 
 function openBoxDetailsPage(index, symbol = currentSymbol) {
-  window.top.location.href = `box-details.html?symbol=${encodeURIComponent(symbol)}&layer=${index}`;
+  const targetSym = symbol || restoreActiveSymbolFromSession() || "BTCUSDT";
+  saveActiveSessionState(targetSym, fetchTimestamp || Date.now());
+  window.top.location.href = `box-details.html?symbol=${encodeURIComponent(targetSym)}&layer=${index}&ts=${encodeURIComponent(String(fetchTimestamp || Date.now()))}`;
+}
+
+function closeBoxDetailsAndReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const sym = (params.get("symbol") || currentSymbol || restoreActiveSymbolFromSession() || "").toUpperCase();
+  if (sym) {
+    saveActiveSessionState(sym, fetchTimestamp || Date.now());
+    window.location.href = `index.html?symbol=${encodeURIComponent(sym)}`;
+  } else {
+    window.location.href = "index.html";
+  }
 }
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -455,6 +501,27 @@ window.addEventListener("DOMContentLoaded", () => {
 
   loadReadmeDescription();
   syncUsdMPerpTokenList();
+
+  const pageId = document.body.getAttribute("data-page-id");
+  if (pageId === "box") {
+    const params = new URLSearchParams(window.location.search);
+    const urlSym = (params.get("symbol") || "").trim().toUpperCase();
+    const sessionSym = restoreActiveSymbolFromSession();
+    const activeSym = urlSym || sessionSym;
+    if (activeSym) {
+      const normalized = activeSym.endsWith("USDT") ? activeSym : `${activeSym}USDT`;
+      currentSymbol = normalized;
+      const inputEl = document.getElementById("tokenInput");
+      if (inputEl) inputEl.value = normalized.replace(/USDT$/, "");
+      const badgeEl = document.getElementById("activePairBadge");
+      if (badgeEl) badgeEl.textContent = `${normalized} • USDⓈ-M PERP`;
+      const iframe = document.getElementById("strategyEngineFrame");
+      if (iframe) {
+        iframe.style.height = "760px";
+        iframe.src = `engine.html?symbol=${encodeURIComponent(normalized)}&t=${Date.now()}`;
+      }
+    }
+  }
 });
 
 function fmt(num) {
@@ -574,6 +641,77 @@ function renderSparklineSvg(l, strokeColor) {
   `;
 }
 
+function renderStrategySetupChartSvg(l, currentPrice) {
+  const vals = [l.low, l.high, l.mid, l.entryLow, l.entryHigh, l.t1, l.t2, l.sl, currentPrice].filter(v => isFinite(v));
+  const minV = Math.min(...vals);
+  const maxV = Math.max(...vals);
+  const padV = Math.max((maxV - minV) * 0.14, 1e-8);
+  const yMin = minV - padV;
+  const yMax = maxV + padV;
+  const ySpan = Math.max(yMax - yMin, 1e-8);
+
+  const toY = (price) => {
+    const clamped = Math.max(yMin, Math.min(yMax, price));
+    return (24 + ((yMax - clamped) / ySpan) * 172).toFixed(1);
+  };
+
+  const yHigh = toY(l.high);
+  const yLow = toY(l.low);
+  const yMid = toY(l.mid);
+  const yEntryTop = toY(Math.max(l.entryLow, l.entryHigh));
+  const yEntryBot = toY(Math.min(l.entryLow, l.entryHigh));
+  const yT1 = toY(l.t1);
+  const yT2 = toY(l.t2);
+  const ySl = toY(l.sl);
+  const yCur = toY(currentPrice);
+
+  const entryHeight = Math.max(6, Math.abs(Number(yEntryBot) - Number(yEntryTop)));
+  const entryY = Math.min(Number(yEntryTop), Number(yEntryBot)).toFixed(1);
+
+  const closes = l.closes && l.closes.length > 0 ? l.closes : [l.low, l.mid, l.high];
+  const linePts = closes.map((p, i) => {
+    const x = (95 + (i / Math.max(closes.length - 1, 1)) * 430).toFixed(1);
+    return `${x},${toY(p)}`;
+  }).join(" ");
+
+  return `
+    <svg class="strategy-svg-chart" viewBox="0 0 640 220" preserveAspectRatio="none">
+      <!-- Range Box Band -->
+      <rect x="95" y="${yHigh}" width="430" height="${Math.max(8, Number(yLow) - Number(yHigh)).toFixed(1)}" fill="rgba(125, 211, 252, 0.08)" stroke="rgba(186, 230, 253, 0.35)" stroke-dasharray="4,3"/>
+
+      <!-- Entry Zone Band -->
+      <rect x="95" y="${entryY}" width="430" height="${entryHeight.toFixed(1)}" fill="rgba(252, 211, 77, 0.18)" stroke="rgba(252, 211, 77, 0.55)"/>
+
+      <!-- Target 1 & Target 2 Lines -->
+      <line x1="95" y1="${yT1}" x2="525" y2="${yT1}" stroke="#6ee7b7" stroke-width="1.4" stroke-dasharray="5,3"/>
+      <line x1="95" y1="${yT2}" x2="525" y2="${yT2}" stroke="#34d399" stroke-width="1.2" stroke-dasharray="2,3"/>
+
+      <!-- Mid Line -->
+      <line x1="95" y1="${yMid}" x2="525" y2="${yMid}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,4"/>
+
+      <!-- Stop Loss Line -->
+      <line x1="95" y1="${ySl}" x2="525" y2="${ySl}" stroke="#ff4d4d" stroke-width="1.6"/>
+
+      <!-- Close Path -->
+      <polyline points="${linePts}" fill="none" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+
+      <!-- Current Price Marker -->
+      <circle cx="525" cy="${yCur}" r="4.5" fill="#fcd34d" stroke="#090c12" stroke-width="1.5"/>
+
+      <!-- Left Labels -->
+      <text x="8" y="${Number(yHigh) + 4}" fill="#bae6fd" font-size="10" font-weight="700">High $${fmt(l.high)}</text>
+      <text x="8" y="${Number(yMid) + 4}" fill="#cbd5e1" font-size="10" font-weight="700">Mid $${fmt(l.mid)}</text>
+      <text x="8" y="${Number(yLow) + 4}" fill="#bae6fd" font-size="10" font-weight="700">Low $${fmt(l.low)}</text>
+
+      <!-- Right Labels -->
+      <text x="534" y="${Number(yT1) + 4}" fill="#6ee7b7" font-size="10" font-weight="800">T1 $${fmt(l.t1)}</text>
+      <text x="534" y="${Number(yT2) + 4}" fill="#34d399" font-size="10" font-weight="700">T2 $${fmt(l.t2)}</text>
+      <text x="534" y="${Number(entryY) + 11}" fill="#fcd34d" font-size="10" font-weight="800">Entry</text>
+      <text x="534" y="${Number(ySl) + 4}" fill="#ff4d4d" font-size="10" font-weight="800">SL $${fmt(l.sl)}</text>
+    </svg>
+  `;
+}
+
 async function generateFromBinance(overrideSymbol = null) {
   closeTokenSuggestMenu();
   const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
@@ -582,7 +720,7 @@ async function generateFromBinance(overrideSymbol = null) {
 
   if (!raw) {
     const params = new URLSearchParams(window.location.search);
-    raw = params.get("symbol") || (inputEl && inputEl.value.trim() ? inputEl.value.trim().toUpperCase() : "BTC");
+    raw = (params.get("symbol") || (inputEl ? inputEl.value.trim().toUpperCase() : "")).trim();
   }
   if (!raw) return;
 
@@ -616,6 +754,8 @@ async function generateFromBinance(overrideSymbol = null) {
   }
 
   fetchTimestamp = Date.now();
+  saveActiveSessionState(currentSymbol, fetchTimestamp);
+
   const lastPrice = ticker && ticker.lastPrice
     ? parseFloat(ticker.lastPrice)
     : parseFloat(klines[klines.length - 1][4]);
@@ -718,11 +858,21 @@ async function renderStandaloneBoxDetailsPage() {
   const bodyEl = document.getElementById("standaloneBoxDetailBody");
   const titleEl = document.getElementById("detailPageTitle");
   const tradeBtn = document.getElementById("standaloneTradeBtn");
+  const chartMount = document.getElementById("strategyChartMount");
   if (!bodyEl) return;
 
   const params = new URLSearchParams(window.location.search);
-  const symRaw = (params.get("symbol") || "BTCUSDT").toUpperCase();
+  const symRaw = (params.get("symbol") || restoreActiveSymbolFromSession() || "BTCUSDT").toUpperCase();
   const symbol = symRaw.endsWith("USDT") ? symRaw : `${symRaw}USDT`;
+  currentSymbol = symbol;
+
+  const queryTs = Number(params.get("ts"));
+  if (queryTs && !Number.isNaN(queryTs)) {
+    fetchTimestamp = queryTs;
+  } else {
+    restoreActiveSymbolFromSession();
+  }
+
   const layerIdx = Math.max(0, Math.min(TIMEFRAMES.length - 1, parseInt(params.get("layer") || "0", 10) || 0));
 
   if (tradeBtn) tradeBtn.href = getTradeUrl(symbol);
@@ -762,6 +912,29 @@ async function renderStandaloneBoxDetailsPage() {
       <strong>Invalidation Rule:</strong> ${l.invalidation}
     </div>
   `;
+
+  if (chartMount) {
+    chartMount.innerHTML = renderStrategySetupChartSvg(l, lastPrice);
+  }
+
+  const refreshDetailTimer = () => {
+    const rem = (fetchTimestamp + tf.windowHours * 3600000) - Date.now();
+    const st = formatCountdown(rem);
+    const badgeEl = document.getElementById("detailSignalStatus");
+    const timerEl = document.getElementById("detailCountdownTimer");
+    if (badgeEl) {
+      badgeEl.textContent = st.expired ? "Signal Expired" : "Active Window";
+      badgeEl.classList.toggle("expired", st.expired);
+    }
+    if (timerEl) {
+      timerEl.textContent = st.expired ? "Expired" : st.text;
+      timerEl.classList.toggle("expired", st.expired);
+    }
+  };
+
+  refreshDetailTimer();
+  clearInterval(detailCountdownInterval);
+  detailCountdownInterval = setInterval(refreshDetailTimer, 1000);
 }
 
 function updateCountdowns() {
@@ -823,5 +996,9 @@ async function copyWalletAddress(walletId) {
 }
 
 if (document.getElementById("cardsContainer")) {
-  generateFromBinance();
+  const p = new URLSearchParams(window.location.search);
+  const sym = (p.get("symbol") || restoreActiveSymbolFromSession() || "").trim();
+  if (sym) {
+    generateFromBinance(sym);
+  }
 }
