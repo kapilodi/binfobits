@@ -38,7 +38,6 @@ body {
 
 .container { max-width: 1380px; margin: 0 auto; }
 
-/* Stylish, Trustworthy Header */
 .brand-header {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   gap: 18px; margin-bottom: 16px; padding: 20px 24px;
@@ -104,7 +103,6 @@ body {
   padding: 11px 16px; border-radius: 12px; min-width: 155px;
 }
 
-/* Fetch Bar with Trade Pair Badge */
 .fetch-bar {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
   background: var(--bg-card); border: 1px solid var(--border-subtle);
@@ -177,7 +175,6 @@ body {
 .cell-lbl { color: var(--text-muted); font-size: 0.64rem; text-transform: uppercase; }
 .cell-val { font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-/* Interactive Sparkline Graph */
 .sparkline-wrap { background: #090c12; border: 1px solid rgba(30, 38, 54, 0.9); border-radius: 8px; padding: 6px 8px 4px; position: relative; }
 .sparkline-svg { width: 100%; height: 50px; display: block; overflow: visible; }
 .spark-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: var(--text-muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
@@ -213,7 +210,6 @@ tbody tr:hover { background: var(--bg-hover); }
 .dn { color: var(--short-text); font-weight: 700; }
 .sl { color: var(--sl-text); font-weight: 700; }
 
-/* Modal Overlay Styles */
 .detail-overlay {
   display: none; position: fixed; inset: 0; background: rgba(4, 6, 10, 0.88);
   backdrop-filter: blur(7px); z-index: 999; padding: 28px 14px 44px; overflow-y: auto;
@@ -241,7 +237,7 @@ tbody tr:hover { background: var(--bg-hover); }
 
 .modal-tab-btn {
   background: #141b29; border: 1px solid var(--border-subtle);
-  color: var(--text-secondary); padding: 7px 14px; border-radius: 9px;
+  color: var(--text-secondary); padding: 7px 14px; border-radius: 999px;
   font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.15s ease;
 }
 .modal-tab-btn:hover { border-color: var(--accent-gold); color: var(--text-primary); }
@@ -266,24 +262,31 @@ tbody tr:hover { background: var(--bg-hover); }
 }
 
 .wallet-list {
-  display: flex; flex-direction: column; gap: 10px; margin-top: 14px;
+  display: flex; flex-direction: column; gap: 12px; margin-top: 14px;
 }
 
 .address-box {
-  background: #090d14; border: 1px dashed rgba(252, 211, 77, 0.42);
-  border-radius: 11px; padding: 11px 14px; display: flex; flex-wrap: wrap;
-  justify-content: space-between; align-items: center; gap: 10px;
+  background: #090d14; border: 1px solid rgba(252, 211, 77, 0.28);
+  border-radius: 12px; padding: 13px 16px; display: flex; flex-wrap: wrap;
+  justify-content: space-between; align-items: center; gap: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.15s ease;
 }
+.address-box:hover { border-color: var(--accent-gold); }
+
 .address-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.84rem; color: var(--accent-amber-soft); font-weight: 700; word-break: break-all;
+  font-size: 0.88rem; color: var(--accent-amber-soft); font-weight: 700; word-break: break-all;
+  margin-top: 3px; background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 6px; display: inline-block;
 }
+
 .copy-mini-btn {
-  background: #1a2234; border: 1px solid rgba(252, 211, 77, 0.4); color: var(--accent-gold);
-  padding: 6px 12px; border-radius: 8px; font-size: 0.76rem; font-weight: 800; cursor: pointer;
+  background: linear-gradient(135deg, rgba(252, 211, 77, 0.15), rgba(245, 158, 11, 0.2));
+  border: 1px solid rgba(252, 211, 77, 0.45); color: var(--accent-gold);
+  padding: 7px 16px; border-radius: 8px; font-size: 0.78rem; font-weight: 800; cursor: pointer;
   transition: all 0.15s ease; white-space: nowrap;
 }
-.copy-mini-btn:hover { background: rgba(252, 211, 77, 0.16); border-color: var(--accent-gold); }
+.copy-mini-btn:hover { background: rgba(252, 211, 77, 0.28); border-color: var(--accent-gold); }
 .copy-mini-btn.copied {
   background: var(--long-bg); border-color: var(--long-border); color: var(--long-text);
 }
@@ -295,7 +298,6 @@ tbody tr:hover { background: var(--bg-hover); }
 
 .detail-action-row { display: flex; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 10px; }
 
-/* Unified Footer */
 .pro-footer {
   margin-top: 16px; padding: 13px 18px; border-radius: 12px;
   background: linear-gradient(90deg, rgba(19, 24, 35, 0.95) 0%, rgba(13, 17, 26, 0.95) 100%);

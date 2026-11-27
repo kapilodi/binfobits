@@ -58,12 +58,14 @@ const FAPI_BASE = "https://fapi.binance.com";
 const DATA_BASE = "https://fapi.binance.com/futures/data";
 const BINANCE_REF_ID = "1142705591";
 
+// Exact wallet addresses matching user's deposit screenshots:
 const FUND_WALLETS = [
-  { id: "usdt_bep20", label: "USDT (BEP20 — BNB Smart Chain)", address: "ADD_USDT_BEP20_WALLET_ADDRESS" },
-  { id: "usdt_trc20", label: "USDT (TRC20 — Tron Network)", address: "ADD_USDT_TRC20_WALLET_ADDRESS" },
-  { id: "usdc_bep20", label: "USDC (BEP20 — BNB Smart Chain)", address: "ADD_USDC_BEP20_WALLET_ADDRESS" },
-  { id: "usdc_erc20", label: "USDC (ERC20 — Ethereum)", address: "ADD_USDC_ERC20_WALLET_ADDRESS" },
-  { id: "ref_id",     label: "Temporary Support Reference (Binance Referral ID)", address: BINANCE_REF_ID }
+  { id: "usdt_bep20", label: "USDT (BEP20 — BNB Smart Chain)", address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
+  { id: "usdt_tron",  label: "USDT (TRC20 — TRON Network)",     address: "TBoyYk2cZFDjUnzHPFdhfa1HgzoZvMt1C8" },
+  { id: "usdt_base",  label: "USDT (Base Network)",             address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
+  { id: "usdc_bep20", label: "USDC (BEP20 — BNB Smart Chain)", address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
+  { id: "usdc_eth",   label: "USDC (ERC20 — Ethereum Network)",address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
+  { id: "ref_id",     label: "Binance Referral Support ID",     address: BINANCE_REF_ID }
 ];
 
 const TIMEFRAMES = [
@@ -222,7 +224,7 @@ async function generateFromBinance() {
     safeFetchJson(`${FAPI_BASE}/fapi/v1/klines?symbol=${currentSymbol}&interval=1h&limit=50`),
     safeFetchJson(`${FAPI_BASE}/fapi/v1/ticker/24hr?symbol=${currentSymbol}`),
     safeFetchJson(`${FAPI_BASE}/fapi/v1/premiumIndex?symbol=${currentSymbol}`),
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/openInterest?symbol=${currentSymbol}`),
+    safeFetchJson(`${DATA_BASE}/openInterest?symbol=${currentSymbol}`),
     safeFetchJson(`${DATA_BASE}/takerlongshortRatio?symbol=${currentSymbol}&period=1h&limit=1`)
   ]);
 
@@ -356,8 +358,8 @@ function renderFundWalletsHtml() {
     <div class="wallet-list">
       ${FUND_WALLETS.map(w => `
         <div class="address-box">
-          <div style="min-width:220px; flex:1;">
-            <div class="detail-box-lbl" style="margin-bottom:2px;">${w.label}</div>
+          <div style="min-width:240px; flex:1;">
+            <div class="detail-box-lbl" style="margin-bottom:2px; font-weight:700;">${w.label}</div>
             <div class="address-code" id="addr-${w.id}">${w.address}</div>
           </div>
           <button type="button" class="copy-mini-btn" id="copyBtn-${w.id}" onclick="copyWalletAddress('${w.id}')">Copy</button>
@@ -405,10 +407,11 @@ function renderModalContent() {
   if (currentModalTab === "fund") {
     if (titleEl) titleEl.textContent = "Support & AI Integration Fund";
     if (bodyEl) bodyEl.innerHTML = `
-      <div class="detail-rationale">
-        <strong>Free for Everyone:</strong> This project service is completely <strong>free for everyone</strong> to use.<br/><br/>
-        <strong>Why Fund:</strong> If you find these multi-timeframe box calculations helpful and would like to support ongoing platform improvements and upcoming <strong>AI integration</strong>, your contribution helps accelerate development, automation, and research.<br/><br/>
-        You can also review usage guidelines in the <button type="button" class="inline-link-btn" onclick="switchModalTab('info')">Info</button> tab or view all layers in the <button type="button" class="inline-link-btn" onclick="switchModalTab('table')">Data</button> tab.
+      <div class="detail-rationale" style="background:#0e131d; border-left-color:#6ee7b7;">
+        <strong>100% Free &amp; Open Access:</strong> <strong>binfobits</strong> is committed to remaining a completely free, ad-free analytics platform for traders and data enthusiasts worldwide.
+      </div>
+      <div class="detail-rationale" style="background:#0e131d;">
+        <strong>Project Vision &amp; AI Roadmap:</strong> Your contributions directly empower our ongoing research, server infrastructure, real-time WebSocket data feeds, and the development of intelligent <strong>AI Pattern Recognition &amp; Volatility Forecasting Engines</strong>. By supporting binfobits, you help us deliver faster, smarter, and more refined quantitative insights for everyone.
       </div>
       ${renderFundWalletsHtml()}
     `;
