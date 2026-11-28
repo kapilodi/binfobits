@@ -1,7 +1,4 @@
-// binfobits Complete Core Script (v23)
-// Logo & Brand Wordmark Render, 24h USDT Pair Cache, Smart Autocomplete Dropdown (up/down),
-// 6-Hour Rate Limiting, Key Verification, 5-Strategy Cache with Continuity, Themes & Settings
-
+// binfobits Complete Core Script (v24)
 const SYMBOL_DEFAULT = "BTCUSDT";
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
 const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
@@ -16,12 +13,10 @@ let allUsdtSymbols = [...POPULAR_FALLBACK_PAIRS];
 let lockTimerInterval = null;
 let activeSuggestIdx = -1;
 
-// Key CSV lists
 let keys5List = ["key5_alpha_99", "key5_beta_88", "key5_gamma_77", "key5_delta_66", "key5_pro_member_2026"];
 let keys10List = ["key10_vip_11", "key10_master_22", "key10_trader_33", "key10_elite_44", "key10_premium_2026"];
 const DEV_KEY = "AzhakaRajesh";
 
-// Render Brand Logo SVG & Title reliably
 function renderBrandIdentity() {
   const logoMount = document.getElementById("jsLogoMount");
   if (logoMount && !logoMount.innerHTML.trim()) {
@@ -40,7 +35,6 @@ function renderBrandIdentity() {
   }
 }
 
-// Fetch external key CSVs asynchronously
 async function loadKeyCSVs() {
   try {
     const res5 = await fetch("key5.CSV");
@@ -55,12 +49,9 @@ async function loadKeyCSVs() {
       const parsed10 = txt.split(",").map(k => k.trim()).filter(Boolean);
       if (parsed10.length) keys10List = parsed10;
     }
-  } catch (e) {
-    // Keep defaults
-  }
+  } catch (e) {}
 }
 
-// 24-Hour Cached Binance USDT Perpetual Pair List
 async function loadUsdtPairs24h() {
   const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
   try {
@@ -93,13 +84,10 @@ async function loadUsdtPairs24h() {
         }
       }
     }
-  } catch (e) {
-    // Fallback to cached or popular pairs
-  }
+  } catch (e) {}
   return allUsdtSymbols;
 }
 
-// Smart Token Autocomplete Dropdown (adapts above/below according to screen/keyboard space)
 function positionSuggestMenu(menu, input) {
   if (!menu || !input) return;
   const rect = input.getBoundingClientRect();
@@ -217,7 +205,6 @@ function bindSearchAutocompleteEvents() {
   });
 }
 
-// User Settings & Theme Management
 function loadUserSettings() {
   let settings = {};
   try {
@@ -252,7 +239,6 @@ function closeSettingsModal() {
   if (modal) modal.classList.remove("active");
 }
 
-// 6-Hour Window Search Limit
 function getSearchLimitState() {
   let state = {};
   try {
@@ -347,7 +333,6 @@ function verifyAndApplyKey(inputStr) {
   }
 }
 
-// 5-Strategy Cache System (preserves original createdAt for timer continuity)
 function saveStrategyToCache(symbol, payload, existingCreatedAt = null) {
   let cacheList = [];
   try {

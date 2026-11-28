@@ -11,7 +11,7 @@
     <div id="header-placeholder"></div>
 
     <div class="detail-panel" id="detailMount">
-      <p style="padding:20px; text-align:center;">Loading Box Strategy Details...</p>
+      <p style="padding:30px; text-align:center; color:var(--accent-amber-soft);">Loading Strategy Details & Dynamic Chart...</p>
     </div>
 
     <div id="footer-placeholder"></div>
@@ -27,41 +27,124 @@
 
         const cached = getCachedStrategy(symbol);
         if (cached) {
-          renderBoxDetailView(cached.payload, boxIdx);
+          renderBoxDetailView(cached.payload, boxIdx, cached.createdAt);
         } else {
           generateFromBinance(symbol, false).then(() => {
             const fresh = getCachedStrategy(symbol);
-            if (fresh) renderBoxDetailView(fresh.payload, boxIdx);
+            if (fresh) renderBoxDetailView(fresh.payload, boxIdx, fresh.createdAt);
           });
         }
       }, 60);
     });
 
-    function renderBoxDetailView(payload, idx) {
+    function getBinanceTradeUrl(symbol) {
+      const cleanSym = String(symbol || "BTCUSDT").toUpperCase().trim();
+      return `https://www.binance.com/en/futures/${cleanSym}?ref=1142705591`;
+    }
+
+    function renderBoxDetailView(payload, idx, createdAt) {
       const layer = payload.layers[idx] || payload.layers[0];
       const mount = document.getElementById("detailMount");
+      
+      let username = "Lucky";
+      try {
+        const settings = JSON.parse(localStorage.getItem("binfobits_user_settings") || "{}");
+        if (settings.username && settings.username.trim()) {
+          username = settings.username.trim();
+        }
+      } catch(e) {}
+
+      const profitPct = (((layer.t1 - layer.entryHigh) / layer.entryHigh) * 100).toFixed(2);
+      const riskPct = Math.abs(((layer.entryLow - layer.sl) / layer.entryLow) * 100).toFixed(2);
+      const rrr = (profitPct / (riskPct || 1)).toFixed(2);
+      const tradeUrl = getBinanceTradeUrl(payload.symbol);
+
       mount.innerHTML = `
         <div class="detail-top-gradient-bar">
-          <div class="detail-gradient-brand">BINANCE USDⓈ-M PERPETUAL</div>
-          <button type="button" class="close-circle-btn" onclick="window.location.href='index.html'">✕</button>
+          <div class="detail-gradient-brand">BINANCE USDⓈ-M PERPETUAL • ${payload.symbol}</div>
+          <button type="button" class="close-circle-btn" onclick="window.location.href='index.html'" title="Close">✕</button>
         </div>
+
         <div class="detail-symbol-row">
           <div class="detail-title-block">
             <div class="detail-symbol-line">${payload.symbol}</div>
             <div class="detail-box-tf-line">${layer.label} Strategy Setup</div>
           </div>
-          <span class="pill ${layer.direction}">${layer.direction.toUpperCase()} • ~${layer.prob}% PROBABILITY</span>
+          <div class="pill-group">
+            <span class="pill ${layer.direction}">${layer.direction.toUpperCase()} • ~${layer.prob}% WIN PROBABILITY</span>
+          </div>
         </div>
+
         <div class="detail-grid">
-          <div class="detail-box"><div class="detail-box-lbl">Range High</div><div class="detail-box-val">$${fmt(layer.high)}</div></div>
-          <div class="detail-box"><div class="detail-box-lbl">Range Mid</div><div class="detail-box-val">$${fmt(layer.mid)}</div></div>
-          <div class="detail-box"><div class="detail-box-lbl">Range Low</div><div class="detail-box-val">$${fmt(layer.low)}</div></div>
-          <div class="detail-box"><div class="detail-box-lbl">Entry Zone</div><div class="detail-box-val">$${fmt(layer.entryLow)} - $${fmt(layer.entryHigh)}</div></div>
-          <div class="detail-box"><div class="detail-box-lbl">Take Profit</div><div class="detail-box-val">$${fmt(layer.t1)} - $${fmt(layer.t2)}</div></div>
-          <div class="detail-box"><div class="detail-box-lbl">Stop Loss</div><div class="detail-box-val sl">$${fmt(layer.sl)}</div></div>
+          <div class="detail-box">
+            <div class="detail-box-lbl">Range Low / High</div>
+            <div class="detail-box-val">$${fmt(layer.low)} – $${fmt(layer.high)}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-box-lbl">Entry Zone</div>
+            <div class="detail-box-val">$${fmt(layer.entryLow)} – $${fmt(layer.entryHigh)}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-box-lbl">Target (Take Profit)</div>
+            <div class="detail-box-val up">$${fmt(layer.t1)} (+${profitPct}%)</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-box-lbl">Stop Loss</div>
+            <div class="detail-box-val sl">$${fmt(layer.sl)} (-${riskPct}%)</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-box-lbl">Risk / Reward Ratio</div>
+            <div class="detail-box-val">1 : ${rrr}</div>
+          </div>
+          <div class="detail-box">
+            <div class="detail-box-lbl">Oscillator Position</div>
+            <div class="detail-box-val">${layer.oscPosPct.toFixed(1)}%</div>
+          </div>
         </div>
+
+        <div class="strategy-chart-card">
+          <div class="strategy-chart-header">
+            <div>
+              <div class="strategy-chart-title">Strategy Price Level Visualizer</div>
+              <div class="strategy-chart-sub">Live Price: $${fmt(payload.lastPrice)} | ${layer.label} Bounds</div>
+            </div>
+            <div class="chart-legend-inline">
+              <span><i class="leg-dot entry"></i> Entry</span>
+              <span><i class="leg-dot target"></i> Target</span>
+              <span><i class="leg-dot sl"></i> Stop Loss</span>
+            </div>
+          </div>
+          <svg class="strategy-svg-chart" viewBox="0 0 600 180" preserveAspectRatio="none">
+            <line x1="0" y1="35" x2="600" y2="35" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
+            <line x1="0" y1="90" x2="600" y2="90" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
+            <line x1="0" y1="145" x2="600" y2="145" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
+            
+            <line x1="0" y1="30" x2="600" y2="30" stroke="#6ee7b7" stroke-width="1.8" stroke-dasharray="6,4"/>
+            <text x="590" y="24" fill="#6ee7b7" font-size="10" font-weight="bold" text-anchor="end">Target: $${fmt(layer.t1)}</text>
+            
+            <line x1="0" y1="95" x2="600" y2="95" stroke="#fcd34d" stroke-width="1.8"/>
+            <text x="590" y="89" fill="#fcd34d" font-size="10" font-weight="bold" text-anchor="end">Entry: $${fmt(layer.entryHigh)}</text>
+            
+            <line x1="0" y1="155" x2="600" y2="155" stroke="#ff4d4d" stroke-width="1.8" stroke-dasharray="6,4"/>
+            <text x="590" y="149" fill="#ff4d4d" font-size="10" font-weight="bold" text-anchor="end">SL: $${fmt(layer.sl)}</text>
+
+            <path d="M 10 130 Q 90 150 160 105 T 310 110 T 450 80 T 580 38" fill="none" stroke="var(--accent-gold)" stroke-width="2.5" opacity="0.88"/>
+          </svg>
+        </div>
+
         <div class="detail-rationale">
-          <strong>Strategy Rationale:</strong> Price is oscillating within the ${layer.label} range (${layer.oscPosPct.toFixed(1)}% oscillator position). Risk/Reward ratio is aligned around boundary zones with strict stop-loss discipline.
+          <div class="user-greeting-line">Hello <strong>${username}</strong> 👋</div>
+          <p>Here is your personalized trade rationale for <strong>${payload.symbol} (${layer.label})</strong>:</p>
+          <p style="margin-top:6px;">
+            Price is currently oscillating at <strong>${layer.oscPosPct.toFixed(1)}%</strong> of its multi-timeframe boundary range. 
+            The setup indicates a <strong>~${layer.prob}% Win Probability</strong> with an expected target gain of <strong>+${profitPct}%</strong> against a tight stop loss risk of <strong>-${riskPct}%</strong> (Risk/Reward Ratio 1:${rrr}).
+          </p>
+        </div>
+
+        <div class="detail-action-row">
+          <a href="${tradeUrl}" target="_blank" rel="noopener" class="binance-referral-btn">
+            Trade on Binance 🚀
+          </a>
         </div>
       `;
     }
