@@ -1,1139 +1,412 @@
-const FAPI_BASE = "https://fapi.binance.com";
-const DATA_BASE = "https://fapi.binance.com/futures/data";
-const BINANCE_REF_ID = "1142705591";
-const COOKIE_CACHE_KEY = "binfobits_fetched_data";
-const SESSION_NAV_FLAG = "binfobits_internal_nav";
+// binfobits Complete Core Script (v22)
+// Multi-Timeframe Strategy Engine, Cookie Management, 6-Hour Reset, Key Verification, 5-Strategy Cache, Themes & Localized Time
 
-const FALLBACK_README_TEXT = "Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.";
+const SYMBOL_DEFAULT = "BTCUSDT";
+const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
+const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
 
-const FALLBACK_PERP_TOKENS = [
-  "1000PEPE", "1000SHIB", "AAVE", "ADA", "APT", "ARB", "ATOM", "AVAX", "BCH", "BNB",
-  "BONK", "BTC", "CAP", "DOGE", "DOT", "ENA", "ETH", "FIL", "HBAR", "LINK",
-  "LTC", "MUBARAK", "NEAR", "OM", "ONDO", "PEPE", "PIEVERSE", "PROM", "SOL", "SOON",
-  "SUI", "TON", "TRX", "VIRTUAL", "WIF", "XLM", "XRP", "ZEC"
-];
-
-let availablePerpTokens = [...FALLBACK_PERP_TOKENS].sort((a, b) => a.localeCompare(b));
-let filteredSuggestions = [];
-let activeSuggestIndex = -1;
-
-const FUND_WALLETS = [
-  { id: "usdt_bep20", label: "USDT (BEP20 — BNB Smart Chain)", address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
-  { id: "usdt_tron",  label: "USDT (TRC20 — TRON Network)",     address: "TBoyYk2cZFDjUnzHPFdhfa1HgzoZvMt1C8" },
-  { id: "usdt_base",  label: "USDT (Base Network)",             address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
-  { id: "usdc_bep20", label: "USDC (BEP20 — BNB Smart Chain)", address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
-  { id: "usdc_eth",   label: "USDC (ERC20 — Ethereum Network)",address: "0x143146fd5BdAAFa787960FF608C48D4e36f28029" },
-  { id: "ref_id",     label: "Binance Referral Support ID",     address: BINANCE_REF_ID }
-];
-
-const TIMEFRAMES = [
-  { label: "01h Layer", bars: 1, windowHours: 1 },
-  { label: "03h Box", bars: 3, windowHours: 3 },
-  { label: "06h Box", bars: 6, windowHours: 6 },
-  { label: "08h Box", bars: 8, windowHours: 8 },
-  { label: "12h Box", bars: 12, windowHours: 12 },
-  { label: "24h Box", bars: 24, windowHours: 24 },
-  { label: "48h Box", bars: 48, windowHours: 48 }
-];
-
-let fetchTimestamp = Date.now();
+let currentSymbol = SYMBOL_DEFAULT;
 let currentLayersData = [];
-let currentSymbol = "";
-let progressTimer = null;
-let detailCountdownInterval = null;
+let currentBinanceKlines = {};
+let lockTimerInterval = null;
 
-function setCookieCache(payload) {
+// Key configuration CSV lists
+let keys5List = ["key5_alpha_99", "key5_beta_88", "key5_gamma_77", "key5_delta_66", "key5_pro_member_2026"];
+let keys10List = ["key10_vip_11", "key10_master_22", "key10_trader_33", "key10_elite_44", "key10_premium_2026"];
+const DEV_KEY = "AzhakaRajesh";
+
+// Fetch external key CSVs asynchronously
+async function loadKeyCSVs() {
   try {
-    const dataStr = JSON.stringify(payload);
-    document.cookie = `${COOKIE_CACHE_KEY}=${encodeURIComponent(dataStr)}; path=/; max-age=86400; SameSite=Lax`;
-    localStorage.setItem(COOKIE_CACHE_KEY, dataStr);
-  } catch {}
+    const res5 = await fetch("key5.CSV");
+    if (res5.ok) {
+      const txt = await res5.text();
+      keys5List = txt.split(",").map(k => k.trim()).filter(Boolean);
+    }
+    const res10 = await fetch("key10.CSV");
+    if (res10.ok) {
+      const txt = await res10.text();
+      keys10List = txt.split(",").map(k => k.trim()).filter(Boolean);
+    }
+  } catch (e) {
+    console.log("Using embedded default key lists.");
+  }
 }
 
-function getCookieCache() {
-  try {
-    let raw = "";
-    const nameEQ = COOKIE_CACHE_KEY + "=";
-    const ca = document.cookie.split(';');
-    for (let i = 0; i < ca.length; i++) {
-      let c = ca[i].trim();
-      if (c.indexOf(nameEQ) === 0) {
-        raw = decodeURIComponent(c.substring(nameEQ.length));
-        break;
+// User Settings & Theme Management
+function loadUserSettings() {
+  const settings = JSON.parse(localStorage.getItem("binfobits_user_settings") || "{}");
+  const username = settings.username || "";
+  const theme = settings.theme || "obsidian";
+  
+  document.body.className = `theme-${theme}`;
+  
+  const nameInput = document.getElementById("settingUsernameInput");
+  if (nameInput) nameInput.value = username;
+  
+  document.querySelectorAll(".theme-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.theme === theme);
+  });
+}
+
+function saveUserSettings(username, theme) {
+  const settings = { username, theme };
+  localStorage.setItem("binfobits_user_settings", JSON.stringify(settings));
+  loadUserSettings();
+}
+
+function openSettingsModal() {
+  const modal = document.getElementById("settingsModal");
+  if (modal) modal.classList.add("active");
+}
+
+function closeSettingsModal() {
+  const modal = document.getElementById("settingsModal");
+  if (modal) modal.classList.remove("active");
+}
+
+// 6-Hour Window Search Limit & Cookie Management
+function getSearchLimitState() {
+  const state = JSON.parse(localStorage.getItem("binfobits_limit_state") || "{}");
+  const now = Date.now();
+  const SIX_HOURS = 6 * 60 * 60 * 1000;
+  
+  if (!state.windowStart || (now - state.windowStart >= SIX_HOURS)) {
+    return {
+      windowStart: now,
+      count: 0,
+      activeKey: state.activeKey || null,
+      maxAllowed: state.activeKey ? getMaxAllowedForKey(state.activeKey) : 2
+    };
+  }
+  return state;
+}
+
+function getMaxAllowedForKey(key) {
+  if (key === DEV_KEY) return Infinity;
+  if (keys10List.includes(key)) return 10;
+  if (keys5List.includes(key)) return 5;
+  return 2;
+}
+
+function updateSearchLimitState(newState) {
+  localStorage.setItem("binfobits_limit_state", JSON.stringify(newState));
+  checkAndUpdateSearchUI();
+}
+
+function checkAndUpdateSearchUI() {
+  const state = getSearchLimitState();
+  const searchInput = document.getElementById("tokenInput");
+  const actionBtn = document.getElementById("actionBtn");
+  if (!searchInput || !actionBtn) return;
+  
+  const now = Date.now();
+  const SIX_HOURS = 6 * 60 * 60 * 1000;
+  const remainingMs = SIX_HOURS - (now - state.windowStart);
+  
+  if (state.count >= state.maxAllowed && state.maxAllowed !== Infinity) {
+    actionBtn.disabled = true;
+    searchInput.placeholder = "Enter Key";
+    
+    if (lockTimerInterval) clearInterval(lockTimerInterval);
+    lockTimerInterval = setInterval(() => {
+      const curRem = SIX_HOURS - (Date.now() - state.windowStart);
+      if (curRem <= 0) {
+        clearInterval(lockTimerInterval);
+        state.count = 0;
+        state.windowStart = Date.now();
+        updateSearchLimitState(state);
+      } else {
+        const hrs = Math.floor(curRem / 3600000);
+        const mins = Math.floor((curRem % 3600000) / 60000);
+        const secs = Math.floor((curRem % 60000) / 1000);
+        actionBtn.textContent = `${hrs}h ${mins}m ${secs}s`;
       }
-    }
-    if (!raw) {
-      raw = localStorage.getItem(COOKIE_CACHE_KEY) || "";
-    }
-    if (raw) {
-      return JSON.parse(raw);
-    }
-  } catch {}
-  return null;
+    }, 1000);
+  } else {
+    if (lockTimerInterval) clearInterval(lockTimerInterval);
+    actionBtn.disabled = false;
+    actionBtn.textContent = "Create Strategy";
+    searchInput.placeholder = "Enter token name or key";
+  }
 }
 
-function markInternalNavigation() {
-  try {
-    sessionStorage.setItem(SESSION_NAV_FLAG, "1");
-  } catch {}
-}
-
-function isInternalNavigation() {
-  try {
-    return sessionStorage.getItem(SESSION_NAV_FLAG) === "1";
-  } catch {
+// Key verification when user enters key in search bar
+function verifyAndApplyKey(inputStr) {
+  const cleanKey = inputStr.trim();
+  let max = 0;
+  
+  if (cleanKey === DEV_KEY) {
+    max = Infinity;
+  } else if (keys10List.includes(cleanKey)) {
+    max = 10;
+  } else if (keys5List.includes(cleanKey)) {
+    max = 5;
+  }
+  
+  if (max > 0) {
+    const state = getSearchLimitState();
+    state.activeKey = cleanKey;
+    state.maxAllowed = max;
+    updateSearchLimitState(state);
+    alert(`Key Applied Successfully! Your search limit is now ${max === Infinity ? 'UNLIMITED' : max + ' searches per 6 hours'}.`);
+    return true;
+  } else {
+    alert("Wrong Key! Please enter a valid access key or token name.");
     return false;
   }
 }
 
-function clearInternalNavigation() {
-  try {
-    sessionStorage.removeItem(SESSION_NAV_FLAG);
-  } catch {}
-}
-
-function mountBrandLogo() {
-  const mount = document.getElementById("jsLogoMount");
-  const titleMount = document.getElementById("jsTitleMount");
-
-  if (mount && mount.children.length === 0) {
-    const svgNS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("width", "38");
-    svg.setAttribute("height", "38");
-    svg.setAttribute("viewBox", "0 0 36 36");
-    svg.setAttribute("aria-hidden", "true");
-
-    const bg = document.createElementNS(svgNS, "rect");
-    bg.setAttribute("x", "1"); bg.setAttribute("y", "1");
-    bg.setAttribute("width", "34"); bg.setAttribute("height", "34");
-    bg.setAttribute("rx", "9"); bg.setAttribute("fill", "#151c2b");
-    bg.setAttribute("stroke", "#fcd34d"); bg.setAttribute("stroke-width", "1.4");
-    svg.appendChild(bg);
-
-    const box = document.createElementNS(svgNS, "rect");
-    box.setAttribute("x", "8"); box.setAttribute("y", "10");
-    box.setAttribute("width", "11"); box.setAttribute("height", "16");
-    box.setAttribute("rx", "2.5"); box.setAttribute("fill", "rgba(252, 211, 77, 0.16)");
-    box.setAttribute("stroke", "#fcd34d"); box.setAttribute("stroke-width", "1.5");
-    svg.appendChild(box);
-
-    const bits = [
-      { cx: "24.5", cy: "11.5", r: "2.4", fill: "#6ee7b7" },
-      { cx: "24.5", cy: "18",   r: "2.4", fill: "#fcd34d" },
-      { cx: "24.5", cy: "24.5", r: "2.4", fill: "#7dd3fc" }
-    ];
-    bits.forEach(b => {
-      const c = document.createElementNS(svgNS, "circle");
-      c.setAttribute("cx", b.cx); c.setAttribute("cy", b.cy); c.setAttribute("r", b.r);
-      c.setAttribute("fill", b.fill);
-      svg.appendChild(c);
-    });
-
-    mount.appendChild(svg);
-  }
-
-  if (titleMount && titleMount.children.length === 0) {
-    const word = document.createElement("span");
-    word.className = "brand-wordmark";
-    word.textContent = "binfobits";
-    titleMount.appendChild(word);
-  }
-}
-
-function hideCurrentPageNavLinks() {
-  const pageId = document.body.getAttribute("data-page-id");
-  if (!pageId) return;
-
-  if (pageId === "box-details") {
-    const headerNav = document.getElementById("headerNavLinks");
-    if (headerNav) headerNav.remove();
-  }
-
-  document.querySelectorAll(".header-nav-btn").forEach(btn => {
-    if (btn.getAttribute("data-page") === pageId) {
-      btn.style.display = "none";
-    }
+// 5-Strategy Cache System
+function saveStrategyToCache(symbol, payload) {
+  let cacheList = JSON.parse(localStorage.getItem("binfobits_strategy_cache") || "[]");
+  cacheList = cacheList.filter(item => item.symbol !== symbol);
+  cacheList.unshift({
+    symbol,
+    createdAt: Date.now(),
+    payload
   });
-
-  document.querySelectorAll("#footerNavLinks a").forEach(link => {
-    if (link.getAttribute("data-page") === pageId) {
-      const sepAfter = link.nextElementSibling;
-      if (sepAfter && sepAfter.classList.contains("sep")) {
-        sepAfter.remove();
-      } else {
-        const prevSep = link.previousElementSibling;
-        if (prevSep && prevSep.classList.contains("sep")) prevSep.remove();
-      }
-      link.remove();
-    }
-  });
-
-  const footerNav = document.getElementById("footerNavLinks");
-  if (footerNav) {
-    const children = Array.from(footerNav.children);
-    if (children.length && children[children.length - 1].classList.contains("sep")) {
-      children[children.length - 1].remove();
-    }
-    if (children.length && children[0].classList.contains("sep")) {
-      children[0].remove();
-    }
-  }
+  if (cacheList.length > 5) cacheList = cacheList.slice(0, 5);
+  localStorage.setItem("binfobits_strategy_cache", JSON.stringify(cacheList));
+  renderRecentCacheChips();
 }
 
-async function loadReadmeDescription() {
-  const mount = document.getElementById("readmeTextMount");
+function getCachedStrategy(symbol) {
+  const cacheList = JSON.parse(localStorage.getItem("binfobits_strategy_cache") || "[]");
+  return cacheList.find(item => item.symbol === symbol);
+}
+
+function renderRecentCacheChips() {
+  const mount = document.getElementById("recentCacheMount");
   if (!mount) return;
-  try {
-    const res = await fetch("README.md", { cache: "no-store" });
-    if (!res.ok) throw new Error("README fetch failed");
-    const md = await res.text();
-    const lines = md.split("\n").map(l => l.trim()).filter(Boolean);
-    const bodyLines = lines.filter(l => !l.startsWith("#"));
-    const cleanText = (bodyLines.length ? bodyLines.join(" ") : md).replace(/\*\*/g, "");
-    mount.textContent = cleanText;
-  } catch {
-    mount.textContent = FALLBACK_README_TEXT;
-  }
-}
-
-async function loadComponent(placeholderId, filename, onComplete) {
-  const elem = document.getElementById(placeholderId);
-  if (!elem) return;
-  try {
-    const res = await fetch(filename, { cache: "no-store" });
-    if (res.ok) {
-      elem.innerHTML = await res.text();
-      if (onComplete) onComplete();
-    }
-  } catch (e) {
-    console.warn(`Could not load ${filename}`);
-  }
-}
-
-async function syncUsdMPerpTokenList() {
-  try {
-    const info = await safeFetchJson(`${FAPI_BASE}/fapi/v1/exchangeInfo`);
-    if (info && Array.isArray(info.symbols)) {
-      const symbols = info.symbols
-        .filter(s => s.contractType === "PERPETUAL" && s.status === "TRADING" && s.quoteAsset === "USDT")
-        .map(s => String(s.baseAsset || s.symbol.replace(/USDT$/, "")).toUpperCase());
-      if (symbols.length > 0) {
-        availablePerpTokens = Array.from(new Set(symbols)).sort((a, b) => a.localeCompare(b));
-      }
-    }
-  } catch {}
-}
-
-function positionSuggestMenuDirection() {
-  const menu = document.getElementById("tokenSuggestMenu");
-  const input = document.getElementById("tokenInput");
-  if (!menu || !input) return;
-
-  const rect = input.getBoundingClientRect();
-  const vv = window.visualViewport;
-  const visibleBottom = vv ? (vv.offsetTop + vv.height) : window.innerHeight;
-  const spaceBelow = visibleBottom - rect.bottom;
-  const spaceAbove = rect.top - (vv ? vv.offsetTop : 0);
-
-  if (spaceBelow < 230 && spaceAbove > spaceBelow) {
-    menu.classList.add("drop-up");
-  } else {
-    menu.classList.remove("drop-up");
-  }
-}
-
-function renderTokenSuggestions(queryText = "") {
-  const menu = document.getElementById("tokenSuggestMenu");
-  if (!menu) return;
-
-  const q = queryText.trim().toUpperCase().replace(/USDT$/, "");
-  const sortedPool = [...availablePerpTokens].sort((a, b) => a.localeCompare(b));
-
-  if (!q) {
-    filteredSuggestions = sortedPool.slice(0, 15);
-  } else {
-    const startsWithMatches = sortedPool.filter(sym => sym.startsWith(q));
-    const includesMatches = sortedPool.filter(sym => !sym.startsWith(q) && sym.includes(q));
-    filteredSuggestions = [...startsWithMatches, ...includesMatches].slice(0, 20);
-  }
-
-  activeSuggestIndex = filteredSuggestions.length > 0 ? 0 : -1;
-
-  if (filteredSuggestions.length === 0) {
-    menu.innerHTML = `
-      <div class="token-suggest-header">
-        <span>USDⓈ-M PERPETUALS</span>
-        <span>0 matches</span>
-      </div>
-      <div class="token-suggest-empty">No matching perpetual token. Press Enter to check "${q}USDT".</div>
-    `;
-    positionSuggestMenuDirection();
-    menu.classList.add("open");
+  const cacheList = JSON.parse(localStorage.getItem("binfobits_strategy_cache") || "[]");
+  if (!cacheList.length) {
+    mount.style.display = "none";
     return;
   }
-
-  menu.innerHTML = `
-    <div class="token-suggest-header">
-      <span>USDⓈ-M PERPETUALS (SORTED)</span>
-      <span>${filteredSuggestions.length} shown</span>
-    </div>
-    ${filteredSuggestions.map((baseSym, idx) => `
-      <button
-        type="button"
-        class="token-suggest-item ${idx === activeSuggestIndex ? "active" : ""}"
-        onmousedown="selectSuggestedToken(event, '${baseSym}')"
-        ontouchstart="selectSuggestedToken(event, '${baseSym}')"
-      >
-        <span class="token-sym-main">
-          <span class="token-base-code">${baseSym}</span>
-          <span class="token-pair-sub">${baseSym}USDT</span>
-        </span>
-        <span class="token-type-pill">PERP</span>
-      </button>
+  mount.style.display = "flex";
+  mount.innerHTML = `
+    <span class="recent-cache-lbl">Recent 5:</span>
+    ${cacheList.map(item => `
+      <span class="recent-chip" onclick="loadCachedStrategyDirect('${item.symbol}')">${item.symbol}</span>
     `).join("")}
   `;
-
-  positionSuggestMenuDirection();
-  menu.classList.add("open");
 }
 
-function handleTokenInputFocus() {
-  const input = document.getElementById("tokenInput");
-  renderTokenSuggestions(input ? input.value : "");
-}
-
-function handleTokenInputChange() {
-  const input = document.getElementById("tokenInput");
-  if (!input) return;
-  input.value = input.value.toUpperCase();
-  renderTokenSuggestions(input.value);
-}
-
-function closeTokenSuggestMenu() {
-  const menu = document.getElementById("tokenSuggestMenu");
-  if (menu) menu.classList.remove("open");
-}
-
-function selectSuggestedToken(event, baseSym) {
-  if (event) event.preventDefault();
-  const input = document.getElementById("tokenInput");
-  if (input) input.value = baseSym;
-  closeTokenSuggestMenu();
-
-  const pageId = document.body.getAttribute("data-page-id");
-  if (pageId === "box") {
-    runStrategyEngine(true);
-  } else if (pageId === "data") {
-    generateFromBinance(baseSym, true);
+function loadCachedStrategyDirect(symbol) {
+  const item = getCachedStrategy(symbol);
+  if (item) {
+    currentSymbol = item.symbol;
+    currentLayersData = item.payload.layers;
+    renderStrategyUI(item.payload, item.createdAt);
   }
 }
 
-function handleTokenKeyDown(event, mode = "engine") {
-  const menu = document.getElementById("tokenSuggestMenu");
-  const isOpen = menu && menu.classList.contains("open") && filteredSuggestions.length > 0;
+// Helper formatting
+function fmt(val) {
+  if (val === undefined || val === null || isNaN(val)) return "--";
+  const num = Number(val);
+  if (num >= 1000) return num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (num >= 1) return num.toFixed(3);
+  return num.toFixed(6);
+}
 
-  if (event.key === "ArrowDown") {
-    if (!isOpen) {
-      handleTokenInputFocus();
-      return;
-    }
-    event.preventDefault();
-    activeSuggestIndex = (activeSuggestIndex + 1) % filteredSuggestions.length;
-    highlightActiveSuggestion();
+// Fetch Binance Klines & Build Strategy Payload
+async function fetchBinanceKlines(symbol, interval = "1h", limit = 100) {
+  const url = `https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to fetch Binance FAPI data");
+  return await res.json();
+}
+
+async function generateFromBinance(symbolInput, forceRefresh = false) {
+  await loadKeyCSVs();
+  const cleanInput = symbolInput.trim();
+  
+  if (cleanInput.toLowerCase().startsWith("key") || cleanInput === DEV_KEY) {
+    verifyAndApplyKey(cleanInput);
+    return;
+  }
+  
+  const state = getSearchLimitState();
+  if (!forceRefresh && state.count >= state.maxAllowed && state.maxAllowed !== Infinity) {
+    alert("6-Hour Search Limit reached. Enter a valid Key to unlock more searches.");
     return;
   }
 
-  if (event.key === "ArrowUp") {
-    if (!isOpen) return;
-    event.preventDefault();
-    activeSuggestIndex = (activeSuggestIndex - 1 + filteredSuggestions.length) % filteredSuggestions.length;
-    highlightActiveSuggestion();
+  const cached = getCachedStrategy(cleanInput);
+  if (cached && !forceRefresh) {
+    currentSymbol = cached.symbol;
+    currentLayersData = cached.payload.layers;
+    renderStrategyUI(cached.payload, cached.createdAt);
     return;
   }
 
-  if (event.key === "Escape") {
-    closeTokenSuggestMenu();
-    return;
-  }
+  try {
+    const rawKlines = await fetchBinanceKlines(cleanInput, "1h", 120);
+    const lastPrice = parseFloat(rawKlines[rawKlines.length - 1][4]);
+    
+    let layers = [];
+    TIMEFRAMES.forEach((tf, idx) => {
+      const windowHours = WINDOW_HOURS_MAP[tf];
+      const slice = rawKlines.slice(-windowHours);
+      const highs = slice.map(k => parseFloat(k[2]));
+      const lows = slice.map(k => parseFloat(k[1]));
+      const high = Math.max(...highs);
+      const low = Math.min(...lows);
+      const mid = (high + low) / 2;
+      const widthPct = ((high - low) / low) * 100;
+      const oscPosPct = ((lastPrice - low) / (high - low || 1)) * 100;
+      
+      let direction = "long";
+      let prob = 65 + (idx * 3);
+      if (oscPosPct > 70) direction = "short";
+      else if (oscPosPct >= 35 && oscPosPct <= 70) direction = "breakout";
 
-  if (event.key === "Enter") {
-    const input = document.getElementById("tokenInput");
-    if (isOpen && activeSuggestIndex >= 0 && input && !input.value.trim()) {
-      input.value = filteredSuggestions[activeSuggestIndex];
-    }
-    closeTokenSuggestMenu();
-    if (mode === "engine") {
-      runStrategyEngine(true);
-    } else {
-      generateFromBinance(null, true);
-    }
+      const entryLow = low + ((high - low) * 0.05);
+      const entryHigh = low + ((high - low) * 0.15);
+      const t1 = mid;
+      const t2 = high - ((high - low) * 0.05);
+      const sl = low - ((high - low) * 0.05);
+
+      layers.push({
+        index: idx,
+        tf,
+        label: `${tf} Box`,
+        high, low, mid, widthPct, oscPosPct,
+        direction, prob, setupTitle: `${tf.toUpperCase()} Box Range Oscillating`,
+        entryLow, entryHigh, t1, t2, sl
+      });
+    });
+
+    const payload = { symbol: cleanInput, lastPrice, layers };
+    currentSymbol = cleanInput;
+    currentLayersData = layers;
+    
+    state.count += 1;
+    updateSearchLimitState(state);
+    
+    saveStrategyToCache(cleanInput, payload);
+    renderStrategyUI(payload, Date.now());
+
+  } catch (err) {
+    alert("Error fetching data for symbol: " + cleanInput);
   }
 }
 
-function highlightActiveSuggestion() {
-  const menu = document.getElementById("tokenSuggestMenu");
-  if (!menu) return;
-  const items = menu.querySelectorAll(".token-suggest-item");
-  items.forEach((el, idx) => {
-    const active = idx === activeSuggestIndex;
-    el.classList.toggle("active", active);
-    if (active) el.scrollIntoView({ block: "nearest" });
+function renderStrategyUI(payload, createdAt) {
+  const localTimeStr = new Date(createdAt).toLocaleString(undefined, {
+    year: "numeric", month: "short", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+    timeZoneName: "short"
   });
-}
 
-document.addEventListener("click", (e) => {
-  const wrapper = document.getElementById("tokenSearchWrapper");
-  if (wrapper && !wrapper.contains(e.target)) {
-    closeTokenSuggestMenu();
+  const hdrPrice = document.getElementById("hdrPrice");
+  if (hdrPrice) hdrPrice.textContent = `$${fmt(payload.lastPrice)}`;
+
+  const statusText = document.getElementById("statusText");
+  if (statusText) {
+    statusText.textContent = `Fetched: ${localTimeStr} | ${payload.symbol} | Strategy Active`;
   }
-});
 
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", positionSuggestMenuDirection);
-  window.visualViewport.addEventListener("scroll", positionSuggestMenuDirection);
-}
-window.addEventListener("resize", positionSuggestMenuDirection);
-
-function showJsProgressLoader(labelText = "Generating strategy boxes...") {
-  const mount = document.getElementById("loaderMount");
-  if (!mount) return;
-  clearInterval(progressTimer);
-
-  mount.innerHTML = `
-    <div class="engine-loader-box" id="activeJsLoader">
-      <div class="loader-top-row">
-        <div class="loader-left-group">
-          <div class="js-spinner-ring" aria-hidden="true"></div>
-          <div>
-            <div style="font-size:0.86rem; font-weight:800; color:var(--accent-gold);" id="loaderStepText">${labelText}</div>
-            <div style="font-size:0.74rem; color:var(--text-muted);">Scanning 1h–48h oscillation ranges &amp; probability setups</div>
-          </div>
+  const ribbon = document.getElementById("boxRibbonMount");
+  if (ribbon) {
+    ribbon.innerHTML = payload.layers.map(l => `
+      <div class="box-card ${l.direction}" onclick="openBoxDetailsPage(${l.index}, '${payload.symbol}')">
+        <div class="card-top-strip">
+          <span class="brand-mini-tag">BINANCE USDⓈ-M</span>
+          <span class="card-timer-pill">${l.label}</span>
         </div>
-        <span id="loaderPercentText" style="font-size:0.84rem; font-weight:800; color:var(--accent-amber-soft); font-variant-numeric:tabular-nums;">15%</span>
+        <div class="card-top">
+          <span class="tf-title">${l.label}</span>
+          <span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span>
+        </div>
+        <div class="grid-3">
+          <div class="cell-box"><div class="cell-lbl">LOW</div><div class="cell-val">$${fmt(l.low)}</div></div>
+          <div class="cell-box"><div class="cell-lbl">MID</div><div class="cell-val">$${fmt(l.mid)}</div></div>
+          <div class="cell-box"><div class="cell-lbl">HIGH</div><div class="cell-val">$${fmt(l.high)}</div></div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${l.oscPosPct.toFixed(1)}%"></div></div>
+        <div class="card-foot">
+          <span>Osc. Pos: ${l.oscPosPct.toFixed(1)}%</span>
+          <span class="trade-link">Details →</span>
+        </div>
       </div>
-      <div class="js-progress-track">
-        <div class="js-progress-bar" id="loaderProgressBar" style="width:15%;"></div>
+    `).join("");
+  }
+}
+
+function openBoxDetailsPage(layerIdx, symbol) {
+  window.location.href = `box-details.html?symbol=${encodeURIComponent(symbol)}&box=${layerIdx}`;
+}
+
+// Global Layout Mount & Initialization
+async function mountLayoutComponents() {
+  const headerMount = document.getElementById("header-placeholder");
+  if (headerMount) {
+    try {
+      const res = await fetch("header.html");
+      if (res.ok) headerMount.innerHTML = await res.text();
+    } catch (e) {}
+  }
+
+  const footerMount = document.getElementById("footer-placeholder");
+  if (footerMount) {
+    try {
+      const res = await fetch("footer.html");
+      if (res.ok) footerMount.innerHTML = await res.text();
+    } catch (e) {}
+  }
+
+  // Inject Settings Modal HTML if missing
+  if (!document.getElementById("settingsModal")) {
+    const modalHTML = `
+      <div class="modal-backdrop" id="settingsModal">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="modal-title">⚙️ User Settings</div>
+            <button class="close-modal-btn" onclick="closeSettingsModal()">✕</button>
+          </div>
+          <div class="setting-group">
+            <label class="setting-label">1. Enter Your User Name</label>
+            <input type="text" id="settingUsernameInput" class="setting-input" placeholder="e.g. Kapilodi Trader" />
+          </div>
+          <div class="setting-group">
+            <label class="setting-label">2. Select Color Theme</label>
+            <div class="theme-options-grid">
+              <button class="theme-btn" data-theme="obsidian" onclick="applyTheme('obsidian')">Obsidian Gold (Default)</button>
+              <button class="theme-btn" data-theme="emerald" onclick="applyTheme('emerald')">Midnight Emerald</button>
+              <button class="theme-btn" data-theme="sapphire" onclick="applyTheme('sapphire')">Royal Sapphire</button>
+              <button class="theme-btn" data-theme="crimson" onclick="applyTheme('crimson')">Crimson Carbon</button>
+            </div>
+          </div>
+          <button class="btn-gold" style="width:100%; margin-top:10px;" onclick="saveSettingsForm()">Save Settings</button>
+        </div>
       </div>
-    </div>
-  `;
-
-  let pct = 15;
-  progressTimer = setInterval(() => {
-    pct = Math.min(92, pct + Math.floor(Math.random() * 14) + 6);
-    const bar = document.getElementById("loaderProgressBar");
-    const txt = document.getElementById("loaderPercentText");
-    if (bar) bar.style.width = `${pct}%`;
-    if (txt) txt.textContent = `${pct}%`;
-  }, 140);
-}
-
-function completeJsProgressLoader() {
-  clearInterval(progressTimer);
-  const bar = document.getElementById("loaderProgressBar");
-  const txt = document.getElementById("loaderPercentText");
-  const mount = document.getElementById("loaderMount");
-  if (bar) bar.style.width = "100%";
-  if (txt) txt.textContent = "100%";
-  setTimeout(() => {
-    if (mount) mount.innerHTML = "";
-  }, 220);
-}
-
-function runStrategyEngine(forceFresh = false) {
-  closeTokenSuggestMenu();
-  const inputEl = document.getElementById("tokenInput");
-  const iframe = document.getElementById("strategyEngineFrame");
-  const statusEl = document.getElementById("statusText");
-  const badgeEl = document.getElementById("activePairBadge");
-
-  const raw = inputEl ? inputEl.value.trim().toUpperCase() : "";
-  if (!raw) {
-    if (statusEl) statusEl.textContent = "Please enter a token name first.";
-    if (inputEl) inputEl.focus();
-    return;
+    `;
+    document.body.insertAdjacentHTML("beforeend", modalHTML);
   }
 
-  const symbol = raw.endsWith("USDT") ? raw : `${raw}USDT`;
-  currentSymbol = symbol;
-
-  if (badgeEl) badgeEl.textContent = `${symbol} • USDⓈ-M PERP`;
-  if (statusEl) statusEl.textContent = `Running strategy engine for ${symbol}...`;
-
-  showJsProgressLoader(`Generating strategy boxes for ${symbol}...`);
-
-  if (iframe) {
-    iframe.style.height = "380px";
-    iframe.src = `engine.html?symbol=${encodeURIComponent(symbol)}&force=${forceFresh ? 1 : 0}&t=${Date.now()}`;
-  }
+  loadUserSettings();
+  renderRecentCacheChips();
+  checkAndUpdateSearchUI();
 }
 
-function syncIframeHeight() {
-  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
-  if (!isEnginePage || !window.parent || window.parent === window) return;
-  const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, 320);
-  window.parent.postMessage({
-    source: "binfobits-engine",
-    type: "resize",
-    height
-  }, "*");
+function applyTheme(themeName) {
+  document.querySelectorAll(".theme-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.theme === themeName);
+  });
+  document.body.className = `theme-${themeName}`;
 }
 
-window.addEventListener("message", (event) => {
-  if (!event.data || event.data.source !== "binfobits-engine") return;
-  if (event.data.type === "loading") {
-    showJsProgressLoader(`Generating strategy boxes for ${event.data.symbol}...`);
-  } else if (event.data.type === "loaded") {
-    completeJsProgressLoader();
-    const priceEl = document.getElementById("hdrPrice");
-    const metaEl = document.getElementById("livePriceMeta");
-    const statusEl = document.getElementById("statusText");
-    if (priceEl && event.data.price) priceEl.textContent = event.data.price;
-    if (metaEl && event.data.meta) metaEl.textContent = event.data.meta;
-    if (statusEl && event.data.status) statusEl.textContent = event.data.status;
-  } else if (event.data.type === "resize" && typeof event.data.height === "number") {
-    const iframe = document.getElementById("strategyEngineFrame");
-    if (iframe) iframe.style.height = `${event.data.height + 10}px`;
-  } else if (event.data.type === "openBoxDetails") {
-    const idx = event.data.index ?? 0;
-    const sym = event.data.symbol || currentSymbol;
-    openBoxDetailsPage(idx, sym);
-  }
-});
-
-function openBoxDetailsPage(index, symbol = currentSymbol) {
-  markInternalNavigation();
-  const cached = getCookieCache();
-  const targetSym = symbol || (cached ? cached.symbol : "BTCUSDT");
-  window.top.location.href = `box-details.html?symbol=${encodeURIComponent(targetSym)}&layer=${index}`;
-}
-
-function closeBoxDetailsAndReturn() {
-  markInternalNavigation();
-  const cached = getCookieCache();
-  const sym = currentSymbol || (cached ? cached.symbol : "");
-  if (sym) {
-    window.location.href = `index.html?symbol=${encodeURIComponent(sym)}`;
-  } else {
-    window.location.href = "index.html";
-  }
+function saveSettingsForm() {
+  const username = document.getElementById("settingUsernameInput").value;
+  const activeBtn = document.querySelector(".theme-btn.active");
+  const theme = activeBtn ? activeBtn.dataset.theme : "obsidian";
+  saveUserSettings(username, theme);
+  closeSettingsModal();
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  const year = new Date().getFullYear();
-  document.querySelectorAll(".copy-year").forEach(el => { el.textContent = year; });
-
-  loadComponent("header-placeholder", "header.html", () => {
-    mountBrandLogo();
-    hideCurrentPageNavLinks();
-  });
-
-  loadComponent("footer-placeholder", "footer.html", () => {
-    document.querySelectorAll(".copy-year").forEach(el => { el.textContent = year; });
-    hideCurrentPageNavLinks();
-  });
-
-  loadReadmeDescription();
-  syncUsdMPerpTokenList();
-
-  const pageId = document.body.getAttribute("data-page-id");
-  if (pageId === "box") {
-    const internalNav = isInternalNavigation();
-    const cached = getCookieCache();
-    const params = new URLSearchParams(window.location.search);
-    const urlSym = (params.get("symbol") || "").trim().toUpperCase();
-
-    if (internalNav && (urlSym || (cached && cached.symbol))) {
-      const activeSym = urlSym || cached.symbol;
-      const normalized = activeSym.endsWith("USDT") ? activeSym : `${activeSym}USDT`;
-      currentSymbol = normalized;
-
-      const inputEl = document.getElementById("tokenInput");
-      if (inputEl) inputEl.value = normalized.replace(/USDT$/, "");
-
-      const badgeEl = document.getElementById("activePairBadge");
-      if (badgeEl) badgeEl.textContent = `${normalized} • USDⓈ-M PERP (CACHED)`;
-
-      const iframe = document.getElementById("strategyEngineFrame");
-      if (iframe) {
-        iframe.style.height = "760px";
-        iframe.src = `engine.html?symbol=${encodeURIComponent(normalized)}&force=0&t=${Date.now()}`;
-      }
-    } else {
-      clearInternalNavigation();
-    }
-  }
+  mountLayoutComponents();
 });
-
-function fmt(num) {
-  if (!isFinite(num)) return "--";
-  if (num >= 100) return num.toFixed(2);
-  if (num >= 1) return num.toFixed(4);
-  return num.toFixed(5);
-}
-
-function formatCountdown(msRemaining) {
-  if (msRemaining <= 0) return { text: "Expired", expired: true };
-  const hrs = Math.floor(msRemaining / (1000 * 60 * 60));
-  const mins = Math.floor((msRemaining % (1000 * 60 * 60)) / (1000 * 60));
-  const secs = Math.floor((msRemaining % (1000 * 60)) / 1000);
-  const pad = (n) => String(n).padStart(2, "0");
-  return { text: `${pad(hrs)}h : ${pad(mins)}m : ${pad(secs)}s`, expired: false };
-}
-
-async function safeFetchJson(url) {
-  const candidates = [
-    url,
-    `https://corsproxy.io/?${encodeURIComponent(url)}`,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
-  ];
-
-  let lastErr = "Network error";
-  for (const target of candidates) {
-    try {
-      const res = await fetch(target, { cache: "no-store" });
-      if (!res.ok) {
-        lastErr = `HTTP ${res.status}`;
-        continue;
-      }
-      return await res.json();
-    } catch (e) {
-      lastErr = e.message || "Fetch blocked";
-    }
-  }
-  return { error: lastErr };
-}
-
-function computeLayer(klines, bars, currentPrice, biasScore) {
-  const slice = klines.slice(-bars);
-  const highs = slice.map(k => parseFloat(k[2]));
-  const lows = slice.map(k => parseFloat(k[3]));
-  const closes = slice.map(k => parseFloat(k[4]));
-  const high = Math.max(...highs);
-  const low = Math.min(...lows);
-  const mid = (high + low) / 2;
-  const widthPct = low > 0 ? ((high - low) / low) * 100 : 0;
-  const span = Math.max(high - low, 1e-12);
-  const oscPosPct = Math.max(0, Math.min(100, ((currentPrice - low) / span) * 100));
-
-  let direction = "long";
-  let setupTitle = "Oscillator Support Bounce";
-  let prob = 30;
-  let entryLow = low, entryHigh = mid;
-  let t1 = high, t2 = high * (1 + Math.max(widthPct, 2) / 200);
-  let sl = low * 0.985;
-
-  if (oscPosPct >= 75 && biasScore <= 0.15) {
-    direction = "short";
-    setupTitle = "Upper Layer Fade / Rejection";
-    prob = Math.min(48, Math.round(24 + (oscPosPct - 70) * 0.5 + Math.max(0, -biasScore) * 15));
-    entryLow = mid; entryHigh = high; t1 = mid; t2 = low; sl = high * 1.015;
-  } else if (oscPosPct >= 92 && biasScore > 0) {
-    direction = "breakout";
-    setupTitle = "Range Ceiling Breakout";
-    prob = Math.min(42, Math.round(18 + Math.max(0, biasScore) * 20));
-    entryLow = high * 0.998; entryHigh = high * 1.005;
-    t1 = high * (1 + Math.max(widthPct, 2.5) / 100);
-    t2 = high * (1 + Math.max(widthPct, 4) / 100);
-    sl = mid;
-  } else {
-    direction = "long";
-    setupTitle = oscPosPct <= 35 ? "Lower Support Bounce" : "Mid-Box Continuation";
-    prob = Math.min(50, Math.round(25 + (100 - oscPosPct) * 0.18 + Math.max(0, biasScore) * 15));
-    entryLow = Math.min(low, currentPrice * 0.995);
-    entryHigh = Math.max(mid, currentPrice);
-    t1 = mid; t2 = high; sl = low * 0.985;
-  }
-
-  const avgEntry = (entryLow + entryHigh) / 2;
-  let tp1Pct = 0, tp2Pct = 0, slPct = 0;
-
-  if (direction === "short") {
-    tp1Pct = ((avgEntry - t1) / avgEntry) * 100;
-    tp2Pct = ((avgEntry - t2) / avgEntry) * 100;
-    slPct = ((sl - avgEntry) / avgEntry) * 100;
-  } else {
-    tp1Pct = ((t1 - avgEntry) / avgEntry) * 100;
-    tp2Pct = ((t2 - avgEntry) / avgEntry) * 100;
-    slPct = ((avgEntry - sl) / avgEntry) * 100;
-  }
-
-  const rationale = `The ${bars}h window range is $${fmt(low)}–$${fmt(high)} (${widthPct.toFixed(2)}% width). Current oscillator position is at ${oscPosPct.toFixed(1)}%.`;
-  const invalidation = direction === "short"
-    ? `Close above $${fmt(sl)} invalidates short setup.`
-    : `Close below $${fmt(sl)} invalidates long/breakout setup.`;
-
-  return {
-    bars, high, low, mid, widthPct, oscPosPct, closes,
-    direction, setupTitle, prob, entryLow, entryHigh, t1, t2, sl,
-    tp1Pct, tp2Pct, slPct, rationale, invalidation
-  };
-}
-
-function buildBinanceTradeLink(symbol) {
-  return `https://www.binance.com/en/futures/${encodeURIComponent(symbol)}?ref=${BINANCE_REF_ID}`;
-}
-
-function renderSparklineSvg(l, strokeColor) {
-  const prices = l.closes && l.closes.length > 0 ? l.closes : [l.low, l.mid, l.high];
-  const span = Math.max(l.high - l.low, 1e-12);
-  const points = prices.map((p, idx) => {
-    const x = (idx / Math.max(prices.length - 1, 1)) * 180;
-    const y = 44 - ((p - l.low) / span) * 38;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
-
-  const lastY = (44 - ((prices[prices.length - 1] - l.low) / span) * 38).toFixed(1);
-
-  return `
-    <svg class="sparkline-svg" viewBox="0 0 180 50" preserveAspectRatio="none">
-      <line x1="0" y1="6" x2="180" y2="6" stroke="#fda4af" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.6"/>
-      <line x1="0" y1="25" x2="180" y2="25" stroke="#64748b" stroke-width="1" stroke-dasharray="3,3"/>
-      <line x1="0" y1="44" x2="180" y2="44" stroke="#6ee7b7" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.6"/>
-      <polyline points="${points}" fill="none" stroke="${strokeColor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="176" cy="${lastY}" r="3.5" fill="#fcd34d" stroke="#090c12" stroke-width="1.2"/>
-    </svg>
-  `;
-}
-
-function renderStrategySetupChartSvg(l, currentPrice) {
-  const vals = [l.low, l.high, l.mid, l.entryLow, l.entryHigh, l.t1, l.t2, l.sl, currentPrice].filter(v => isFinite(v));
-  const minV = Math.min(...vals);
-  const maxV = Math.max(...vals);
-  const padV = Math.max((maxV - minV) * 0.14, 1e-8);
-  const yMin = minV - padV;
-  const yMax = maxV + padV;
-  const ySpan = Math.max(yMax - yMin, 1e-8);
-
-  const toY = (price) => {
-    const clamped = Math.max(yMin, Math.min(yMax, price));
-    return (24 + ((yMax - clamped) / ySpan) * 172).toFixed(1);
-  };
-
-  const yHigh = toY(l.high);
-  const yLow = toY(l.low);
-  const yMid = toY(l.mid);
-  const yEntryTop = toY(Math.max(l.entryLow, l.entryHigh));
-  const yEntryBot = toY(Math.min(l.entryLow, l.entryHigh));
-  const yT1 = toY(l.t1);
-  const yT2 = toY(l.t2);
-  const ySl = toY(l.sl);
-  const yCur = toY(currentPrice);
-
-  const entryHeight = Math.max(6, Math.abs(Number(yEntryBot) - Number(yEntryTop)));
-  const entryY = Math.min(Number(yEntryTop), Number(yEntryBot)).toFixed(1);
-
-  const closes = l.closes && l.closes.length > 0 ? l.closes : [l.low, l.mid, l.high];
-  const linePts = closes.map((p, i) => {
-    const x = (95 + (i / Math.max(closes.length - 1, 1)) * 430).toFixed(1);
-    return `${x},${toY(p)}`;
-  }).join(" ");
-
-  return `
-    <svg class="strategy-svg-chart" viewBox="0 0 640 220" preserveAspectRatio="none">
-      <rect x="95" y="${yHigh}" width="430" height="${Math.max(8, Number(yLow) - Number(yHigh)).toFixed(1)}" fill="rgba(125, 211, 252, 0.08)" stroke="rgba(186, 230, 253, 0.35)" stroke-dasharray="4,3"/>
-      <rect x="95" y="${entryY}" width="430" height="${entryHeight.toFixed(1)}" fill="rgba(252, 211, 77, 0.18)" stroke="rgba(252, 211, 77, 0.55)"/>
-      <line x1="95" y1="${yT1}" x2="525" y2="${yT1}" stroke="#6ee7b7" stroke-width="1.4" stroke-dasharray="5,3"/>
-      <line x1="95" y1="${yT2}" x2="525" y2="${yT2}" stroke="#34d399" stroke-width="1.2" stroke-dasharray="2,3"/>
-      <line x1="95" y1="${yMid}" x2="525" y2="${yMid}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,4"/>
-      <line x1="95" y1="${ySl}" x2="525" y2="${ySl}" stroke="#ff4d4d" stroke-width="1.6"/>
-      <polyline points="${linePts}" fill="none" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
-      <circle cx="525" cy="${yCur}" r="4.5" fill="#fcd34d" stroke="#090c12" stroke-width="1.5"/>
-      <text x="8" y="${Number(yHigh) + 4}" fill="#bae6fd" font-size="10" font-weight="700">High $${fmt(l.high)}</text>
-      <text x="8" y="${Number(yMid) + 4}" fill="#cbd5e1" font-size="10" font-weight="700">Mid $${fmt(l.mid)}</text>
-      <text x="8" y="${Number(yLow) + 4}" fill="#bae6fd" font-size="10" font-weight="700">Low $${fmt(l.low)}</text>
-      <text x="534" y="${Number(yT1) + 4}" fill="#6ee7b7" font-size="10" font-weight="800">T1 $${fmt(l.t1)}</text>
-      <text x="534" y="${Number(yT2) + 4}" fill="#34d399" font-size="10" font-weight="700">T2 $${fmt(l.t2)}</text>
-      <text x="534" y="${Number(entryY) + 11}" fill="#fcd34d" font-size="10" font-weight="800">Entry</text>
-      <text x="534" y="${Number(ySl) + 4}" fill="#ff4d4d" font-size="10" font-weight="800">SL $${fmt(l.sl)}</text>
-    </svg>
-  `;
-}
-
-function renderLayersDataToContainer(symbol, layers, fetchTs, lastPrice, statusText) {
-  currentSymbol = symbol;
-  currentLayersData = layers;
-  fetchTimestamp = fetchTs;
-
-  const formattedPrice = `$${fmt(lastPrice)}`;
-
-  const badgeEl = document.getElementById("activePairBadge");
-  if (badgeEl) badgeEl.textContent = `${symbol} • USDⓈ-M PERP`;
-
-  const priceEl = document.getElementById("hdrPrice");
-  if (priceEl) priceEl.textContent = formattedPrice;
-
-  const cardsContainer = document.getElementById("cardsContainer");
-  if (cardsContainer) {
-    cardsContainer.innerHTML = layers.map(l => {
-      const stroke = l.direction === "short" ? "#fda4af" : (l.direction === "breakout" ? "#7dd3fc" : "#6ee7b7");
-      const tradeUrl = buildBinanceTradeLink(symbol);
-      return `
-        <div class="box-card ${l.direction}" onclick="handleCardClick(${l.index})">
-          <div class="card-top-strip">
-            <span class="brand-mini-tag">binfobits</span>
-            <span class="card-timer-pill" id="cardTimer-${l.index}">Calculating...</span>
-          </div>
-          <div class="card-top">
-            <span class="tf-title">${l.label}</span>
-            <span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span>
-          </div>
-          <div style="font-size:0.78rem; color:var(--accent-amber-soft); font-weight:700;">${l.setupTitle}</div>
-          <div class="grid-3">
-            <div class="cell-box"><div class="cell-lbl">Low</div><div class="cell-val">$${fmt(l.low)}</div></div>
-            <div class="cell-box"><div class="cell-lbl">Mid</div><div class="cell-val">$${fmt(l.mid)}</div></div>
-            <div class="cell-box"><div class="cell-lbl">High</div><div class="cell-val">$${fmt(l.high)}</div></div>
-          </div>
-          <div class="sparkline-wrap">
-            ${renderSparklineSvg(l, stroke)}
-            <div class="spark-meta">
-              <span>Osc: <strong style="color:var(--text-primary);">${l.oscPosPct.toFixed(1)}%</strong></span>
-              <span>Width: <strong style="color:var(--text-primary);">${l.widthPct.toFixed(2)}%</strong></span>
-            </div>
-          </div>
-          <div class="progress-track"><div class="progress-fill" style="width:${l.oscPosPct.toFixed(1)}%;"></div></div>
-          <div class="card-foot">
-            <span>SL: <strong class="sl">$${fmt(l.sl)}</strong></span>
-            <a class="trade-link" href="${tradeUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">⚡ Trade</a>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  updateCountdowns();
-
-  const statusEl = document.getElementById("statusText");
-  if (statusEl) statusEl.textContent = statusText;
-
-  completeJsProgressLoader();
-
-  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
-  if (isEnginePage && window.parent && window.parent !== window) {
-    window.parent.postMessage({
-      source: "binfobits-engine",
-      type: "loaded",
-      symbol: symbol,
-      price: formattedPrice,
-      meta: `${symbol} • Precision Range Strategy`,
-      status: statusText
-    }, "*");
-    setTimeout(syncIframeHeight, 60);
-    setTimeout(syncIframeHeight, 300);
-  }
-}
-
-async function generateFromBinance(overrideSymbol = null, forceFresh = false) {
-  closeTokenSuggestMenu();
-  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
-  const inputEl = document.getElementById("tokenInput");
-  let raw = overrideSymbol;
-
-  if (!raw) {
-    const params = new URLSearchParams(window.location.search);
-    raw = (params.get("symbol") || (inputEl ? inputEl.value.trim().toUpperCase() : "")).trim();
-  }
-  if (!raw) return;
-
-  const symbol = raw.endsWith("USDT") ? raw : `${raw}USDT`;
-  currentSymbol = symbol;
-
-  const cached = getCookieCache();
-  const internalNav = isInternalNavigation();
-
-  if (!forceFresh && internalNav && cached && cached.symbol === symbol && Array.isArray(cached.layers) && cached.layers.length > 0) {
-    renderLayersDataToContainer(symbol, cached.layers, cached.fetchTimestamp, cached.lastPrice, `Loaded cached setup for ${symbol} (Fast Return)`);
-    return;
-  }
-
-  const statusEl = document.getElementById("statusText");
-  if (statusEl) statusEl.textContent = `Fetching fresh ${symbol} data...`;
-
-  if (isEnginePage) {
-    showJsProgressLoader(`Generating strategy boxes for ${symbol}...`);
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ source: "binfobits-engine", type: "loading", symbol: symbol }, "*");
-    }
-  } else {
-    showJsProgressLoader(`Fetching fresh ${symbol} data...`);
-  }
-
-  const [klines, ticker, premium, oi, taker] = await Promise.all([
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/klines?symbol=${symbol}&interval=1h&limit=50`),
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/ticker/24hr?symbol=${symbol}`),
-    safeFetchJson(`${FAPI_BASE}/fapi/v1/premiumIndex?symbol=${symbol}`),
-    safeFetchJson(`${DATA_BASE}/openInterest?symbol=${symbol}`),
-    safeFetchJson(`${DATA_BASE}/takerlongshortRatio?symbol=${symbol}&period=1h&limit=1`)
-  ]);
-
-  if (!Array.isArray(klines) || klines.length === 0) {
-    const errMsg = klines && klines.error ? klines.error : "Empty response";
-    if (statusEl) statusEl.textContent = `Failed to load ${symbol} (${errMsg}).`;
-    completeJsProgressLoader();
-    return;
-  }
-
-  const fetchTs = Date.now();
-  const lastPrice = ticker && ticker.lastPrice
-    ? parseFloat(ticker.lastPrice)
-    : parseFloat(klines[klines.length - 1][4]);
-
-  const fundingRate = premium && premium.lastFundingRate ? parseFloat(premium.lastFundingRate) : 0;
-  const buySellRatio = Array.isArray(taker) && taker[0] && taker[0].buySellRatio
-    ? parseFloat(taker[0].buySellRatio)
-    : 1.0;
-
-  const biasScore = Math.max(-1, Math.min(1, (buySellRatio - 1) * 0.8 - fundingRate * 20));
-
-  const layers = TIMEFRAMES.map((tf, index) => ({
-    index,
-    label: tf.label,
-    windowHours: tf.windowHours,
-    ...computeLayer(klines, tf.bars, lastPrice, biasScore)
-  }));
-
-  const oiVal = oi && oi.openInterest ? Number(parseFloat(oi.openInterest)).toLocaleString() : "N/A";
-  const summaryLine = `Updated ${symbol} | Funding: ${(fundingRate * 100).toFixed(4)}% | Buy/Sell: ${buySellRatio.toFixed(3)} | OI: ${oiVal}`;
-
-  setCookieCache({
-    symbol,
-    fetchTimestamp: fetchTs,
-    lastPrice,
-    fundingRate,
-    buySellRatio,
-    layers
-  });
-
-  renderLayersDataToContainer(symbol, layers, fetchTs, lastPrice, summaryLine);
-}
-
-function handleCardClick(index) {
-  const isEnginePage = document.body.getAttribute("data-page-id") === "engine";
-  if (isEnginePage && window.parent && window.parent !== window) {
-    window.parent.postMessage({
-      source: "binfobits-engine",
-      type: "openBoxDetails",
-      index,
-      symbol: currentSymbol
-    }, "*");
-    return;
-  }
-  openBoxDetailsPage(index, currentSymbol);
-}
-
-async function renderStandaloneBoxDetailsPage() {
-  const bodyEl = document.getElementById("standaloneBoxDetailBody");
-  const symEl = document.getElementById("detailPageSymbol");
-  const boxTfEl = document.getElementById("detailPageBoxTf");
-  const dirBadgeEl = document.getElementById("detailDirectionBadge");
-  const tradeBtn = document.getElementById("standaloneTradeBtn");
-  const chartMount = document.getElementById("strategyChartMount");
-  const otherBoxesGrid = document.getElementById("otherBoxesGrid");
-  const otherBoxesSub = document.getElementById("otherBoxesSub");
-  if (!bodyEl) return;
-
-  const cached = getCookieCache();
-  const params = new URLSearchParams(window.location.search);
-  const symRaw = (params.get("symbol") || (cached ? cached.symbol : "BTCUSDT")).toUpperCase();
-  const symbol = symRaw.endsWith("USDT") ? symRaw : `${symRaw}USDT`;
-  currentSymbol = symbol;
-
-  const layerIdx = Math.max(0, Math.min(TIMEFRAMES.length - 1, parseInt(params.get("layer") || "0", 10) || 0));
-
-  let layers = null;
-  let l = null;
-  let lastPrice = 0;
-  let tf = TIMEFRAMES[layerIdx];
-  let fetchTs = cached && cached.fetchTimestamp ? cached.fetchTimestamp : Date.now();
-
-  if (cached && cached.symbol === symbol && Array.isArray(cached.layers) && cached.layers.length > 0) {
-    layers = cached.layers;
-    l = cached.layers[layerIdx] || cached.layers[0];
-    lastPrice = cached.lastPrice;
-  } else {
-    const [klines, ticker, premium, taker] = await Promise.all([
-      safeFetchJson(`${FAPI_BASE}/fapi/v1/klines?symbol=${symbol}&interval=1h&limit=50`),
-      safeFetchJson(`${FAPI_BASE}/fapi/v1/ticker/24hr?symbol=${symbol}`),
-      safeFetchJson(`${FAPI_BASE}/fapi/v1/premiumIndex?symbol=${symbol}`),
-      safeFetchJson(`${DATA_BASE}/takerlongshortRatio?symbol=${symbol}&period=1h&limit=1`)
-    ]);
-
-    if (!Array.isArray(klines) || klines.length === 0) {
-      bodyEl.innerHTML = `<div class="detail-rationale">Unable to fetch live box details for ${symbol}.</div>`;
-      return;
-    }
-
-    fetchTs = Date.now();
-    lastPrice = ticker && ticker.lastPrice ? parseFloat(ticker.lastPrice) : parseFloat(klines[klines.length - 1][4]);
-    const fundingRate = premium && premium.lastFundingRate ? parseFloat(premium.lastFundingRate) : 0;
-    const buySellRatio = Array.isArray(taker) && taker[0] && taker[0].buySellRatio ? parseFloat(taker[0].buySellRatio) : 1.0;
-    const biasScore = Math.max(-1, Math.min(1, (buySellRatio - 1) * 0.8 - fundingRate * 20));
-
-    layers = TIMEFRAMES.map((tItem, idx) => ({
-      index: idx,
-      label: tItem.label,
-      windowHours: tItem.windowHours,
-      ...computeLayer(klines, tItem.bars, lastPrice, biasScore)
-    }));
-    l = layers[layerIdx];
-
-    setCookieCache({
-      symbol,
-      fetchTimestamp: fetchTs,
-      lastPrice,
-      fundingRate,
-      buySellRatio,
-      layers
-    });
-  }
-
-  if (tradeBtn) {
-    tradeBtn.href = buildBinanceTradeLink(symbol);
-  }
-
-  if (symEl) symEl.textContent = symbol;
-  if (boxTfEl) boxTfEl.textContent = tf.label;
-
-  if (dirBadgeEl) {
-    dirBadgeEl.className = `pill ${l.direction}`;
-    dirBadgeEl.textContent = `${l.direction.toUpperCase()} • ~${l.prob}%`;
-  }
-
-  bodyEl.innerHTML = `
-    <div class="detail-grid">
-      <div class="detail-box"><div class="detail-box-lbl">Entry Zone</div><div class="detail-box-val" style="color:var(--accent-gold);">$${fmt(l.entryLow)} – $${fmt(l.entryHigh)}</div></div>
-      <div class="detail-box">
-        <div class="detail-box-lbl">Target Zone</div>
-        <div class="detail-box-val" style="color:${l.direction === 'short' ? 'var(--short-text)' : 'var(--long-text)'};">
-          $${fmt(l.t1)} – $${fmt(l.t2)}
-          <div style="font-size:0.75rem; color:var(--long-text); font-weight:700; margin-top:2px;">
-            Est. Profit: +${l.tp1Pct.toFixed(2)}% to +${l.tp2Pct.toFixed(2)}%
-          </div>
-        </div>
-      </div>
-      <div class="detail-box">
-        <div class="detail-box-lbl">Stop Loss</div>
-        <div class="detail-box-val" style="color:var(--sl-text);">
-          $${fmt(l.sl)}
-          <div style="font-size:0.75rem; color:var(--sl-text); font-weight:700; margin-top:2px;">
-            Est. Max Loss: -${l.slPct.toFixed(2)}%
-          </div>
-        </div>
-      </div>
-      <div class="detail-box"><div class="detail-box-lbl">Win Probability Rate</div><div class="detail-box-val" style="color:var(--prob-text);">~${l.prob}% <span style="font-size:0.75rem; color:var(--accent-amber-soft); font-weight:700;">(${l.setupTitle})</span></div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Oscillator Position</div><div class="detail-box-val">${l.oscPosPct.toFixed(1)}% (Low to High)</div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Layer Range</div><div class="detail-box-val">$${fmt(l.low)} – $${fmt(l.high)}</div></div>
-    </div>
-    <div class="detail-rationale">
-      <strong>Setup Rationale:</strong> ${l.rationale}<br/>
-      <strong>Invalidation Rule:</strong> ${l.invalidation}
-    </div>
-  `;
-
-  if (chartMount) {
-    chartMount.innerHTML = renderStrategySetupChartSvg(l, lastPrice);
-  }
-
-  if (otherBoxesGrid && Array.isArray(layers)) {
-    if (otherBoxesSub) otherBoxesSub.textContent = `${symbol} • 4×4 Strategy Matrix`;
-    otherBoxesGrid.innerHTML = layers.map((box, idx) => {
-      const isCurrent = idx === layerIdx;
-      return `
-        <div class="mini-box-card ${box.direction} ${isCurrent ? 'active-layer' : ''}" onclick="openBoxDetailsPage(${idx}, '${symbol}')">
-          <div class="mini-box-top">
-            <span class="mini-box-tf">${box.label}</span>
-            <span class="pill ${box.direction}">${box.direction.toUpperCase()}</span>
-          </div>
-          <div class="mini-box-val">~${box.prob}% Prob</div>
-          <div class="mini-box-setup" title="${box.setupTitle}">${box.setupTitle}</div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  const refreshDetailTimer = () => {
-    const rem = (fetchTs + tf.windowHours * 3600000) - Date.now();
-    const st = formatCountdown(rem);
-    const badgeEl = document.getElementById("detailSignalStatus");
-    const timerEl = document.getElementById("detailCountdownTimer");
-    if (badgeEl) {
-      badgeEl.textContent = st.expired ? "Signal Expired" : "Active Window";
-      badgeEl.classList.toggle("expired", st.expired);
-    }
-    if (timerEl) {
-      timerEl.textContent = st.expired ? "Expired" : st.text;
-      timerEl.classList.toggle("expired", st.expired);
-    }
-  };
-
-  refreshDetailTimer();
-  clearInterval(detailCountdownInterval);
-  detailCountdownInterval = setInterval(refreshDetailTimer, 1000);
-}
-
-function updateCountdowns() {
-  const now = Date.now();
-  currentLayersData.forEach(l => {
-    const rem = (fetchTimestamp + l.windowHours * 3600000) - now;
-    const st = formatCountdown(rem);
-    const timerEl = document.getElementById(`cardTimer-${l.index}`);
-    if (timerEl) {
-      timerEl.textContent = st.expired ? "Expired" : st.text;
-      timerEl.classList.toggle("expired", st.expired);
-    }
-  });
-}
-setInterval(updateCountdowns, 1000);
-
-function renderFundWalletsHtml() {
-  return `
-    <div class="wallet-list">
-      ${FUND_WALLETS.map(w => `
-        <div class="address-box">
-          <div style="min-width:240px; flex:1;">
-            <div class="detail-box-lbl" style="margin-bottom:2px; font-weight:700;">${w.label}</div>
-            <div class="address-code" id="addr-${w.id}">${w.address}</div>
-          </div>
-          <button type="button" class="copy-mini-btn" id="copyBtn-${w.id}" onclick="copyWalletAddress('${w.id}')">Copy</button>
-        </div>
-      `).join("")}
-    </div>
-  `;
-}
-
-async function copyWalletAddress(walletId) {
-  const wallet = FUND_WALLETS.find(w => w.id === walletId);
-  if (!wallet) return;
-  const textToCopy = wallet.address;
-
-  try {
-    await navigator.clipboard.writeText(textToCopy);
-  } catch {
-    const temp = document.createElement("textarea");
-    temp.value = textToCopy;
-    document.body.appendChild(temp);
-    temp.select();
-    document.execCommand("copy");
-    document.body.removeChild(temp);
-  }
-
-  const btn = document.getElementById(`copyBtn-${walletId}`);
-  if (btn) {
-    const prev = btn.textContent;
-    btn.textContent = "Copied!";
-    btn.classList.add("copied");
-    setTimeout(() => {
-      btn.textContent = prev;
-      btn.classList.remove("copied");
-    }, 1600);
-  }
-}
-
-if (document.getElementById("cardsContainer")) {
-  const params = new URLSearchParams(window.location.search);
-  const sym = (params.get("symbol") || "").trim();
-  const forceParam = params.get("force") === "1";
-  if (sym) {
-    generateFromBinance(sym, forceParam);
-  }
-}

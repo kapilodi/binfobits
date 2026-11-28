@@ -3,13 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Compare multi-timeframe range layers, oscillator positions, entry zones, targets, and stop-loss levels for Binance USDⓈ-M Perpetual pairs." />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://kapilodi.github.io/binfobits/data.html" />
-  <meta property="og:title" content="binfobits — Multi-Layer Data Table" />
-  <meta property="og:description" content="Compare multi-timeframe range layers, oscillator positions, entry zones, targets, and stop-loss levels for Binance USDⓈ-M Perpetual pairs." />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://kapilodi.github.io/binfobits/data.html" />
   <title>binfobits — Multi-Layer Data Table</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -17,19 +10,17 @@
   <div class="container">
     <div id="header-placeholder"></div>
 
-    <div class="data-top-summary-bar" id="dataTopSummaryBar">
+    <div class="data-top-summary-bar">
       <div class="data-summary-left">
-        <span class="ticker-badge" id="activePairBadge">USDⓈ-M PERP</span>
+        <span class="ticker-badge">USDⓈ-M PERP</span>
         <div class="live-price-inline">
           <span class="live-dot"></span>
           <span class="live-label">LIVE / LAST PRICE:</span>
           <span class="live-value" id="hdrPrice">--</span>
         </div>
       </div>
-      <div class="data-summary-meta" id="statusText">Loading cached perpetual data...</div>
+      <div class="data-summary-meta" id="statusText">Loading data...</div>
     </div>
-
-    <div id="loaderMount"></div>
 
     <div class="table-wrapper data-sticky-table-wrap">
       <table class="data-matrix-table">
@@ -47,11 +38,6 @@
       </table>
     </div>
 
-    <div class="readme-showcase" id="readmeDescriptionBox">
-      <div class="readme-badge">README OVERVIEW</div>
-      <div class="readme-content" id="readmeTextMount">Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.</div>
-    </div>
-
     <div id="footer-placeholder"></div>
   </div>
 
@@ -61,64 +47,42 @@
       const clean = String(labelStr || "").replace(/Layer/i, "Box").trim();
       const parts = clean.split(/\s+/);
       if (parts.length >= 2) {
-        const first = parts[0];
-        const rest = parts.slice(1).join(" ");
-        return `<span class="tf-line-top">${first}</span><span class="tf-line-bot">${rest}</span>`;
+        return `<span class="tf-line-top">${parts[0]}</span><span class="tf-line-bot">${parts.slice(1).join(" ")}</span>`;
       }
       return `<span class="tf-line-top">${clean}</span>`;
     }
 
-    function updateDataTimezoneStatus() {
-      const statusEl = document.getElementById("statusText");
-      if (!statusEl) return;
-      const now = new Date();
-      const tzLocal = now.toLocaleString(undefined, {
-        year: "numeric", month: "short", day: "2-digit",
-        hour: "2-digit", minute: "2-digit", second: "2-digit",
-        timeZoneName: "short"
-      });
-      const currentTxt = statusEl.textContent || "";
-      if (currentTxt.includes("Updated") || currentTxt.includes("Fetched")) {
-        const parts = currentTxt.split("|");
-        if (parts.length > 1) {
-          parts[0] = `Fetched: ${tzLocal} `;
-          statusEl.textContent = parts.join("|");
-        }
-      } else {
-        statusEl.textContent = `Local Time: ${tzLocal}`;
-      }
-    }
-
-    function renderStandaloneMatrix() {
+    function renderMatrixTable() {
       const tbody = document.getElementById("matrixBody");
       if (!tbody || !currentLayersData.length) return;
       tbody.innerHTML = currentLayersData.map(l => `
-        <tr onclick="openBoxDetailsPage(${l.index}, currentSymbol)" title="Open ${l.label} Box Details">
+        <tr onclick="openBoxDetailsPage(${l.index}, currentSymbol)">
           <td class="sticky-tf-col tf-two-line-cell" onclick="event.stopPropagation(); openBoxDetailsPage(${l.index}, currentSymbol);">
             ${formatTfTwoLines(l.label)}
           </td>
           <td>${l.oscPosPct.toFixed(1)}%</td>
           <td>$${fmt(l.low)} – $${fmt(l.high)}</td>
-          <td>Mid: $${fmt(l.mid)}<br><span style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</span></td>
-          <td><span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span><br><small>${l.setupTitle}</small></td>
+          <td>Mid: $${fmt(l.mid)}<br><small style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</small></td>
+          <td><span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span></td>
           <td>
-            Entry: <strong>$${fmt(l.entryLow)}–$${fmt(l.entryHigh)}</strong><br>
+            Entry: $${fmt(l.entryLow)}–$${fmt(l.entryHigh)}<br>
             Target: <span class="${l.direction === 'short' ? 'dn' : 'up'}">$${fmt(l.t1)}–$${fmt(l.t2)}</span><br>
             Stop: <span class="sl">$${fmt(l.sl)}</span>
           </td>
         </tr>
       `).join("");
-      updateDataTimezoneStatus();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      const cached = getCookieCache();
-      const params = new URLSearchParams(window.location.search);
-      const sym = (params.get("symbol") || (cached && cached.symbol) || "BTCUSDT").trim().toUpperCase();
-      const normalized = sym.endsWith("USDT") ? sym : `${sym}USDT`;
-      generateFromBinance(normalized, false).then(() => {
-        renderStandaloneMatrix();
-      });
+      const cached = getCachedStrategy("BTCUSDT");
+      if (cached) {
+        currentSymbol = cached.symbol;
+        currentLayersData = cached.payload.layers;
+        renderStrategyUI(cached.payload, cached.createdAt);
+        renderMatrixTable();
+      } else {
+        generateFromBinance("BTCUSDT").then(() => renderMatrixTable());
+      }
     });
   </script>
 </body>

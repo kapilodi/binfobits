@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>binfobits — Access Keys</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <div id="header-placeholder"></div>
+
+    <div class="static-page-card">
+      <div class="static-page-title">🔑 Access Key Information</div>
+      <p>binfobits employs a 6-hour rate-limiting window to ensure optimal Binance FAPI performance and data caching.</p>
+      
+      <div style="margin-top:16px;">
+        <div class="guide-step">
+          <div class="guide-step-title">Default Search Limit (No Key)</div>
+          <p>2 searches per 6 hours. After 2 searches, the button displays a 6-hour countdown timer and prompts for a key.</p>
+        </div>
+        <div class="guide-step">
+          <div class="guide-step-title">Tier 1 Key (key5.CSV)</div>
+          <p>Unlocks 5 searches per 6-hour window. Keys start with small letter <code>key</code> and have wallet-like length.</p>
+        </div>
+        <div class="guide-step">
+          <div class="guide-step-title">Tier 2 Key (key10.CSV)</div>
+          <p>Unlocks 10 searches per 6-hour window for active strategy developers.</p>
+        </div>
+        <div class="guide-step">
+          <div class="guide-step-title">Developer Key (AzhakaRajesh)</div>
+          <p>Unlimited searches with zero window lockouts.</p>
+        </div>
+      </div>
+      
+      <p style="margin-top:14px; font-size:0.85rem; color:var(--text-muted);">
+        To activate a key, simply paste or type it directly into the token search bar and press <strong>Create Strategy</strong>.
+      </p>
+    </div>
+
+    <div id="footer-placeholder"></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

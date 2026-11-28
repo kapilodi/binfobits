@@ -3,79 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>binfobits — Box Details</title>
-  <meta name="description" content="Detailed strategy box breakdown with entry zone, profit/loss percentages, stop loss, expiry timer, and structure chart." />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://kapilodi.github.io/binfobits/box-details.html" />
-  <meta property="og:title" content="binfobits — Box Details" />
-  <meta property="og:description" content="Detailed strategy box breakdown with entry zone, profit/loss percentages, stop loss, expiry timer, and structure chart." />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://kapilodi.github.io/binfobits/box-details.html" />
+  <title>binfobits — Box Strategy Details</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-page-id="box-details" class="no-header-nav">
+<body>
   <div class="container">
     <div id="header-placeholder"></div>
 
-    <div class="detail-panel standalone-detail-panel">
-      <div class="detail-top-gradient-bar">
-        <div class="detail-gradient-brand">
-          <span class="brand-spark-dot">●</span> BINFOBITS <span class="brand-sub-tag">• BOX DETAILS</span>
-        </div>
-        <button type="button" class="close-circle-btn" id="closeDetailBtn" onclick="closeBoxDetailsAndReturn()" aria-label="Close Box Details" title="Close">
-          ✕
-        </button>
-      </div>
-
-      <div class="detail-symbol-row">
-        <div class="detail-title-block">
-          <div id="detailPageSymbol" class="detail-symbol-line">--</div>
-          <div id="detailPageBoxTf" class="detail-box-tf-line">--</div>
-        </div>
-        <span id="detailDirectionBadge" class="pill long">--</span>
-      </div>
-
-      <div class="signal-status-bar" id="detailSignalStatusBar">
-        <div class="signal-status-item">
-          <span class="signal-status-lbl">SIGNAL LIFECYCLE:</span>
-          <span class="signal-status-badge" id="detailSignalStatus">Active Window</span>
-        </div>
-        <div class="signal-status-item">
-          <span class="signal-status-lbl">EXPIRY TIMER:</span>
-          <span class="signal-countdown-val" id="detailCountdownTimer">--h : --m : --s</span>
-        </div>
-      </div>
-
-      <div id="standaloneBoxDetailBody"></div>
-
-      <div class="strategy-chart-card" id="strategyChartSection">
-        <div class="strategy-chart-header">
-          <div>
-            <div class="strategy-chart-title">Trade Strategy Structure Chart</div>
-            <div class="strategy-chart-sub">Entry Zone, Target 1 / Target 2, Stop Loss &amp; Range Box</div>
-          </div>
-          <div class="chart-legend-inline">
-            <span><i class="leg-dot entry"></i>Entry</span>
-            <span><i class="leg-dot target"></i>Target</span>
-            <span><i class="leg-dot sl"></i>Stop Loss</span>
-          </div>
-        </div>
-        <div id="strategyChartMount"></div>
-      </div>
-
-      <div class="detail-footer-wrap">
-        <div class="detail-action-row">
-          <a id="standaloneTradeBtn" href="#" target="_blank" rel="noopener noreferrer" class="trade-link">⚡ Trade on Binance ↗</a>
-        </div>
-      </div>
-    </div>
-
-    <div class="other-boxes-section" id="otherBoxesSection">
-      <div class="other-boxes-header">
-        <span class="other-boxes-title">OTHER STRATEGY BOXES</span>
-        <span class="other-boxes-sub" id="otherBoxesSub">Quick switch setup layer</span>
-      </div>
-      <div class="other-boxes-grid-4x4" id="otherBoxesGrid"></div>
+    <div class="detail-panel standalone-detail-panel" id="detailMount">
+      <p style="padding:20px; text-align:center;">Loading Box Strategy Details...</p>
     </div>
 
     <div id="footer-placeholder"></div>
@@ -84,8 +20,51 @@
   <script src="app.js"></script>
   <script>
     window.addEventListener("DOMContentLoaded", () => {
-      renderStandaloneBoxDetailsPage();
+      const params = new URLSearchParams(window.location.search);
+      const symbol = params.get("symbol") || "BTCUSDT";
+      const boxIdx = parseInt(params.get("box") || "0", 10);
+
+      const cached = getCachedStrategy(symbol);
+      if (cached) {
+        renderBoxDetailView(cached.payload, boxIdx);
+      } else {
+        generateFromBinance(symbol).then(() => {
+          const fresh = getCachedStrategy(symbol);
+          if (fresh) renderBoxDetailView(fresh.payload, boxIdx);
+        });
+      }
     });
+
+    function renderBoxDetailView(payload, idx) {
+      const layer = payload.layers[idx] || payload.layers[0];
+      const mount = document.getElementById("detailMount");
+      mount.innerHTML = `
+        <div class="detail-top-gradient-bar">
+          <div class="detail-gradient-brand">
+            <span>BINANCE USDⓈ-M PERPETUAL</span>
+          </div>
+          <button class="close-circle-btn" onclick="window.location.href='index.html'">✕</button>
+        </div>
+        <div class="detail-symbol-row">
+          <div class="detail-title-block">
+            <div class="detail-symbol-line">${payload.symbol}</div>
+            <div class="detail-box-tf-line">${layer.label} Strategy Setup</div>
+          </div>
+          <span class="pill ${layer.direction}">${layer.direction.toUpperCase()} • ~${layer.prob}% PROBABILITY</span>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-box"><div class="detail-box-lbl">Range High</div><div class="detail-box-val">$${fmt(layer.high)}</div></div>
+          <div class="detail-box"><div class="detail-box-lbl">Range Mid</div><div class="detail-box-val">$${fmt(layer.mid)}</div></div>
+          <div class="detail-box"><div class="detail-box-lbl">Range Low</div><div class="detail-box-val">$${fmt(layer.low)}</div></div>
+          <div class="detail-box"><div class="detail-box-lbl">Entry Zone</div><div class="detail-box-val">$${fmt(layer.entryLow)} - $${fmt(layer.entryHigh)}</div></div>
+          <div class="detail-box"><div class="detail-box-lbl">Take Profit</div><div class="detail-box-val">$${fmt(layer.t1)} - $${fmt(layer.t2)}</div></div>
+          <div class="detail-box"><div class="detail-box-lbl">Stop Loss</div><div class="detail-box-val sl">$${fmt(layer.sl)}</div></div>
+        </div>
+        <div class="detail-rationale">
+          <strong>Strategy Rationale:</strong> Price is oscillating within the ${layer.label} range (${layer.oscPosPct.toFixed(1)}% oscillator position). Risk/Reward ratio is optimized around the boundary entry zone with strict stop loss protection.
+        </div>
+      `;
+    }
   </script>
 </body>
 </html>
