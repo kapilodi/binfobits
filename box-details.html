@@ -10,7 +10,7 @@
   <div class="container">
     <div id="header-placeholder"></div>
 
-    <div class="detail-panel standalone-detail-panel" id="detailMount">
+    <div class="detail-panel" id="detailMount">
       <p style="padding:20px; text-align:center;">Loading Box Strategy Details...</p>
     </div>
 
@@ -20,19 +20,21 @@
   <script src="app.js"></script>
   <script>
     window.addEventListener("DOMContentLoaded", () => {
-      const params = new URLSearchParams(window.location.search);
-      const symbol = params.get("symbol") || "BTCUSDT";
-      const boxIdx = parseInt(params.get("box") || "0", 10);
+      setTimeout(() => {
+        const params = new URLSearchParams(window.location.search);
+        const symbol = (params.get("symbol") || "BTCUSDT").toUpperCase();
+        const boxIdx = parseInt(params.get("box") || "0", 10);
 
-      const cached = getCachedStrategy(symbol);
-      if (cached) {
-        renderBoxDetailView(cached.payload, boxIdx);
-      } else {
-        generateFromBinance(symbol).then(() => {
-          const fresh = getCachedStrategy(symbol);
-          if (fresh) renderBoxDetailView(fresh.payload, boxIdx);
-        });
-      }
+        const cached = getCachedStrategy(symbol);
+        if (cached) {
+          renderBoxDetailView(cached.payload, boxIdx);
+        } else {
+          generateFromBinance(symbol, false).then(() => {
+            const fresh = getCachedStrategy(symbol);
+            if (fresh) renderBoxDetailView(fresh.payload, boxIdx);
+          });
+        }
+      }, 60);
     });
 
     function renderBoxDetailView(payload, idx) {
@@ -40,10 +42,8 @@
       const mount = document.getElementById("detailMount");
       mount.innerHTML = `
         <div class="detail-top-gradient-bar">
-          <div class="detail-gradient-brand">
-            <span>BINANCE USDⓈ-M PERPETUAL</span>
-          </div>
-          <button class="close-circle-btn" onclick="window.location.href='index.html'">✕</button>
+          <div class="detail-gradient-brand">BINANCE USDⓈ-M PERPETUAL</div>
+          <button type="button" class="close-circle-btn" onclick="window.location.href='index.html'">✕</button>
         </div>
         <div class="detail-symbol-row">
           <div class="detail-title-block">
@@ -61,7 +61,7 @@
           <div class="detail-box"><div class="detail-box-lbl">Stop Loss</div><div class="detail-box-val sl">$${fmt(layer.sl)}</div></div>
         </div>
         <div class="detail-rationale">
-          <strong>Strategy Rationale:</strong> Price is oscillating within the ${layer.label} range (${layer.oscPosPct.toFixed(1)}% oscillator position). Risk/Reward ratio is optimized around the boundary entry zone with strict stop loss protection.
+          <strong>Strategy Rationale:</strong> Price is oscillating within the ${layer.label} range (${layer.oscPosPct.toFixed(1)}% oscillator position). Risk/Reward ratio is aligned around boundary zones with strict stop-loss discipline.
         </div>
       `;
     }

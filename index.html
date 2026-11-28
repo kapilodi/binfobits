@@ -13,9 +13,10 @@
     <div class="fetch-bar">
       <span class="ticker-badge">USDⓈ-M PERP</span>
       <div class="token-search-wrapper">
-        <input type="text" id="tokenInput" placeholder="Enter token name or key" />
+        <input type="text" id="tokenInput" autocomplete="off" placeholder="Enter token name or key" />
+        <div class="token-suggest-menu" id="tokenSuggestMenu"></div>
       </div>
-      <button class="btn-gold" id="actionBtn" onclick="handleSearchClick()">Create Strategy</button>
+      <button type="button" class="btn-gold" id="actionBtn" onclick="handleSearchClick()">Create Strategy</button>
     </div>
 
     <div class="recent-cache-bar" id="recentCacheMount" style="display:none;"></div>
@@ -40,16 +41,22 @@
   <script src="app.js"></script>
   <script>
     function handleSearchClick() {
-      const input = document.getElementById("tokenInput").value;
-      if (input) generateFromBinance(input);
+      const input = document.getElementById("tokenInput");
+      if (input && input.value.trim()) {
+        generateFromBinance(input.value.trim(), false);
+      }
     }
     window.addEventListener("DOMContentLoaded", () => {
-      const cached = getCachedStrategy("BTCUSDT");
-      if (cached) {
-        renderStrategyUI(cached.payload, cached.createdAt);
-      } else {
-        generateFromBinance("BTCUSDT");
-      }
+      setTimeout(() => {
+        const cached = getCachedStrategy("BTCUSDT");
+        if (cached) {
+          currentSymbol = cached.symbol;
+          currentLayersData = cached.payload.layers;
+          renderStrategyUI(cached.payload, cached.createdAt);
+        } else {
+          generateFromBinance("BTCUSDT", false);
+        }
+      }, 60);
     });
   </script>
 </body>

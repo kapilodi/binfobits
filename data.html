@@ -74,15 +74,17 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      const cached = getCachedStrategy("BTCUSDT");
-      if (cached) {
-        currentSymbol = cached.symbol;
-        currentLayersData = cached.payload.layers;
-        renderStrategyUI(cached.payload, cached.createdAt);
-        renderMatrixTable();
-      } else {
-        generateFromBinance("BTCUSDT").then(() => renderMatrixTable());
-      }
+      setTimeout(() => {
+        const cached = getCachedStrategy("BTCUSDT");
+        if (cached) {
+          currentSymbol = cached.symbol;
+          currentLayersData = cached.payload.layers;
+          renderStrategyUI(cached.payload, cached.createdAt);
+          renderMatrixTable();
+        } else {
+          generateFromBinance("BTCUSDT", false).then(() => renderMatrixTable());
+        }
+      }, 60);
     });
   </script>
 </body>
