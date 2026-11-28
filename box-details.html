@@ -11,27 +11,33 @@
     <div id="header-placeholder"></div>
 
     <div class="detail-panel standalone-detail-panel">
-      <!-- Dedicated Top Gradient Bar with Title on Left and '✕' Icon Button on Right -->
+      <!-- Enhanced Top Header Layer with Circular Close Button on Top-Right Corner -->
       <div class="detail-top-gradient-bar">
-        <div class="detail-gradient-brand">binfobits • Box Details</div>
-        <button type="button" class="close-icon-only-btn" id="closeDetailBtn" onclick="closeBoxDetailsAndReturn()" aria-label="Close Box Details" title="Close">
+        <div class="detail-gradient-brand">
+          <span class="brand-spark-dot">●</span> binfobits <span class="brand-sub-tag">• BOX DETAILS</span>
+        </div>
+        <button type="button" class="close-circle-btn" id="closeDetailBtn" onclick="closeBoxDetailsAndReturn()" aria-label="Close Box Details" title="Close">
           ✕
         </button>
       </div>
 
-      <!-- Compact Single-Line Symbol & Timeframe Title with Direction Badge -->
+      <!-- Clean 2-Line Layout for Symbol & Timeframe Box Title -->
       <div class="detail-symbol-row">
-        <h2 id="detailPageTitle" class="detail-compact-heading">--</h2>
+        <div class="detail-title-block">
+          <div id="detailPageSymbol" class="detail-symbol-line">--</div>
+          <div id="detailPageBoxTf" class="detail-box-tf-line">--</div>
+        </div>
         <span id="detailDirectionBadge" class="pill long">--</span>
       </div>
 
+      <!-- Updated Expiry Timer Label -->
       <div class="signal-status-bar" id="detailSignalStatusBar">
         <div class="signal-status-item">
           <span class="signal-status-lbl">SIGNAL LIFECYCLE:</span>
           <span class="signal-status-badge" id="detailSignalStatus">Active Window</span>
         </div>
         <div class="signal-status-item">
-          <span class="signal-status-lbl">COUNTDOWN TIMER:</span>
+          <span class="signal-status-lbl">EXPIRY TIMER:</span>
           <span class="signal-countdown-val" id="detailCountdownTimer">--h : --m : --s</span>
         </div>
       </div>
