@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>binfobits — Multi-Layer Data Table</title>
   <meta name="description" content="Compare multi-timeframe range layers, oscillator positions, entry zones, targets, and stop-loss levels for Binance USDⓈ-M Perpetual pairs." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://kapilodi.github.io/binfobits/data.html" />
@@ -11,47 +10,32 @@
   <meta property="og:description" content="Compare multi-timeframe range layers, oscillator positions, entry zones, targets, and stop-loss levels for Binance USDⓈ-M Perpetual pairs." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://kapilodi.github.io/binfobits/data.html" />
+  <title>binfobits — Multi-Layer Data Table</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body data-page-id="data">
   <div class="container">
     <div id="header-placeholder"></div>
 
-    <div class="fetch-bar">
-      <span class="ticker-badge" id="activePairBadge">USDⓈ-M PERP • READY</span>
-      <div class="token-search-wrapper" id="tokenSearchWrapper">
-        <input
-          id="tokenInput"
-          type="text"
-          value=""
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck="false"
-          placeholder="Enter token name"
-          onfocus="handleTokenInputFocus()"
-          oninput="handleTokenInputChange()"
-          onkeydown="handleTokenKeyDown(event, 'data')"
-        />
-        <div class="token-suggest-menu" id="tokenSuggestMenu" role="listbox" aria-label="USD-M Perpetual Tokens"></div>
+    <div class="data-top-summary-bar" id="dataTopSummaryBar">
+      <div class="data-summary-left">
+        <span class="ticker-badge" id="activePairBadge">USDⓈ-M PERP</span>
+        <div class="live-price-inline">
+          <span class="live-dot"></span>
+          <span class="live-label">LIVE / LAST PRICE:</span>
+          <span class="live-value" id="hdrPrice">--</span>
+        </div>
       </div>
-      <button class="btn-gold" onclick="generateFromBinance(null, true)">Create Strategy</button>
-      <span class="status-note" id="statusText">Enter a token name and press Enter or Create Strategy</span>
-    </div>
-
-    <div class="live-price-below-btn" id="belowBtnPriceBar">
-      <span class="live-dot"></span>
-      <span class="live-label">LIVE / LAST PRICE:</span>
-      <span class="live-value" id="hdrPrice">--</span>
-      <span class="live-meta-note" id="livePriceMeta"></span>
+      <div class="data-summary-meta" id="statusText">Loading cached perpetual data...</div>
     </div>
 
     <div id="loaderMount"></div>
 
-    <div class="table-wrapper">
-      <table>
+    <div class="table-wrapper data-sticky-table-wrap">
+      <table class="data-matrix-table">
         <thead>
           <tr>
-            <th>Layer / TF</th>
+            <th class="sticky-tf-col">Layer / TF</th>
             <th>Osc. Pos</th>
             <th>Range (Low – High)</th>
             <th>Mid &amp; Width</th>
@@ -73,25 +57,46 @@
 
   <script src="app.js"></script>
   <script>
-    window.addEventListener('load', () => {
-      const origGen = generateFromBinance;
-      generateFromBinance = async function(overrideSymbol = null, forceFresh = false) {
-        await origGen(overrideSymbol, forceFresh);
-        renderStandaloneMatrix();
-      };
-      
-      const cached = getCookieCache();
-      if (cached && cached.symbol) {
-        generateFromBinance(cached.symbol, false);
+    function formatTfTwoLines(labelStr) {
+      const clean = String(labelStr || "").replace(/Layer/i, "Box").trim();
+      const parts = clean.split(/\s+/);
+      if (parts.length >= 2) {
+        const first = parts[0];
+        const rest = parts.slice(1).join(" ");
+        return `<span class="tf-line-top">${first}</span><span class="tf-line-bot">${rest}</span>`;
       }
-    });
+      return `<span class="tf-line-top">${clean}</span>`;
+    }
+
+    function updateDataTimezoneStatus() {
+      const statusEl = document.getElementById("statusText");
+      if (!statusEl) return;
+      const now = new Date();
+      const tzLocal = now.toLocaleString(undefined, {
+        year: "numeric", month: "short", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        timeZoneName: "short"
+      });
+      const currentTxt = statusEl.textContent || "";
+      if (currentTxt.includes("Updated") || currentTxt.includes("Fetched")) {
+        const parts = currentTxt.split("|");
+        if (parts.length > 1) {
+          parts[0] = `Fetched: ${tzLocal} `;
+          statusEl.textContent = parts.join("|");
+        }
+      } else {
+        statusEl.textContent = `Local Time: ${tzLocal}`;
+      }
+    }
 
     function renderStandaloneMatrix() {
       const tbody = document.getElementById("matrixBody");
       if (!tbody || !currentLayersData.length) return;
       tbody.innerHTML = currentLayersData.map(l => `
-        <tr onclick="openBoxDetailsPage(${l.index})">
-          <td><strong>${l.label}</strong></td>
+        <tr onclick="openBoxDetailsPage(${l.index}, currentSymbol)" title="Open ${l.label} Box Details">
+          <td class="sticky-tf-col tf-two-line-cell" onclick="event.stopPropagation(); openBoxDetailsPage(${l.index}, currentSymbol);">
+            ${formatTfTwoLines(l.label)}
+          </td>
           <td>${l.oscPosPct.toFixed(1)}%</td>
           <td>$${fmt(l.low)} – $${fmt(l.high)}</td>
           <td>Mid: $${fmt(l.mid)}<br><span style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</span></td>
@@ -103,7 +108,18 @@
           </td>
         </tr>
       `).join("");
+      updateDataTimezoneStatus();
     }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const cached = getCookieCache();
+      const params = new URLSearchParams(window.location.search);
+      const sym = (params.get("symbol") || (cached && cached.symbol) || "BTCUSDT").trim().toUpperCase();
+      const normalized = sym.endsWith("USDT") ? sym : `${sym}USDT`;
+      generateFromBinance(normalized, false).then(() => {
+        renderStandaloneMatrix();
+      });
+    });
   </script>
 </body>
 </html>

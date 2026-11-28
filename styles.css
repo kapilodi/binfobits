@@ -63,7 +63,6 @@ body.no-header-nav .header-nav-links {
 
 .brand-left { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 
-/* Flex row keeps logo on the left and title + caption strictly to its right */
 .brand-identity-row {
   display: flex;
   flex-direction: row;
@@ -78,7 +77,6 @@ body.no-header-nav .header-nav-links {
   flex-shrink: 0;
 }
 
-/* Column stack aligned strictly within the right side of the logo, bounded to title width */
 .brand-title-stack {
   display: flex;
   flex-direction: column;
@@ -99,7 +97,6 @@ body.no-header-nav .header-nav-links {
   display: block;
 }
 
-/* Compact single-line caption under title acting as an underline, never exceeding title width */
 .brand-caption-under-title {
   font-size: 0.62rem;
   font-weight: 700;
@@ -794,3 +791,96 @@ tbody tr:hover { background: var(--bg-hover); }
 }
 .pro-footer-nav a:hover { background: rgba(252, 211, 77, 0.2); border-color: var(--accent-gold); color: var(--accent-gold); }
 .main-page-footer { margin-top: 20px; }
+
+/* Data Page Rearrangement: Summary bar, user timezone time, sticky Layer/TF column */
+.data-top-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  background: linear-gradient(90deg, rgba(19, 24, 35, 0.96), rgba(14, 18, 26, 0.96));
+  border: 1px solid rgba(252, 211, 77, 0.28);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.data-summary-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.live-price-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-summary-meta {
+  font-size: 0.78rem;
+  color: var(--accent-amber-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-sticky-table-wrap {
+  position: relative;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.data-matrix-table th.sticky-tf-col {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: var(--bg-header);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.55);
+  min-width: 82px;
+  max-width: 96px;
+}
+
+.data-matrix-table td.sticky-tf-col {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--bg-card);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.55);
+  min-width: 82px;
+  max-width: 96px;
+  cursor: pointer;
+}
+
+.data-matrix-table tbody tr:nth-child(even) td.sticky-tf-col {
+  background: var(--bg-row-alt);
+}
+
+.data-matrix-table tbody tr:hover td.sticky-tf-col {
+  background: var(--bg-hover);
+}
+
+.tf-two-line-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.2;
+}
+
+.tf-line-top {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: var(--accent-gold);
+}
+
+.tf-line-bot {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
