@@ -1,4 +1,4 @@
-// binfobits Complete Core Script (v26) - Dynamic Strategy Expiry & Active Status Engine
+// binfobits Complete Core Script (v27) - Dynamic Theme & Strict Save Settings Engine
 const SYMBOL_DEFAULT = "BTCUSDT";
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
 const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
@@ -47,10 +47,10 @@ function renderBrandIdentity() {
   if (logoMount && !logoMount.innerHTML.trim()) {
     logoMount.innerHTML = `
       <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="binfobits logo">
-        <rect x="2" y="2" width="36" height="36" rx="10" fill="#101622" stroke="#fcd34d" stroke-width="2.2"/>
-        <rect x="9" y="10" width="12" height="20" rx="3" stroke="#fcd34d" stroke-width="2.2"/>
+        <rect x="2" y="2" width="36" height="36" rx="10" fill="#101622" stroke="var(--accent-gold)" stroke-width="2.2"/>
+        <rect x="9" y="10" width="12" height="20" rx="3" stroke="var(--accent-gold)" stroke-width="2.2"/>
         <circle cx="28" cy="15" r="3" fill="#6ee7b7"/>
-        <circle cx="28" cy="25" r="3" fill="#fcd34d"/>
+        <circle cx="28" cy="25" r="3" fill="var(--accent-gold)"/>
       </svg>
     `;
   }
@@ -230,27 +230,35 @@ function bindSearchAutocompleteEvents() {
   });
 }
 
-function loadUserSettings() {
+function getSavedUserSettings() {
   let settings = {};
   try {
     settings = JSON.parse(localStorage.getItem("binfobits_user_settings") || "{}");
   } catch (e) {}
-  const username = settings.username || "";
-  const theme = settings.theme || "obsidian";
+  return {
+    username: settings.username || "",
+    theme: settings.theme || "default-dark"
+  };
+}
 
-  document.body.className = `theme-${theme}`;
+function loadUserSettings() {
+  const settings = getSavedUserSettings();
+  applyThemeToBody(settings.theme);
 
   const nameInput = document.getElementById("settingUsernameInput");
-  if (nameInput) nameInput.value = username;
+  if (nameInput) nameInput.value = settings.username;
 
-  document.querySelectorAll(".theme-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.theme === theme);
-  });
+  const themeSelect = document.getElementById("settingThemeSelect");
+  if (themeSelect) themeSelect.value = settings.theme;
+}
+
+function applyThemeToBody(themeName) {
+  document.body.className = `theme-${themeName}`;
 }
 
 function saveUserSettings(username, theme) {
   localStorage.setItem("binfobits_user_settings", JSON.stringify({ username, theme }));
-  loadUserSettings();
+  applyThemeToBody(theme);
 }
 
 function openSettingsModal() {
@@ -260,8 +268,18 @@ function openSettingsModal() {
 }
 
 function closeSettingsModal() {
+  // Reset body theme back to saved settings if not saved
+  const saved = getSavedUserSettings();
+  applyThemeToBody(saved.theme);
   const modal = document.getElementById("settingsModal");
   if (modal) modal.classList.remove("active");
+}
+
+function handleThemeDropdownChange() {
+  const themeSelect = document.getElementById("settingThemeSelect");
+  if (themeSelect) {
+    applyThemeToBody(themeSelect.value);
+  }
 }
 
 function getSearchLimitState() {
@@ -592,20 +610,24 @@ async function mountLayoutComponents() {
         <div class="modal-card">
           <div class="modal-header">
             <div class="modal-title">⚙️ User Settings</div>
-            <button type="button" class="close-modal-btn" onclick="closeSettingsModal()">✕</button>
+            <button type="button" class="close-circle-btn" onclick="closeSettingsModal()" title="Close">✕</button>
           </div>
           <div class="setting-group">
             <label class="setting-label" for="settingUsernameInput">1. Enter Your User Name</label>
             <input type="text" id="settingUsernameInput" class="setting-input" placeholder="e.g. Kapilodi Trader" />
           </div>
           <div class="setting-group">
-            <label class="setting-label">2. Select Color Theme</label>
-            <div class="theme-options-grid">
-              <button type="button" class="theme-btn" data-theme="obsidian" onclick="applyTheme('obsidian')">Obsidian Gold</button>
-              <button type="button" class="theme-btn" data-theme="emerald" onclick="applyTheme('emerald')">Midnight Emerald</button>
-              <button type="button" class="theme-btn" data-theme="sapphire" onclick="applyTheme('sapphire')">Royal Sapphire</button>
-              <button type="button" class="theme-btn" data-theme="crimson" onclick="applyTheme('crimson')">Crimson Carbon</button>
-            </div>
+            <label class="setting-label" for="settingThemeSelect">2. Select Color Theme</label>
+            <select id="settingThemeSelect" class="setting-select" onchange="handleThemeDropdownChange()">
+              <option value="default-dark">Default Dark Mode</option>
+              <option value="rainbow-violet">Rainbow Violet</option>
+              <option value="rainbow-indigo">Rainbow Indigo</option>
+              <option value="rainbow-blue">Rainbow Blue</option>
+              <option value="rainbow-green">Rainbow Green</option>
+              <option value="rainbow-yellow">Rainbow Yellow</option>
+              <option value="rainbow-orange">Rainbow Orange</option>
+              <option value="rainbow-red">Rainbow Red</option>
+            </select>
           </div>
           <button type="button" class="btn-gold" style="width:100%; margin-top:8px;" onclick="saveSettingsForm()">Save Settings</button>
         </div>
@@ -621,20 +643,15 @@ async function mountLayoutComponents() {
   checkAndUpdateSearchUI();
 }
 
-function applyTheme(themeName) {
-  document.querySelectorAll(".theme-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.theme === themeName);
-  });
-  document.body.className = `theme-${themeName}`;
-}
-
 function saveSettingsForm() {
   const nameEl = document.getElementById("settingUsernameInput");
   const username = nameEl ? nameEl.value.trim() : "";
-  const activeBtn = document.querySelector(".theme-btn.active");
-  const theme = activeBtn ? activeBtn.dataset.theme : "obsidian";
+  const themeSelect = document.getElementById("settingThemeSelect");
+  const theme = themeSelect ? themeSelect.value : "default-dark";
+  
   saveUserSettings(username, theme);
-  closeSettingsModal();
+  const modal = document.getElementById("settingsModal");
+  if (modal) modal.classList.remove("active");
 }
 
 window.addEventListener("DOMContentLoaded", () => {
