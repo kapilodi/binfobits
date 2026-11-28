@@ -61,35 +61,49 @@ body.no-header-nav .header-nav-links {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
 }
 
-.brand-left { display: flex; flex-direction: column; gap: 9px; width: 100%; }
+.brand-left { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 
 .brand-identity-row {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  display: flex; align-items: center; gap: 12px;
 }
 
 .brand-logo-slot {
-  display: inline-flex; align-items: center; gap: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-title-stack {
+  display: flex; flex-direction: column; gap: 2px;
 }
 
 .brand-wordmark {
-  font-size: 1.65rem; font-weight: 900; letter-spacing: -0.4px;
+  font-size: 1.7rem; font-weight: 900; letter-spacing: -0.4px; line-height: 1.1;
   background: linear-gradient(90deg, #fffdf5 12%, #fcd34d 92%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 
-.brand-caption {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 0.63rem; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase;
+.brand-subtitle-underline {
+  font-size: 0.64rem; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase;
   color: var(--accent-amber-soft);
-  background: linear-gradient(90deg, rgba(252, 211, 77, 0.14), rgba(245, 158, 11, 0.08));
-  border: 1px solid rgba(252, 211, 77, 0.34);
-  padding: 3px 9px; border-radius: 999px;
-  box-shadow: 0 2px 10px rgba(252, 211, 77, 0.08);
-  white-space: nowrap;
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid rgba(252, 211, 77, 0.65);
+  display: inline-block;
+  width: fit-content;
+}
+
+.brand-scope-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.68rem; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
+  color: #6ee7b7;
+  background: rgba(52, 211, 153, 0.08);
+  border: 1px solid rgba(110, 231, 183, 0.3);
+  padding: 5px 11px; border-radius: 8px;
+  width: fit-content;
 }
 
 .header-nav-links {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 2px;
 }
 
 .header-nav-btn {
@@ -446,7 +460,6 @@ tbody tr:hover { background: var(--bg-hover); }
   margin-bottom: 16px;
 }
 
-/* Polished Top Gradient Header Bar with Circular Close Button */
 .detail-top-gradient-bar {
   display: flex;
   justify-content: space-between;
@@ -482,7 +495,6 @@ tbody tr:hover { background: var(--bg-hover); }
   opacity: 0.9;
 }
 
-/* Circular Close Button inside Header */
 .close-circle-btn {
   width: 32px;
   height: 32px;
@@ -510,7 +522,6 @@ tbody tr:hover { background: var(--bg-hover); }
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
 }
 
-/* Clean 2-Line Layout for Token Symbol & Timeframe Box Title */
 .detail-symbol-row {
   display: flex;
   justify-content: space-between;
@@ -633,7 +644,6 @@ tbody tr:hover { background: var(--bg-hover); }
   padding: 13px 15px; font-size: 0.89rem; color: var(--text-secondary); line-height: 1.6; margin-top: 12px;
 }
 
-/* Other Strategy Boxes 4x4 Grid */
 .other-boxes-section {
   background: #0e121a;
   border: 1px solid rgba(252, 211, 77, 0.28);

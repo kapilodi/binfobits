@@ -94,47 +94,51 @@ function clearInternalNavigation() {
 
 function mountBrandLogo() {
   const mount = document.getElementById("jsLogoMount");
-  if (!mount || mount.children.length > 0) return;
+  const titleMount = document.getElementById("jsTitleMount");
 
-  const svgNS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("width", "34");
-  svg.setAttribute("height", "34");
-  svg.setAttribute("viewBox", "0 0 36 36");
-  svg.setAttribute("aria-hidden", "true");
+  if (mount && mount.children.length === 0) {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("width", "38");
+    svg.setAttribute("height", "38");
+    svg.setAttribute("viewBox", "0 0 36 36");
+    svg.setAttribute("aria-hidden", "true");
 
-  const bg = document.createElementNS(svgNS, "rect");
-  bg.setAttribute("x", "1"); bg.setAttribute("y", "1");
-  bg.setAttribute("width", "34"); bg.setAttribute("height", "34");
-  bg.setAttribute("rx", "9"); bg.setAttribute("fill", "#151c2b");
-  bg.setAttribute("stroke", "#fcd34d"); bg.setAttribute("stroke-width", "1.4");
-  svg.appendChild(bg);
+    const bg = document.createElementNS(svgNS, "rect");
+    bg.setAttribute("x", "1"); bg.setAttribute("y", "1");
+    bg.setAttribute("width", "34"); bg.setAttribute("height", "34");
+    bg.setAttribute("rx", "9"); bg.setAttribute("fill", "#151c2b");
+    bg.setAttribute("stroke", "#fcd34d"); bg.setAttribute("stroke-width", "1.4");
+    svg.appendChild(bg);
 
-  const box = document.createElementNS(svgNS, "rect");
-  box.setAttribute("x", "8"); box.setAttribute("y", "10");
-  box.setAttribute("width", "11"); box.setAttribute("height", "16");
-  box.setAttribute("rx", "2.5"); box.setAttribute("fill", "rgba(252, 211, 77, 0.16)");
-  box.setAttribute("stroke", "#fcd34d"); box.setAttribute("stroke-width", "1.5");
-  svg.appendChild(box);
+    const box = document.createElementNS(svgNS, "rect");
+    box.setAttribute("x", "8"); box.setAttribute("y", "10");
+    box.setAttribute("width", "11"); box.setAttribute("height", "16");
+    box.setAttribute("rx", "2.5"); box.setAttribute("fill", "rgba(252, 211, 77, 0.16)");
+    box.setAttribute("stroke", "#fcd34d"); box.setAttribute("stroke-width", "1.5");
+    svg.appendChild(box);
 
-  const bits = [
-    { cx: "24.5", cy: "11.5", r: "2.4", fill: "#6ee7b7" },
-    { cx: "24.5", cy: "18",   r: "2.4", fill: "#fcd34d" },
-    { cx: "24.5", cy: "24.5", r: "2.4", fill: "#7dd3fc" }
-  ];
-  bits.forEach(b => {
-    const c = document.createElementNS(svgNS, "circle");
-    c.setAttribute("cx", b.cx); c.setAttribute("cy", b.cy); c.setAttribute("r", b.r);
-    c.setAttribute("fill", b.fill);
-    svg.appendChild(c);
-  });
+    const bits = [
+      { cx: "24.5", cy: "11.5", r: "2.4", fill: "#6ee7b7" },
+      { cx: "24.5", cy: "18",   r: "2.4", fill: "#fcd34d" },
+      { cx: "24.5", cy: "24.5", r: "2.4", fill: "#7dd3fc" }
+    ];
+    bits.forEach(b => {
+      const c = document.createElementNS(svgNS, "circle");
+      c.setAttribute("cx", b.cx); c.setAttribute("cy", b.cy); c.setAttribute("r", b.r);
+      c.setAttribute("fill", b.fill);
+      svg.appendChild(c);
+    });
 
-  const word = document.createElement("span");
-  word.className = "brand-wordmark";
-  word.textContent = "binfobits";
+    mount.appendChild(svg);
+  }
 
-  mount.appendChild(svg);
-  mount.appendChild(word);
+  if (titleMount && titleMount.children.length === 0) {
+    const word = document.createElement("span");
+    word.className = "brand-wordmark";
+    word.textContent = "binfobits";
+    titleMount.appendChild(word);
+  }
 }
 
 function hideCurrentPageNavLinks() {
@@ -641,7 +645,6 @@ function computeLayer(klines, bars, currentPrice, biasScore) {
     t1 = mid; t2 = high; sl = low * 0.985;
   }
 
-  // Calculate Profit and Loss Percentages based on Entry Midpoint
   const avgEntry = (entryLow + entryHigh) / 2;
   let tp1Pct = 0, tp2Pct = 0, slPct = 0;
 
@@ -649,7 +652,7 @@ function computeLayer(klines, bars, currentPrice, biasScore) {
     tp1Pct = ((avgEntry - t1) / avgEntry) * 100;
     tp2Pct = ((avgEntry - t2) / avgEntry) * 100;
     slPct = ((sl - avgEntry) / avgEntry) * 100;
-  } else { // long or breakout
+  } else {
     tp1Pct = ((t1 - avgEntry) / avgEntry) * 100;
     tp2Pct = ((t2 - avgEntry) / avgEntry) * 100;
     slPct = ((avgEntry - sl) / avgEntry) * 100;
@@ -667,17 +670,8 @@ function computeLayer(klines, bars, currentPrice, biasScore) {
   };
 }
 
-/**
- * Builds Clean Binance Futures URL with ONLY Ref ID (no parameter noise)
- */
 function buildBinanceTradeLink(symbol) {
   return `https://www.binance.com/en/futures/${encodeURIComponent(symbol)}?ref=${BINANCE_REF_ID}`;
-}
-
-function handleBinanceTradeClick(event, symbol) {
-  if (!event) return;
-  const cleanUrl = buildBinanceTradeLink(symbol);
-  window.open(cleanUrl, "_blank", "noopener,noreferrer");
 }
 
 function renderSparklineSvg(l, strokeColor) {
