@@ -42,7 +42,7 @@ let currentSymbol = "";
 let progressTimer = null;
 let detailCountdownInterval = null;
 
-// Cookie / Storage Management Functions
+// Cookie & LocalStorage Cache Helpers
 function setCookieCache(payload) {
   try {
     const dataStr = JSON.stringify(payload);
@@ -557,7 +557,6 @@ window.addEventListener("DOMContentLoaded", () => {
         iframe.src = `engine.html?symbol=${encodeURIComponent(normalized)}&force=0&t=${Date.now()}`;
       }
     } else {
-      // Direct open or page refresh: clear internal navigation flag and do NOT auto-render old cache on fresh entry
       clearInternalNavigation();
     }
   }
@@ -842,7 +841,6 @@ async function generateFromBinance(overrideSymbol = null, forceFresh = false) {
   const cached = getCookieCache();
   const internalNav = isInternalNavigation();
 
-  // If user clicked Close from Box Details / came via internal nav and cache matches symbol, load cached instantly without network fetch
   if (!forceFresh && internalNav && cached && cached.symbol === symbol && Array.isArray(cached.layers) && cached.layers.length > 0) {
     renderLayersDataToContainer(symbol, cached.layers, cached.fetchTimestamp, cached.lastPrice, `Loaded cached setup for ${symbol} (Fast Return)`);
     return;
@@ -897,7 +895,6 @@ async function generateFromBinance(overrideSymbol = null, forceFresh = false) {
   const oiVal = oi && oi.openInterest ? Number(parseFloat(oi.openInterest)).toLocaleString() : "N/A";
   const summaryLine = `Updated ${symbol} | Funding: ${(fundingRate * 100).toFixed(4)}% | Buy/Sell: ${buySellRatio.toFixed(3)} | OI: ${oiVal}`;
 
-  // Save to Cookie & Local Storage for smooth internal navigation
   setCookieCache({
     symbol,
     fetchTimestamp: fetchTs,
@@ -927,8 +924,11 @@ function handleCardClick(index) {
 async function renderStandaloneBoxDetailsPage() {
   const bodyEl = document.getElementById("standaloneBoxDetailBody");
   const titleEl = document.getElementById("detailPageTitle");
+  const dirBadgeEl = document.getElementById("detailDirectionBadge");
   const tradeBtn = document.getElementById("standaloneTradeBtn");
   const chartMount = document.getElementById("strategyChartMount");
+  const otherBoxesGrid = document.getElementById("otherBoxesGrid");
+  const otherBoxesSub = document.getElementById("otherBoxesSub");
   if (!bodyEl) return;
 
   const cached = getCookieCache();
@@ -941,13 +941,15 @@ async function renderStandaloneBoxDetailsPage() {
 
   if (tradeBtn) tradeBtn.href = getTradeUrl(symbol);
 
+  let layers = null;
   let l = null;
   let lastPrice = 0;
   let tf = TIMEFRAMES[layerIdx];
   let fetchTs = cached ? cached.fetchTimestamp : Date.now();
 
-  if (cached && cached.symbol === symbol && Array.isArray(cached.layers) && cached.layers[layerIdx]) {
-    l = cached.layers[layerIdx];
+  if (cached && cached.symbol === symbol && Array.isArray(cached.layers) && cached.layers.length > 0) {
+    layers = cached.layers;
+    l = cached.layers[layerIdx] || cached.layers[0];
     lastPrice = cached.lastPrice;
   } else {
     const [klines, ticker, premium, taker] = await Promise.all([
@@ -966,17 +968,32 @@ async function renderStandaloneBoxDetailsPage() {
     const fundingRate = premium && premium.lastFundingRate ? parseFloat(premium.lastFundingRate) : 0;
     const buySellRatio = Array.isArray(taker) && taker[0] && taker[0].buySellRatio ? parseFloat(taker[0].buySellRatio) : 1.0;
     const biasScore = Math.max(-1, Math.min(1, (buySellRatio - 1) * 0.8 - fundingRate * 20));
-    l = computeLayer(klines, tf.bars, lastPrice, biasScore);
+
+    layers = TIMEFRAMES.map((tItem, idx) => ({
+      index: idx,
+      label: tItem.label,
+      windowHours: tItem.windowHours,
+      ...computeLayer(klines, tItem.bars, lastPrice, biasScore)
+    }));
+    l = layers[layerIdx];
   }
 
-  if (titleEl) titleEl.textContent = `${symbol} — ${tf.label} (${l.direction.toUpperCase()})`;
+  // Set single-line compact heading and direction pill to prevent line wrap & overlap
+  if (titleEl) {
+    titleEl.textContent = `${symbol} — ${tf.label}`;
+  }
+  if (dirBadgeEl) {
+    dirBadgeEl.className = `pill ${l.direction}`;
+    dirBadgeEl.textContent = `${l.direction.toUpperCase()} • ~${l.prob}%`;
+  }
 
+  // Render detail metrics grid including Win Probability Rate card
   bodyEl.innerHTML = `
     <div class="detail-grid">
       <div class="detail-box"><div class="detail-box-lbl">Entry Zone</div><div class="detail-box-val" style="color:var(--accent-gold);">$${fmt(l.entryLow)} – $${fmt(l.entryHigh)}</div></div>
       <div class="detail-box"><div class="detail-box-lbl">Target Zone</div><div class="detail-box-val" style="color:${l.direction === 'short' ? 'var(--short-text)' : 'var(--long-text)'};">$${fmt(l.t1)} – $${fmt(l.t2)}</div></div>
       <div class="detail-box"><div class="detail-box-lbl">Stop Loss</div><div class="detail-box-val" style="color:var(--sl-text);">$${fmt(l.sl)}</div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Win Probability</div><div class="detail-box-val" style="color:var(--prob-text);">~${l.prob}% (${l.setupTitle})</div></div>
+      <div class="detail-box"><div class="detail-box-lbl">Win Probability Rate</div><div class="detail-box-val" style="color:var(--prob-text);">~${l.prob}% <span style="font-size:0.75rem; color:var(--accent-amber-soft); font-weight:700;">(${l.setupTitle})</span></div></div>
       <div class="detail-box"><div class="detail-box-lbl">Oscillator Position</div><div class="detail-box-val">${l.oscPosPct.toFixed(1)}% (Low to High)</div></div>
       <div class="detail-box"><div class="detail-box-lbl">Layer Range</div><div class="detail-box-val">$${fmt(l.low)} – $${fmt(l.high)}</div></div>
     </div>
@@ -988,6 +1005,24 @@ async function renderStandaloneBoxDetailsPage() {
 
   if (chartMount) {
     chartMount.innerHTML = renderStrategySetupChartSvg(l, lastPrice);
+  }
+
+  // Render Grid of Other Strategy Boxes at bottom (replacing Readme Overview)
+  if (otherBoxesGrid && Array.isArray(layers)) {
+    if (otherBoxesSub) otherBoxesSub.textContent = `${symbol} • ${layers.length} Timeframe Setups`;
+    otherBoxesGrid.innerHTML = layers.map((box, idx) => {
+      const isCurrent = idx === layerIdx;
+      return `
+        <div class="mini-box-card ${box.direction} ${isCurrent ? 'active-layer' : ''}" onclick="openBoxDetailsPage(${idx}, '${symbol}')">
+          <div class="mini-box-top">
+            <span class="mini-box-tf">${box.label}</span>
+            <span class="pill ${box.direction}">${box.direction.toUpperCase()}</span>
+          </div>
+          <div class="mini-box-val">~${box.prob}% Prob</div>
+          <div class="mini-box-setup" title="${box.setupTitle}">${box.setupTitle}</div>
+        </div>
+      `;
+    }).join("");
   }
 
   const refreshDetailTimer = () => {

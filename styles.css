@@ -384,7 +384,8 @@ body.no-header-nav .header-nav-links {
 .tf-title { font-weight: 800; font-size: 0.95rem; }
 .pill {
   font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
-  border: 1px solid transparent;
+  border: 1px solid transparent; display: inline-flex; align-items: center; gap: 4px;
+  white-space: nowrap;
 }
 .pill.long { background: var(--long-bg); color: var(--long-text); border-color: var(--long-border); }
 .pill.short { background: var(--short-bg); color: var(--short-text); border-color: var(--short-border); }
@@ -430,6 +431,7 @@ tbody tr:hover { background: var(--bg-hover); }
 .dn { color: var(--short-text); font-weight: 700; }
 .sl { color: var(--sl-text); font-weight: 700; }
 
+/* Fixed Box Details Panel Header & Clean Layout */
 .detail-panel {
   width: 100%; max-width: 960px;
   background: linear-gradient(160deg, #121826 0%, #0b0f17 100%);
@@ -442,9 +444,44 @@ tbody tr:hover { background: var(--bg-hover); }
   margin-bottom: 16px;
 }
 
-.detail-top {
-  display: flex; justify-content: space-between; align-items: flex-start;
-  gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle);
+/* Header container with flex layout to prevent Close button overlap */
+.detail-top-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.detail-top-info {
+  flex: 1;
+  min-width: 0; /* allows text truncation/flex shrinking without pushing button */
+}
+
+.detail-tag-line {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 2px;
+}
+
+.detail-title-flex {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.detail-compact-heading {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+  word-break: break-word;
 }
 
 .close-btn {
@@ -452,6 +489,7 @@ tbody tr:hover { background: var(--bg-hover); }
   padding: 6px 14px; border-radius: 999px; font-weight: 700; cursor: pointer; flex-shrink: 0;
   font-size: 0.82rem; display: inline-flex; align-items: center; gap: 6px;
   transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
 .close-btn-red {
@@ -562,6 +600,76 @@ tbody tr:hover { background: var(--bg-hover); }
 .detail-rationale {
   background: #101520; border-left: 3px solid var(--accent-gold); border-radius: 8px;
   padding: 13px 15px; font-size: 0.89rem; color: var(--text-secondary); line-height: 1.6; margin-top: 12px;
+}
+
+/* Other Strategy Boxes Section (Replaces Readme Showcase on Box Details Page) */
+.other-boxes-section {
+  background: #0e121a;
+  border: 1px solid rgba(252, 211, 77, 0.28);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-top: 16px;
+  margin-bottom: 20px;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+}
+
+.other-boxes-header {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle);
+}
+
+.other-boxes-title {
+  font-size: 0.85rem; font-weight: 800; color: var(--accent-gold); letter-spacing: 0.6px;
+}
+
+.other-boxes-sub {
+  font-size: 0.74rem; color: var(--text-muted); font-weight: 600;
+}
+
+.other-boxes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.mini-box-card {
+  background: #131824;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mini-box-card:hover,
+.mini-box-card.active-layer {
+  border-color: var(--accent-gold);
+  background: #192030;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+}
+
+.mini-box-card.active-layer {
+  border-width: 2px;
+}
+
+.mini-box-top {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+
+.mini-box-tf {
+  font-size: 0.82rem; font-weight: 800; color: var(--text-primary);
+}
+
+.mini-box-val {
+  font-size: 0.75rem; font-weight: 700; color: var(--accent-amber-soft); font-variant-numeric: tabular-nums;
+}
+
+.mini-box-setup {
+  font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
 .wallet-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }

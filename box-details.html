@@ -11,10 +11,13 @@
     <div id="header-placeholder"></div>
 
     <div class="detail-panel standalone-detail-panel">
-      <div class="detail-top">
-        <div>
-          <div style="font-size:0.72rem; font-weight:800; color:var(--accent-gold); text-transform:uppercase; letter-spacing:0.6px;">binfobits • Box Details</div>
-          <h2 id="detailPageTitle" style="font-size:1.25rem; margin-top:2px;">Selected Box Setup</h2>
+      <div class="detail-top-container">
+        <div class="detail-top-info">
+          <div class="detail-tag-line">binfobits • Box Details</div>
+          <div class="detail-title-flex">
+            <h2 id="detailPageTitle" class="detail-compact-heading">--</h2>
+            <span id="detailDirectionBadge" class="pill long">--</span>
+          </div>
         </div>
         <button type="button" class="close-btn close-btn-red" id="closeDetailBtn" onclick="closeBoxDetailsAndReturn()" aria-label="Close Box Details">
           <span class="red-x-icon">✕</span> Close
@@ -56,9 +59,13 @@
       </div>
     </div>
 
-    <div class="readme-showcase" id="readmeDescriptionBox">
-      <div class="readme-badge">README OVERVIEW</div>
-      <div class="readme-content" id="readmeTextMount">Analytical study tool for discovering multi-timeframe range and probability trade setups on Binance USDⓈ-M Perpetual contracts across 1h to 48h windows.</div>
+    <!-- Replacement for Readme Section: Grid of Other Timeframe Strategy Boxes -->
+    <div class="other-boxes-section" id="otherBoxesSection">
+      <div class="other-boxes-header">
+        <span class="other-boxes-title">OTHER STRATEGY BOXES</span>
+        <span class="other-boxes-sub" id="otherBoxesSub">Quick switch setup layer</span>
+      </div>
+      <div class="other-boxes-grid" id="otherBoxesGrid"></div>
     </div>
 
     <div id="footer-placeholder"></div>
