@@ -54,23 +54,22 @@ body.no-header-nav .header-nav-links {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   gap: 14px; margin-bottom: 14px; padding: 16px 20px;
   background:
-    radial-gradient(circle at top left, rgba(252, 211, 77, 0.16), transparent 55%),
+    radial-gradient(circle at top left, rgba(252, 211, 77, 0.14), transparent 55%),
     linear-gradient(135deg, #131927 0%, #0a0d14 100%);
   border: 1px solid rgba(252, 211, 77, 0.28);
   border-radius: 18px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
 }
 
-.brand-left { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.brand-left { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 
 .brand-identity-row {
-  display: flex; align-items: flex-start; gap: 12px;
+  display: flex; align-items: center; gap: 12px;
 }
 
 .brand-logo-slot {
   display: inline-flex; align-items: center; justify-content: center;
   flex-shrink: 0;
-  margin-top: 2px;
 }
 
 .brand-title-stack {
@@ -78,30 +77,37 @@ body.no-header-nav .header-nav-links {
 }
 
 .brand-wordmark {
-  font-size: 1.8rem; font-weight: 900; letter-spacing: -0.4px; line-height: 1.05;
+  font-size: 1.9rem; font-weight: 900; letter-spacing: -0.4px; line-height: 1.05;
   background: linear-gradient(90deg, #fffdf5 12%, #fcd34d 92%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 
-/* Single-line caption directly under title */
+/* Exact caption directly under title acting as an underline strip */
 .brand-caption-under-title {
   font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: 0.45px;
+  letter-spacing: 0.35px;
   color: #6ee7b7;
-  padding-bottom: 2px;
+  padding-bottom: 3px;
   border-bottom: 1.5px solid rgba(252, 211, 77, 0.75);
   display: inline-block;
   width: fit-content;
   white-space: nowrap;
 }
 
-.brand-scope-inline {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--accent-amber-soft);
-  margin-top: 3px;
-  letter-spacing: 0.2px;
+/* Full-width pill box below identity row */
+.brand-scope-pill-box {
+  width: 100%;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  background: rgba(36, 30, 14, 0.65);
+  border: 1px solid rgba(252, 211, 77, 0.35);
+  border-radius: 999px;
+  padding: 10px 16px;
 }
 
 .header-nav-links {
