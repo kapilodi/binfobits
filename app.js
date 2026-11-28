@@ -641,6 +641,20 @@ function computeLayer(klines, bars, currentPrice, biasScore) {
     t1 = mid; t2 = high; sl = low * 0.985;
   }
 
+  // Calculate Profit and Loss Percentages based on Entry Midpoint
+  const avgEntry = (entryLow + entryHigh) / 2;
+  let tp1Pct = 0, tp2Pct = 0, slPct = 0;
+
+  if (direction === "short") {
+    tp1Pct = ((avgEntry - t1) / avgEntry) * 100;
+    tp2Pct = ((avgEntry - t2) / avgEntry) * 100;
+    slPct = ((sl - avgEntry) / avgEntry) * 100;
+  } else { // long or breakout
+    tp1Pct = ((t1 - avgEntry) / avgEntry) * 100;
+    tp2Pct = ((t2 - avgEntry) / avgEntry) * 100;
+    slPct = ((avgEntry - sl) / avgEntry) * 100;
+  }
+
   const rationale = `The ${bars}h window range is $${fmt(low)}–$${fmt(high)} (${widthPct.toFixed(2)}% width). Current oscillator position is at ${oscPosPct.toFixed(1)}%.`;
   const invalidation = direction === "short"
     ? `Close above $${fmt(sl)} invalidates short setup.`
@@ -648,63 +662,22 @@ function computeLayer(klines, bars, currentPrice, biasScore) {
 
   return {
     bars, high, low, mid, widthPct, oscPosPct, closes,
-    direction, setupTitle, prob, entryLow, entryHigh, t1, t2, sl, rationale, invalidation
+    direction, setupTitle, prob, entryLow, entryHigh, t1, t2, sl,
+    tp1Pct, tp2Pct, slPct, rationale, invalidation
   };
 }
 
 /**
- * Builds Binance Futures URL (with deep link intent for installed Binance app)
- * including referral ID and strategy parameters as query params.
+ * Builds Clean Binance Futures URL with ONLY Ref ID (no parameter noise)
  */
-function buildBinanceTradeLink(symbol, layer) {
-  const baseParams = new URLSearchParams({
-    ref: BINANCE_REF_ID
-  });
-
-  if (layer) {
-    baseParams.set("tf", `${layer.windowHours}h`);
-    baseParams.set("side", String(layer.direction || "long").toUpperCase());
-    baseParams.set("entryLow", fmt(layer.entryLow));
-    baseParams.set("entryHigh", fmt(layer.entryHigh));
-    baseParams.set("tp1", fmt(layer.t1));
-    baseParams.set("tp2", fmt(layer.t2));
-    baseParams.set("sl", fmt(layer.sl));
-    baseParams.set("prob", String(layer.prob));
-  }
-
-  return `https://www.binance.com/en/futures/${encodeURIComponent(symbol)}?${baseParams.toString()}`;
+function buildBinanceTradeLink(symbol) {
+  return `https://www.binance.com/en/futures/${encodeURIComponent(symbol)}?ref=${BINANCE_REF_ID}`;
 }
 
-function handleBinanceTradeClick(event, symbol, layer) {
+function handleBinanceTradeClick(event, symbol) {
   if (!event) return;
-  const ua = navigator.userAgent || "";
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
-  if (!isMobile) return;
-
-  const queryStr = new URLSearchParams({
-    symbol: symbol,
-    ref: BINANCE_REF_ID,
-    tf: layer ? `${layer.windowHours}h` : "",
-    side: layer ? String(layer.direction || "long").toUpperCase() : "",
-    entryLow: layer ? fmt(layer.entryLow) : "",
-    entryHigh: layer ? fmt(layer.entryHigh) : "",
-    tp1: layer ? fmt(layer.t1) : "",
-    tp2: layer ? fmt(layer.t2) : "",
-    sl: layer ? fmt(layer.sl) : ""
-  }).toString();
-
-  const appDeepLink = `bnc://app.binance.com/futures/trade/${encodeURIComponent(symbol)}?${queryStr}`;
-  const webFallback = buildBinanceTradeLink(symbol, layer);
-
-  event.preventDefault();
-  const start = Date.now();
-  window.location.href = appDeepLink;
-
-  setTimeout(() => {
-    if (Date.now() - start < 1600) {
-      window.open(webFallback, "_blank", "noopener,noreferrer");
-    }
-  }, 900);
+  const cleanUrl = buildBinanceTradeLink(symbol);
+  window.open(cleanUrl, "_blank", "noopener,noreferrer");
 }
 
 function renderSparklineSvg(l, strokeColor) {
@@ -800,8 +773,7 @@ function renderLayersDataToContainer(symbol, layers, fetchTs, lastPrice, statusT
   if (cardsContainer) {
     cardsContainer.innerHTML = layers.map(l => {
       const stroke = l.direction === "short" ? "#fda4af" : (l.direction === "breakout" ? "#7dd3fc" : "#6ee7b7");
-      const tradeUrl = buildBinanceTradeLink(symbol, l);
-      const serializedLayer = encodeURIComponent(JSON.stringify(l));
+      const tradeUrl = buildBinanceTradeLink(symbol);
       return `
         <div class="box-card ${l.direction}" onclick="handleCardClick(${l.index})">
           <div class="card-top-strip">
@@ -828,7 +800,7 @@ function renderLayersDataToContainer(symbol, layers, fetchTs, lastPrice, statusT
           <div class="progress-track"><div class="progress-fill" style="width:${l.oscPosPct.toFixed(1)}%;"></div></div>
           <div class="card-foot">
             <span>SL: <strong class="sl">$${fmt(l.sl)}</strong></span>
-            <a class="trade-link" href="${tradeUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); handleBinanceTradeClick(event, '${symbol}', JSON.parse(decodeURIComponent('${serializedLayer}')));">⚡ Trade</a>
+            <a class="trade-link" href="${tradeUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">⚡ Trade</a>
           </div>
         </div>
       `;
@@ -957,10 +929,10 @@ function handleCardClick(index) {
 
 async function renderStandaloneBoxDetailsPage() {
   const bodyEl = document.getElementById("standaloneBoxDetailBody");
-  const titleEl = document.getElementById("detailPageTitle");
+  const symEl = document.getElementById("detailPageSymbol");
+  const boxTfEl = document.getElementById("detailPageBoxTf");
   const dirBadgeEl = document.getElementById("detailDirectionBadge");
   const tradeBtn = document.getElementById("standaloneTradeBtn");
-  const tradeParamsNote = document.getElementById("tradeParamsNote");
   const chartMount = document.getElementById("strategyChartMount");
   const otherBoxesGrid = document.getElementById("otherBoxesGrid");
   const otherBoxesSub = document.getElementById("otherBoxesSub");
@@ -1022,16 +994,12 @@ async function renderStandaloneBoxDetailsPage() {
   }
 
   if (tradeBtn) {
-    tradeBtn.href = buildBinanceTradeLink(symbol, l);
-    tradeBtn.onclick = (ev) => handleBinanceTradeClick(ev, symbol, l);
-  }
-  if (tradeParamsNote) {
-    tradeParamsNote.textContent = `Ref: ${BINANCE_REF_ID} • Params: ${l.windowHours}h ${l.direction.toUpperCase()} | Entry $${fmt(l.entryLow)}–$${fmt(l.entryHigh)} | TP1 $${fmt(l.t1)} | SL $${fmt(l.sl)}`;
+    tradeBtn.href = buildBinanceTradeLink(symbol);
   }
 
-  if (titleEl) {
-    titleEl.textContent = `${symbol} — ${tf.label}`;
-  }
+  if (symEl) symEl.textContent = symbol;
+  if (boxTfEl) boxTfEl.textContent = tf.label;
+
   if (dirBadgeEl) {
     dirBadgeEl.className = `pill ${l.direction}`;
     dirBadgeEl.textContent = `${l.direction.toUpperCase()} • ~${l.prob}%`;
@@ -1040,8 +1008,24 @@ async function renderStandaloneBoxDetailsPage() {
   bodyEl.innerHTML = `
     <div class="detail-grid">
       <div class="detail-box"><div class="detail-box-lbl">Entry Zone</div><div class="detail-box-val" style="color:var(--accent-gold);">$${fmt(l.entryLow)} – $${fmt(l.entryHigh)}</div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Target Zone</div><div class="detail-box-val" style="color:${l.direction === 'short' ? 'var(--short-text)' : 'var(--long-text)'};">$${fmt(l.t1)} – $${fmt(l.t2)}</div></div>
-      <div class="detail-box"><div class="detail-box-lbl">Stop Loss</div><div class="detail-box-val" style="color:var(--sl-text);">$${fmt(l.sl)}</div></div>
+      <div class="detail-box">
+        <div class="detail-box-lbl">Target Zone</div>
+        <div class="detail-box-val" style="color:${l.direction === 'short' ? 'var(--short-text)' : 'var(--long-text)'};">
+          $${fmt(l.t1)} – $${fmt(l.t2)}
+          <div style="font-size:0.75rem; color:var(--long-text); font-weight:700; margin-top:2px;">
+            Est. Profit: +${l.tp1Pct.toFixed(2)}% to +${l.tp2Pct.toFixed(2)}%
+          </div>
+        </div>
+      </div>
+      <div class="detail-box">
+        <div class="detail-box-lbl">Stop Loss</div>
+        <div class="detail-box-val" style="color:var(--sl-text);">
+          $${fmt(l.sl)}
+          <div style="font-size:0.75rem; color:var(--sl-text); font-weight:700; margin-top:2px;">
+            Est. Max Loss: -${l.slPct.toFixed(2)}%
+          </div>
+        </div>
+      </div>
       <div class="detail-box"><div class="detail-box-lbl">Win Probability Rate</div><div class="detail-box-val" style="color:var(--prob-text);">~${l.prob}% <span style="font-size:0.75rem; color:var(--accent-amber-soft); font-weight:700;">(${l.setupTitle})</span></div></div>
       <div class="detail-box"><div class="detail-box-lbl">Oscillator Position</div><div class="detail-box-val">${l.oscPosPct.toFixed(1)}% (Low to High)</div></div>
       <div class="detail-box"><div class="detail-box-lbl">Layer Range</div><div class="detail-box-val">$${fmt(l.low)} – $${fmt(l.high)}</div></div>
