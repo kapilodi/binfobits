@@ -64,12 +64,13 @@ body.no-header-nav .header-nav-links {
 .brand-left { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 
 .brand-identity-row {
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: flex-start; gap: 12px;
 }
 
 .brand-logo-slot {
   display: inline-flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .brand-title-stack {
@@ -77,28 +78,30 @@ body.no-header-nav .header-nav-links {
 }
 
 .brand-wordmark {
-  font-size: 1.7rem; font-weight: 900; letter-spacing: -0.4px; line-height: 1.1;
+  font-size: 1.8rem; font-weight: 900; letter-spacing: -0.4px; line-height: 1.05;
   background: linear-gradient(90deg, #fffdf5 12%, #fcd34d 92%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 
-.brand-subtitle-underline {
-  font-size: 0.64rem; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase;
-  color: var(--accent-amber-soft);
-  padding-bottom: 3px;
-  border-bottom: 1.5px solid rgba(252, 211, 77, 0.65);
+/* Single-line caption directly under title */
+.brand-caption-under-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.45px;
+  color: #6ee7b7;
+  padding-bottom: 2px;
+  border-bottom: 1.5px solid rgba(252, 211, 77, 0.75);
   display: inline-block;
   width: fit-content;
+  white-space: nowrap;
 }
 
-.brand-scope-pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 0.68rem; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
-  color: #6ee7b7;
-  background: rgba(52, 211, 153, 0.08);
-  border: 1px solid rgba(110, 231, 183, 0.3);
-  padding: 5px 11px; border-radius: 8px;
-  width: fit-content;
+.brand-scope-inline {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent-amber-soft);
+  margin-top: 3px;
+  letter-spacing: 0.2px;
 }
 
 .header-nav-links {
@@ -447,7 +450,6 @@ tbody tr:hover { background: var(--bg-hover); }
 .dn { color: var(--short-text); font-weight: 700; }
 .sl { color: var(--sl-text); font-weight: 700; }
 
-/* Box Details Panel & Premium Section Header */
 .detail-panel {
   width: 100%; max-width: 960px;
   background: linear-gradient(160deg, #121826 0%, #0b0f17 100%);
