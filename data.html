@@ -27,6 +27,7 @@
         <thead>
           <tr>
             <th class="sticky-tf-col">Layer / TF</th>
+            <th>Status</th>
             <th>Osc. Pos</th>
             <th>Range (Low – High)</th>
             <th>Mid &amp; Width</th>
@@ -55,22 +56,29 @@
     function renderMatrixTable() {
       const tbody = document.getElementById("matrixBody");
       if (!tbody || !currentLayersData.length) return;
-      tbody.innerHTML = currentLayersData.map(l => `
-        <tr onclick="openBoxDetailsPage(${l.index}, currentSymbol)">
-          <td class="sticky-tf-col tf-two-line-cell" onclick="event.stopPropagation(); openBoxDetailsPage(${l.index}, currentSymbol);">
-            ${formatTfTwoLines(l.label)}
-          </td>
-          <td>${l.oscPosPct.toFixed(1)}%</td>
-          <td>$${fmt(l.low)} – $${fmt(l.high)}</td>
-          <td>Mid: $${fmt(l.mid)}<br><small style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</small></td>
-          <td><span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span></td>
-          <td>
-            Entry: $${fmt(l.entryLow)}–$${fmt(l.entryHigh)}<br>
-            Target: <span class="${l.direction === 'short' ? 'dn' : 'up'}">$${fmt(l.t1)}–$${fmt(l.t2)}</span><br>
-            Stop: <span class="sl">$${fmt(l.sl)}</span>
-          </td>
-        </tr>
-      `).join("");
+      const cached = getCachedStrategy(currentSymbol);
+      const createdAt = cached ? cached.createdAt : Date.now();
+
+      tbody.innerHTML = currentLayersData.map(l => {
+        const status = getBoxStrategyStatus(createdAt, l.tf);
+        return `
+          <tr onclick="openBoxDetailsPage(${l.index}, currentSymbol)">
+            <td class="sticky-tf-col tf-two-line-cell" onclick="event.stopPropagation(); openBoxDetailsPage(${l.index}, currentSymbol);">
+              ${formatTfTwoLines(l.label)}
+            </td>
+            <td><span class="pill ${status.isExpired ? 'status-expired' : 'status-active'}">${status.text}</span></td>
+            <td>${l.oscPosPct.toFixed(1)}%</td>
+            <td>$${fmt(l.low)} – $${fmt(l.high)}</td>
+            <td>Mid: $${fmt(l.mid)}<br><small style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</small></td>
+            <td><span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span></td>
+            <td>
+              Entry: $${fmt(l.entryLow)}–$${fmt(l.entryHigh)}<br>
+              Target: <span class="${l.direction === 'short' ? 'dn' : 'up'}">$${fmt(l.t1)}–$${fmt(l.t2)}</span><br>
+              Stop: <span class="sl">$${fmt(l.sl)}</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     window.addEventListener("DOMContentLoaded", () => {

@@ -1,4 +1,4 @@
-// binfobits Complete Core Script (v24)
+// binfobits Complete Core Script (v26) - Dynamic Strategy Expiry & Active Status Engine
 const SYMBOL_DEFAULT = "BTCUSDT";
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
 const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
@@ -16,6 +16,31 @@ let activeSuggestIdx = -1;
 let keys5List = ["key5_alpha_99", "key5_beta_88", "key5_gamma_77", "key5_delta_66", "key5_pro_member_2026"];
 let keys10List = ["key10_vip_11", "key10_master_22", "key10_trader_33", "key10_elite_44", "key10_premium_2026"];
 const DEV_KEY = "AzhakaRajesh";
+
+function getTfExpiryMs(tf) {
+  const hrs = WINDOW_HOURS_MAP[tf] || 1;
+  return hrs * 60 * 60 * 1000;
+}
+
+function getBoxStrategyStatus(createdAt, tf) {
+  const elapsed = Date.now() - (createdAt || Date.now());
+  const expiryMs = getTfExpiryMs(tf);
+  const remainingMs = expiryMs - elapsed;
+  if (remainingMs <= 0) {
+    return { isExpired: true, remainingMs: 0, text: "EXPIRED", formattedTimer: "00m 00s" };
+  }
+  const mins = Math.floor(remainingMs / 60000);
+  const secs = Math.floor((remainingMs % 60000) / 1000);
+  const hrs = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  let timerStr = "";
+  if (hrs > 0) {
+    timerStr = `${hrs}h ${remMins}m remaining`;
+  } else {
+    timerStr = `${remMins}m ${secs}s remaining`;
+  }
+  return { isExpired: false, remainingMs, text: "ACTIVE", formattedTimer: timerStr };
+}
 
 function renderBrandIdentity() {
   const logoMount = document.getElementById("jsLogoMount");
@@ -272,11 +297,11 @@ function updateSearchLimitState(newState) {
 }
 
 function checkAndUpdateSearchUI() {
-  const state = getSearchLimitState();
   const searchInput = document.getElementById("tokenInput");
   const actionBtn = document.getElementById("actionBtn");
   if (!searchInput || !actionBtn) return;
 
+  const state = getSearchLimitState();
   const SIX_HOURS = 6 * 60 * 60 * 1000;
 
   if (state.count >= state.maxAllowed && state.maxAllowed !== Infinity) {
@@ -499,33 +524,39 @@ function renderStrategyUI(payload, createdAt) {
 
   const statusText = document.getElementById("statusText");
   if (statusText) {
-    statusText.textContent = `Fetched: ${localTimeStr} | ${payload.symbol} | Strategy Active`;
+    statusText.textContent = `Fetched: ${localTimeStr} | ${payload.symbol}`;
   }
 
   const ribbon = document.getElementById("boxRibbonMount");
   if (ribbon) {
-    ribbon.innerHTML = payload.layers.map(l => `
-      <div class="box-card ${l.direction}" onclick="openBoxDetailsPage(${l.index}, '${payload.symbol}')">
-        <div class="card-top-strip">
-          <span class="brand-mini-tag">BINANCE USDⓈ-M</span>
-          <span class="card-timer-pill">${l.label}</span>
+    ribbon.innerHTML = payload.layers.map(l => {
+      const status = getBoxStrategyStatus(createdAt, l.tf);
+      return `
+        <div class="box-card ${l.direction} ${status.isExpired ? 'expired' : ''}" onclick="openBoxDetailsPage(${l.index}, '${payload.symbol}')">
+          <div class="card-top-strip">
+            <span class="brand-mini-tag">BINANCE USDⓈ-M</span>
+            <span class="card-timer-pill" style="color:${status.isExpired ? 'var(--expired-text)' : 'var(--accent-amber-soft)'}">${status.formattedTimer}</span>
+          </div>
+          <div class="card-top">
+            <span class="tf-title">${l.label}</span>
+            <div style="display:inline-flex; gap:4px; align-items:center;">
+              <span class="pill ${status.isExpired ? 'status-expired' : 'status-active'}">${status.text}</span>
+              <span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="cell-box"><div class="cell-lbl">LOW</div><div class="cell-val">$${fmt(l.low)}</div></div>
+            <div class="cell-box"><div class="cell-lbl">MID</div><div class="cell-val">$${fmt(l.mid)}</div></div>
+            <div class="cell-box"><div class="cell-lbl">HIGH</div><div class="cell-val">$${fmt(l.high)}</div></div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${l.oscPosPct.toFixed(1)}%"></div></div>
+          <div class="card-foot">
+            <span>Osc. Pos: ${l.oscPosPct.toFixed(1)}%</span>
+            <span class="trade-link">Details →</span>
+          </div>
         </div>
-        <div class="card-top">
-          <span class="tf-title">${l.label}</span>
-          <span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span>
-        </div>
-        <div class="grid-3">
-          <div class="cell-box"><div class="cell-lbl">LOW</div><div class="cell-val">$${fmt(l.low)}</div></div>
-          <div class="cell-box"><div class="cell-lbl">MID</div><div class="cell-val">$${fmt(l.mid)}</div></div>
-          <div class="cell-box"><div class="cell-lbl">HIGH</div><div class="cell-val">$${fmt(l.high)}</div></div>
-        </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${l.oscPosPct.toFixed(1)}%"></div></div>
-        <div class="card-foot">
-          <span>Osc. Pos: ${l.oscPosPct.toFixed(1)}%</span>
-          <span class="trade-link">Details →</span>
-        </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
 }
 

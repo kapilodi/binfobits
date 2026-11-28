@@ -14,24 +14,37 @@
       <p style="padding:30px; text-align:center; color:var(--accent-amber-soft);">Loading Strategy Details & Dynamic Chart...</p>
     </div>
 
+    <!-- Multi-Timeframe Strategy Navigation Bar -->
+    <div class="detail-tf-nav-section" id="tfNavSection" style="display:none;">
+      <div class="detail-tf-nav-title">⚡ Switch Strategy Timeframe Box</div>
+      <div class="detail-tf-grid" id="tfNavGrid"></div>
+    </div>
+
     <div id="footer-placeholder"></div>
   </div>
 
   <script src="app.js"></script>
   <script>
+    let currentPayload = null;
+    let currentBoxIdx = 0;
+
     window.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => {
         const params = new URLSearchParams(window.location.search);
         const symbol = (params.get("symbol") || "BTCUSDT").toUpperCase();
-        const boxIdx = parseInt(params.get("box") || "0", 10);
+        currentBoxIdx = parseInt(params.get("box") || "0", 10);
 
         const cached = getCachedStrategy(symbol);
         if (cached) {
-          renderBoxDetailView(cached.payload, boxIdx, cached.createdAt);
+          currentPayload = cached.payload;
+          renderBoxDetailView(cached.payload, currentBoxIdx, cached.createdAt);
         } else {
           generateFromBinance(symbol, false).then(() => {
             const fresh = getCachedStrategy(symbol);
-            if (fresh) renderBoxDetailView(fresh.payload, boxIdx, fresh.createdAt);
+            if (fresh) {
+              currentPayload = fresh.payload;
+              renderBoxDetailView(fresh.payload, currentBoxIdx, fresh.createdAt);
+            }
           });
         }
       }, 60);
@@ -42,9 +55,26 @@
       return `https://www.binance.com/en/futures/${cleanSym}?ref=1142705591`;
     }
 
+    function switchTimeframeInPage(targetBoxIdx) {
+      if (!currentPayload) return;
+      currentBoxIdx = targetBoxIdx;
+      
+      const newUrl = `box-details.html?symbol=${encodeURIComponent(currentPayload.symbol)}&box=${targetBoxIdx}`;
+      window.history.replaceState({ path: newUrl }, '', newUrl);
+
+      const cached = getCachedStrategy(currentPayload.symbol);
+      const createdAt = cached ? cached.createdAt : Date.now();
+      renderBoxDetailView(currentPayload, targetBoxIdx, createdAt);
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function renderBoxDetailView(payload, idx, createdAt) {
+      currentPayload = payload;
+      currentBoxIdx = idx;
       const layer = payload.layers[idx] || payload.layers[0];
       const mount = document.getElementById("detailMount");
+      const status = getBoxStrategyStatus(createdAt, layer.tf);
       
       let username = "Lucky";
       try {
@@ -70,7 +100,8 @@
             <div class="detail-symbol-line">${payload.symbol}</div>
             <div class="detail-box-tf-line">${layer.label} Strategy Setup</div>
           </div>
-          <div class="pill-group">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <span class="pill ${status.isExpired ? 'status-expired' : 'status-active'}">STRATEGY: ${status.text}</span>
             <span class="pill ${layer.direction}">${layer.direction.toUpperCase()} • ~${layer.prob}% WIN PROBABILITY</span>
           </div>
         </div>
@@ -106,7 +137,7 @@
           <div class="strategy-chart-header">
             <div>
               <div class="strategy-chart-title">Strategy Price Level Visualizer</div>
-              <div class="strategy-chart-sub">Live Price: $${fmt(payload.lastPrice)} | ${layer.label} Bounds</div>
+              <div class="strategy-chart-sub">Live Price: $${fmt(payload.lastPrice)} | ${layer.label} Bounds (${status.formattedTimer})</div>
             </div>
             <div class="chart-legend-inline">
               <span><i class="leg-dot entry"></i> Entry</span>
@@ -128,25 +159,61 @@
             <line x1="0" y1="155" x2="600" y2="155" stroke="#ff4d4d" stroke-width="1.8" stroke-dasharray="6,4"/>
             <text x="590" y="149" fill="#ff4d4d" font-size="10" font-weight="bold" text-anchor="end">SL: $${fmt(layer.sl)}</text>
 
-            <path d="M 10 130 Q 90 150 160 105 T 310 110 T 450 80 T 580 38" fill="none" stroke="var(--accent-gold)" stroke-width="2.5" opacity="0.88"/>
+            <path d="M 10 130 Q 90 150 160 105 T 310 110 T 450 80 T 580 38" fill="none" stroke="${status.isExpired ? '#ff4d4d' : 'var(--accent-gold)'}" stroke-width="2.5" opacity="0.88"/>
           </svg>
         </div>
 
-        <div class="detail-rationale">
+        <div class="detail-rationale ${status.isExpired ? 'expired' : ''}">
           <div class="user-greeting-line">Hello <strong>${username}</strong> 👋</div>
           <p>Here is your personalized trade rationale for <strong>${payload.symbol} (${layer.label})</strong>:</p>
-          <p style="margin-top:6px;">
-            Price is currently oscillating at <strong>${layer.oscPosPct.toFixed(1)}%</strong> of its multi-timeframe boundary range. 
-            The setup indicates a <strong>~${layer.prob}% Win Probability</strong> with an expected target gain of <strong>+${profitPct}%</strong> against a tight stop loss risk of <strong>-${riskPct}%</strong> (Risk/Reward Ratio 1:${rrr}).
-          </p>
+          ${status.isExpired ? `
+            <p style="margin-top:6px; color:var(--expired-text); font-weight:800;">
+              ⚠️ Strategy Status: EXPIRED (${layer.label} window has elapsed). Do not execute orders using outdated strategy parameters. Please build a new strategy via the Search Box.
+            </p>
+          ` : `
+            <p style="margin-top:6px;">
+              Status: <strong style="color:#6ee7b7;">ACTIVE</strong> (${status.formattedTimer}). Price is currently oscillating at <strong>${layer.oscPosPct.toFixed(1)}%</strong> of its multi-timeframe boundary range with a <strong>~${layer.prob}% Win Probability</strong> (RRR 1:${rrr}).
+            </p>
+          `}
         </div>
 
         <div class="detail-action-row">
           <a href="${tradeUrl}" target="_blank" rel="noopener" class="binance-referral-btn">
-            Trade on Binance 🚀
+            View on Binance →
           </a>
+          ${status.isExpired ? `
+            <a href="index.html" class="build-new-btn">
+              🔍 Build New Strategy (Go to Search Box)
+            </a>
+          ` : ''}
         </div>
       `;
+
+      renderOtherTfMiniCards(payload, idx, createdAt);
+    }
+
+    function renderOtherTfMiniCards(payload, activeIdx, createdAt) {
+      const navSec = document.getElementById("tfNavSection");
+      const grid = document.getElementById("tfNavGrid");
+      if (!navSec || !grid || !payload.layers) return;
+
+      navSec.style.display = "block";
+      grid.innerHTML = payload.layers.map(l => {
+        const isActive = l.index === activeIdx;
+        const st = getBoxStrategyStatus(createdAt, l.tf);
+        return `
+          <div class="tf-mini-card ${isActive ? 'active' : ''}" onclick="switchTimeframeInPage(${l.index})">
+            <div class="tf-mini-top">
+              <span class="tf-mini-name">${l.tf.toUpperCase()} Box</span>
+              <span class="tf-mini-pill ${l.direction}">${l.direction}</span>
+            </div>
+            <div class="tf-mini-bot">
+              <span>Osc: ${l.oscPosPct.toFixed(0)}%</span>
+              <span style="color:${st.isExpired ? 'var(--expired-text)' : 'var(--long-text)'}">${st.isExpired ? 'EXP' : '~' + l.prob + '%'}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
   </script>
 </body>
