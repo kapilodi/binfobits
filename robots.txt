@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kapilodi.github.io/binfobits/sitemap.xml
