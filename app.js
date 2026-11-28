@@ -42,7 +42,6 @@ let currentSymbol = "";
 let progressTimer = null;
 let detailCountdownInterval = null;
 
-// Cookie & LocalStorage Cache Helpers
 function setCookieCache(payload) {
   try {
     const dataStr = JSON.stringify(payload);
@@ -569,10 +568,6 @@ function fmt(num) {
   return num.toFixed(5);
 }
 
-function getTradeUrl(symbol) {
-  return `https://www.binance.com/en/futures/${symbol}?ref=${BINANCE_REF_ID}`;
-}
-
 function formatCountdown(msRemaining) {
   if (msRemaining <= 0) return { text: "Expired", expired: true };
   const hrs = Math.floor(msRemaining / (1000 * 60 * 60));
@@ -657,6 +652,61 @@ function computeLayer(klines, bars, currentPrice, biasScore) {
   };
 }
 
+/**
+ * Builds Binance Futures URL (with deep link intent for installed Binance app)
+ * including referral ID and strategy parameters as query params.
+ */
+function buildBinanceTradeLink(symbol, layer) {
+  const baseParams = new URLSearchParams({
+    ref: BINANCE_REF_ID
+  });
+
+  if (layer) {
+    baseParams.set("tf", `${layer.windowHours}h`);
+    baseParams.set("side", String(layer.direction || "long").toUpperCase());
+    baseParams.set("entryLow", fmt(layer.entryLow));
+    baseParams.set("entryHigh", fmt(layer.entryHigh));
+    baseParams.set("tp1", fmt(layer.t1));
+    baseParams.set("tp2", fmt(layer.t2));
+    baseParams.set("sl", fmt(layer.sl));
+    baseParams.set("prob", String(layer.prob));
+  }
+
+  return `https://www.binance.com/en/futures/${encodeURIComponent(symbol)}?${baseParams.toString()}`;
+}
+
+function handleBinanceTradeClick(event, symbol, layer) {
+  if (!event) return;
+  const ua = navigator.userAgent || "";
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
+  if (!isMobile) return;
+
+  const queryStr = new URLSearchParams({
+    symbol: symbol,
+    ref: BINANCE_REF_ID,
+    tf: layer ? `${layer.windowHours}h` : "",
+    side: layer ? String(layer.direction || "long").toUpperCase() : "",
+    entryLow: layer ? fmt(layer.entryLow) : "",
+    entryHigh: layer ? fmt(layer.entryHigh) : "",
+    tp1: layer ? fmt(layer.t1) : "",
+    tp2: layer ? fmt(layer.t2) : "",
+    sl: layer ? fmt(layer.sl) : ""
+  }).toString();
+
+  const appDeepLink = `bnc://app.binance.com/futures/trade/${encodeURIComponent(symbol)}?${queryStr}`;
+  const webFallback = buildBinanceTradeLink(symbol, layer);
+
+  event.preventDefault();
+  const start = Date.now();
+  window.location.href = appDeepLink;
+
+  setTimeout(() => {
+    if (Date.now() - start < 1600) {
+      window.open(webFallback, "_blank", "noopener,noreferrer");
+    }
+  }, 900);
+}
+
 function renderSparklineSvg(l, strokeColor) {
   const prices = l.closes && l.closes.length > 0 ? l.closes : [l.low, l.mid, l.high];
   const span = Math.max(l.high - l.low, 1e-12);
@@ -714,34 +764,17 @@ function renderStrategySetupChartSvg(l, currentPrice) {
 
   return `
     <svg class="strategy-svg-chart" viewBox="0 0 640 220" preserveAspectRatio="none">
-      <!-- Range Box Band -->
-      <rect x="95" y="${yHigh}" width="430" height="${Math.max(8, Number(yLow) - Number(yHigh)).toFixed(1)}" fill="rgba(125, 211, 77, 0.08)" stroke="rgba(186, 230, 253, 0.35)" stroke-dasharray="4,3"/>
-
-      <!-- Entry Zone Band -->
+      <rect x="95" y="${yHigh}" width="430" height="${Math.max(8, Number(yLow) - Number(yHigh)).toFixed(1)}" fill="rgba(125, 211, 252, 0.08)" stroke="rgba(186, 230, 253, 0.35)" stroke-dasharray="4,3"/>
       <rect x="95" y="${entryY}" width="430" height="${entryHeight.toFixed(1)}" fill="rgba(252, 211, 77, 0.18)" stroke="rgba(252, 211, 77, 0.55)"/>
-
-      <!-- Target 1 & Target 2 Lines -->
       <line x1="95" y1="${yT1}" x2="525" y2="${yT1}" stroke="#6ee7b7" stroke-width="1.4" stroke-dasharray="5,3"/>
       <line x1="95" y1="${yT2}" x2="525" y2="${yT2}" stroke="#34d399" stroke-width="1.2" stroke-dasharray="2,3"/>
-
-      <!-- Mid Line -->
       <line x1="95" y1="${yMid}" x2="525" y2="${yMid}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,4"/>
-
-      <!-- Stop Loss Line -->
       <line x1="95" y1="${ySl}" x2="525" y2="${ySl}" stroke="#ff4d4d" stroke-width="1.6"/>
-
-      <!-- Close Path -->
       <polyline points="${linePts}" fill="none" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
-
-      <!-- Current Price Marker -->
       <circle cx="525" cy="${yCur}" r="4.5" fill="#fcd34d" stroke="#090c12" stroke-width="1.5"/>
-
-      <!-- Left Labels -->
       <text x="8" y="${Number(yHigh) + 4}" fill="#bae6fd" font-size="10" font-weight="700">High $${fmt(l.high)}</text>
       <text x="8" y="${Number(yMid) + 4}" fill="#cbd5e1" font-size="10" font-weight="700">Mid $${fmt(l.mid)}</text>
       <text x="8" y="${Number(yLow) + 4}" fill="#bae6fd" font-size="10" font-weight="700">Low $${fmt(l.low)}</text>
-
-      <!-- Right Labels -->
       <text x="534" y="${Number(yT1) + 4}" fill="#6ee7b7" font-size="10" font-weight="800">T1 $${fmt(l.t1)}</text>
       <text x="534" y="${Number(yT2) + 4}" fill="#34d399" font-size="10" font-weight="700">T2 $${fmt(l.t2)}</text>
       <text x="534" y="${Number(entryY) + 11}" fill="#fcd34d" font-size="10" font-weight="800">Entry</text>
@@ -765,9 +798,10 @@ function renderLayersDataToContainer(symbol, layers, fetchTs, lastPrice, statusT
 
   const cardsContainer = document.getElementById("cardsContainer");
   if (cardsContainer) {
-    const tradeUrl = getTradeUrl(symbol);
     cardsContainer.innerHTML = layers.map(l => {
       const stroke = l.direction === "short" ? "#fda4af" : (l.direction === "breakout" ? "#7dd3fc" : "#6ee7b7");
+      const tradeUrl = buildBinanceTradeLink(symbol, l);
+      const serializedLayer = encodeURIComponent(JSON.stringify(l));
       return `
         <div class="box-card ${l.direction}" onclick="handleCardClick(${l.index})">
           <div class="card-top-strip">
@@ -794,7 +828,7 @@ function renderLayersDataToContainer(symbol, layers, fetchTs, lastPrice, statusT
           <div class="progress-track"><div class="progress-fill" style="width:${l.oscPosPct.toFixed(1)}%;"></div></div>
           <div class="card-foot">
             <span>SL: <strong class="sl">$${fmt(l.sl)}</strong></span>
-            <a class="trade-link" href="${tradeUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">⚡ Trade</a>
+            <a class="trade-link" href="${tradeUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); handleBinanceTradeClick(event, '${symbol}', JSON.parse(decodeURIComponent('${serializedLayer}')));">⚡ Trade</a>
           </div>
         </div>
       `;
@@ -926,6 +960,7 @@ async function renderStandaloneBoxDetailsPage() {
   const titleEl = document.getElementById("detailPageTitle");
   const dirBadgeEl = document.getElementById("detailDirectionBadge");
   const tradeBtn = document.getElementById("standaloneTradeBtn");
+  const tradeParamsNote = document.getElementById("tradeParamsNote");
   const chartMount = document.getElementById("strategyChartMount");
   const otherBoxesGrid = document.getElementById("otherBoxesGrid");
   const otherBoxesSub = document.getElementById("otherBoxesSub");
@@ -939,13 +974,11 @@ async function renderStandaloneBoxDetailsPage() {
 
   const layerIdx = Math.max(0, Math.min(TIMEFRAMES.length - 1, parseInt(params.get("layer") || "0", 10) || 0));
 
-  if (tradeBtn) tradeBtn.href = getTradeUrl(symbol);
-
   let layers = null;
   let l = null;
   let lastPrice = 0;
   let tf = TIMEFRAMES[layerIdx];
-  let fetchTs = cached ? cached.fetchTimestamp : Date.now();
+  let fetchTs = cached && cached.fetchTimestamp ? cached.fetchTimestamp : Date.now();
 
   if (cached && cached.symbol === symbol && Array.isArray(cached.layers) && cached.layers.length > 0) {
     layers = cached.layers;
@@ -964,6 +997,7 @@ async function renderStandaloneBoxDetailsPage() {
       return;
     }
 
+    fetchTs = Date.now();
     lastPrice = ticker && ticker.lastPrice ? parseFloat(ticker.lastPrice) : parseFloat(klines[klines.length - 1][4]);
     const fundingRate = premium && premium.lastFundingRate ? parseFloat(premium.lastFundingRate) : 0;
     const buySellRatio = Array.isArray(taker) && taker[0] && taker[0].buySellRatio ? parseFloat(taker[0].buySellRatio) : 1.0;
@@ -976,9 +1010,25 @@ async function renderStandaloneBoxDetailsPage() {
       ...computeLayer(klines, tItem.bars, lastPrice, biasScore)
     }));
     l = layers[layerIdx];
+
+    setCookieCache({
+      symbol,
+      fetchTimestamp: fetchTs,
+      lastPrice,
+      fundingRate,
+      buySellRatio,
+      layers
+    });
   }
 
-  // Set single-line compact heading and direction pill to prevent line wrap & overlap
+  if (tradeBtn) {
+    tradeBtn.href = buildBinanceTradeLink(symbol, l);
+    tradeBtn.onclick = (ev) => handleBinanceTradeClick(ev, symbol, l);
+  }
+  if (tradeParamsNote) {
+    tradeParamsNote.textContent = `Ref: ${BINANCE_REF_ID} • Params: ${l.windowHours}h ${l.direction.toUpperCase()} | Entry $${fmt(l.entryLow)}–$${fmt(l.entryHigh)} | TP1 $${fmt(l.t1)} | SL $${fmt(l.sl)}`;
+  }
+
   if (titleEl) {
     titleEl.textContent = `${symbol} — ${tf.label}`;
   }
@@ -987,7 +1037,6 @@ async function renderStandaloneBoxDetailsPage() {
     dirBadgeEl.textContent = `${l.direction.toUpperCase()} • ~${l.prob}%`;
   }
 
-  // Render detail metrics grid including Win Probability Rate card
   bodyEl.innerHTML = `
     <div class="detail-grid">
       <div class="detail-box"><div class="detail-box-lbl">Entry Zone</div><div class="detail-box-val" style="color:var(--accent-gold);">$${fmt(l.entryLow)} – $${fmt(l.entryHigh)}</div></div>
@@ -1007,9 +1056,8 @@ async function renderStandaloneBoxDetailsPage() {
     chartMount.innerHTML = renderStrategySetupChartSvg(l, lastPrice);
   }
 
-  // Render Grid of Other Strategy Boxes at bottom (replacing Readme Overview)
   if (otherBoxesGrid && Array.isArray(layers)) {
-    if (otherBoxesSub) otherBoxesSub.textContent = `${symbol} • ${layers.length} Timeframe Setups`;
+    if (otherBoxesSub) otherBoxesSub.textContent = `${symbol} • 4×4 Strategy Matrix`;
     otherBoxesGrid.innerHTML = layers.map((box, idx) => {
       const isCurrent = idx === layerIdx;
       return `

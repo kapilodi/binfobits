@@ -11,23 +11,24 @@
     <div id="header-placeholder"></div>
 
     <div class="detail-panel standalone-detail-panel">
-      <div class="detail-top-container">
-        <div class="detail-top-info">
-          <div class="detail-tag-line">binfobits • Box Details</div>
-          <div class="detail-title-flex">
-            <h2 id="detailPageTitle" class="detail-compact-heading">--</h2>
-            <span id="detailDirectionBadge" class="pill long">--</span>
-          </div>
-        </div>
-        <button type="button" class="close-btn close-btn-red" id="closeDetailBtn" onclick="closeBoxDetailsAndReturn()" aria-label="Close Box Details">
-          <span class="red-x-icon">✕</span> Close
+      <!-- Dedicated Top Gradient Bar with Title on Left and '✕' Icon Button on Right -->
+      <div class="detail-top-gradient-bar">
+        <div class="detail-gradient-brand">binfobits • Box Details</div>
+        <button type="button" class="close-icon-only-btn" id="closeDetailBtn" onclick="closeBoxDetailsAndReturn()" aria-label="Close Box Details" title="Close">
+          ✕
         </button>
+      </div>
+
+      <!-- Compact Single-Line Symbol & Timeframe Title with Direction Badge -->
+      <div class="detail-symbol-row">
+        <h2 id="detailPageTitle" class="detail-compact-heading">--</h2>
+        <span id="detailDirectionBadge" class="pill long">--</span>
       </div>
 
       <div class="signal-status-bar" id="detailSignalStatusBar">
         <div class="signal-status-item">
           <span class="signal-status-lbl">SIGNAL LIFECYCLE:</span>
-          <span class="signal-status-badge" id="detailSignalStatus">Active</span>
+          <span class="signal-status-badge" id="detailSignalStatus">Active Window</span>
         </div>
         <div class="signal-status-item">
           <span class="signal-status-lbl">COUNTDOWN TIMER:</span>
@@ -56,16 +57,17 @@
         <div class="detail-action-row">
           <a id="standaloneTradeBtn" href="#" target="_blank" rel="noopener noreferrer" class="trade-link">⚡ Trade on Binance ↗</a>
         </div>
+        <div class="trade-params-note" id="tradeParamsNote"></div>
       </div>
     </div>
 
-    <!-- Replacement for Readme Section: Grid of Other Timeframe Strategy Boxes -->
+    <!-- 4x4 Grid of Other Strategy Boxes -->
     <div class="other-boxes-section" id="otherBoxesSection">
       <div class="other-boxes-header">
         <span class="other-boxes-title">OTHER STRATEGY BOXES</span>
         <span class="other-boxes-sub" id="otherBoxesSub">Quick switch setup layer</span>
       </div>
-      <div class="other-boxes-grid" id="otherBoxesGrid"></div>
+      <div class="other-boxes-grid-4x4" id="otherBoxesGrid"></div>
     </div>
 
     <div id="footer-placeholder"></div>
