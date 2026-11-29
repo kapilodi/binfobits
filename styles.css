@@ -566,3 +566,49 @@ tbody tr:hover { background: var(--bg-hover); }
 .static-page-title { font-size: 1.25rem; font-weight: 900; color: var(--accent-gold); margin-bottom: 12px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px; }
 .guide-step { background: var(--bg-header); border-left: 3.5px solid var(--accent-gold); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
 .guide-step-title { font-size: 0.92rem; font-weight: 800; color: var(--accent-amber-soft); margin-bottom: 4px; }
+
+
+/* v35 Top Share & Copy Panel + Time Left Badge */
+.card-top-share-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.card-time-left-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-amber-soft);
+}
+
+.card-time-left-badge.is-expired {
+  color: var(--expired-text);
+}
+
+.card-share-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-mini-btn {
+  background: var(--bg-header);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.card-mini-btn:hover {
+  border-color: var(--accent-gold);
+  background: var(--bg-hover);
+}

@@ -1,5 +1,5 @@
-// binfobits Complete Core Script (v34)
-const BUILD_VERSION = "v34";
+// binfobits Complete Core Script (v35)
+const BUILD_VERSION = "v35";
 const SYMBOL_DEFAULT = "BTCUSDT";
 const FIRST_RUN_BONUS_PAIRS = ["BTCUSDT", "ETHUSDT", "BNBUSDT"];
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
@@ -970,6 +970,96 @@ function buildStrategyShareUrl(symbol, layerIdx) {
   return `${baseUrl}box-details.html?symbol=${encodeURIComponent(symbol)}&box=${layerIdx}&v=${BUILD_VERSION}`;
 }
 
+function formatBoxStrategyShareText(symbol, layer, status, platform = "copy") {
+  const shareUrl = buildStrategyShareUrl(symbol, layer.index);
+  const dirUpper = (layer.direction || "long").toUpperCase();
+  const prob = layer.prob ?? 0;
+  const osc = Number(layer.oscPosPct || 0).toFixed(1);
+  const timeInfo = status.isExpired ? "EXPIRED (00m 00s)" : `${status.text} (${status.formattedTimer})`;
+
+  if (platform === "x") {
+    return [
+      `⚡ ${symbol} [${layer.label}] — ${dirUpper} (~${prob}% prob)`,
+      `⏳ Time Left: ${timeInfo}`,
+      `📍 Entry: $${fmt(layer.entryLow)}–$${fmt(layer.entryHigh)} | TP1: $${fmt(layer.t1)} | SL: $${fmt(layer.sl)}`,
+      `${shareUrl}`,
+      `#binfobits #BinanceFutures #${symbol} #CryptoTrading`
+    ].join("\n");
+  }
+
+  if (platform === "linkedin") {
+    return [
+      `Multi-Timeframe Box Strategy Setup — ${symbol} (${layer.label})`,
+      `Direction: ${dirUpper} | Est. Probability: ~${prob}% | Oscillator: ${osc}%`,
+      `Strategy Time Left & Status: ${timeInfo}`,
+      `Range: $${fmt(layer.low)} – $${fmt(layer.high)} (Mid: $${fmt(layer.mid)})`,
+      `Entry Zone: $${fmt(layer.entryLow)} – $${fmt(layer.entryHigh)}`,
+      `Targets: TP1 $${fmt(layer.t1)} | TP2 $${fmt(layer.t2)} | Stop Loss: $${fmt(layer.sl)}`,
+      `Review setup details: ${shareUrl}`
+    ].join("\n");
+  }
+
+  if (platform === "whatsapp" || platform === "telegram") {
+    return [
+      `📊 *binfobits — ${symbol} (${layer.label})*`,
+      `• *Direction:* ${dirUpper} (~${prob}%) | *Osc:* ${osc}%`,
+      `• *Time Left:* ${timeInfo}`,
+      `• *Entry:* $${fmt(layer.entryLow)} – $${fmt(layer.entryHigh)}`,
+      `• *TP1 / TP2:* $${fmt(layer.t1)} / $${fmt(layer.t2)}`,
+      `• *SL:* $${fmt(layer.sl)}`,
+      `🔗 ${shareUrl}`
+    ].join("\n");
+  }
+
+  return formatBoxStrategyClipboardText(symbol, layer, status);
+}
+
+async function shareToSocialPlatform(event, symbol, layerIdx, platform) {
+  if (event) event.stopPropagation();
+  const cached = getCachedStrategy(symbol);
+  const payload = cached ? cached.payload : (currentSymbol === symbol ? { symbol, layers: currentLayersData } : null);
+  const layer = payload && payload.layers ? payload.layers[layerIdx] : null;
+  if (!layer) return;
+
+  const createdAt = cached ? cached.createdAt : Date.now();
+  const status = getBoxStrategyStatus(createdAt, layer.tf);
+  const shareText = formatBoxStrategyShareText(symbol, layer, status, platform);
+  const shareUrl = buildStrategyShareUrl(symbol, layerIdx);
+
+  if (platform === "whatsapp") {
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+    return;
+  }
+  if (platform === "telegram") {
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+    return;
+  }
+  if (platform === "x") {
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+    return;
+  }
+  if (platform === "linkedin") {
+    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`, "_blank", "noopener,noreferrer");
+    return;
+  }
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(shareText);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = shareText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showBinfobitsToast("Copied!");
+  } catch (e) {
+    showBinfobitsToast("Unable to copy automatically on this device.");
+  }
+}
+
 function formatBoxStrategyClipboardText(symbol, layer, status) {
   const shareUrl = buildStrategyShareUrl(symbol, layer.index);
   return [
@@ -1070,9 +1160,19 @@ function renderStrategyUI(payload, createdAt) {
       const status = getBoxStrategyStatus(createdAt, l.tf);
       return `
         <div class="box-card ${l.direction} ${status.isExpired ? 'expired' : ''}" onclick="openBoxDetailsPage(${l.index}, '${payload.symbol}')">
+          <div class="card-top-share-bar" onclick="event.stopPropagation()">
+            <span class="card-time-left-badge ${status.isExpired ? 'is-expired' : ''}">⏱ ${status.isExpired ? 'EXPIRED' : 'Time Left: ' + status.formattedTimer}</span>
+            <div class="card-share-actions">
+              <button type="button" class="card-mini-btn" title="Copy Strategy Text" aria-label="Copy Strategy Text" onclick="shareToSocialPlatform(event, '${payload.symbol}', ${l.index}, 'copy')">📋</button>
+              <button type="button" class="card-mini-btn" title="Share on WhatsApp" aria-label="Share on WhatsApp" onclick="shareToSocialPlatform(event, '${payload.symbol}', ${l.index}, 'whatsapp')">WA</button>
+              <button type="button" class="card-mini-btn" title="Share on Telegram" aria-label="Share on Telegram" onclick="shareToSocialPlatform(event, '${payload.symbol}', ${l.index}, 'telegram')">TG</button>
+              <button type="button" class="card-mini-btn" title="Share on X" aria-label="Share on X" onclick="shareToSocialPlatform(event, '${payload.symbol}', ${l.index}, 'x')">𝕏</button>
+              <button type="button" class="card-mini-btn" title="Share on LinkedIn" aria-label="Share on LinkedIn" onclick="shareToSocialPlatform(event, '${payload.symbol}', ${l.index}, 'linkedin')">in</button>
+            </div>
+          </div>
           <div class="card-top-strip">
             <span class="brand-mini-tag">BINANCE USDⓈ-M</span>
-            <span class="card-timer-pill" style="color:${status.isExpired ? 'var(--expired-text)' : 'var(--accent-amber-soft)'}">${status.formattedTimer}</span>
+            <span class="card-timer-pill" style="color:${status.isExpired ? 'var(--expired-text)' : 'var(--accent-amber-soft)'}">${status.isExpired ? 'EXPIRED' : 'Time Left: ' + status.formattedTimer}</span>
           </div>
           <div class="card-top">
             <span class="tf-title">${l.label}</span>

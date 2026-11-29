@@ -1,0 +1,27 @@
+================================================================================
+BINFOBITS RELEASE NOTES LOG — VERSION v35
+Date: 2026-11-29
+================================================================================
+
+[v35] — 2026-11-29
+--------------------------------------------------------------------------------
+New Features & Enhancements:
+1. Top Card Share & Copy Panel:
+   - Added a quick-action panel at the top of strategy cards with Copy and
+     social share triggers (WhatsApp, Telegram, X, LinkedIn).
+   - Auto-generates platform-tailored share text including direction, win
+     probability, oscillator position, entry zone, targets (TP1/TP2), stop loss
+     (SL), remaining time, and strategy link.
+   - Displays immediate "Copied!" toast feedback on clipboard copy.
+2. Strategy 'Time Left' Indicator & Expiry Guidance:
+   - Displays remaining time ("Time Left") clearly on strategy cards and detail
+     views so users can avoid entering expiring or expired setups.
+   - Highlights expired strategies with EXPIRED status styling.
+3. Preserved Core Capabilities:
+   - Retains VIBGYOR theme switcher, tiered CSV key verification, token search
+     suggestions, strategy caching, and multi-page navigation.
+
+[v34] — Baseline Archive
+--------------------------------------------------------------------------------
+- Multi-timeframe box oscillator engine (1h to 48h), strategy card ribbon,
+  detail view visualizer, tiered access keys, and theme system.

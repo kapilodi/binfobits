@@ -88,6 +88,42 @@
     </header>
 
     <div class="detail-panel" id="detailMount">
+<div id="v35DetailTimeLeftBanner" class="card-top-share-bar" style="padding:8px 12px; margin-bottom:10px; border-radius:8px; background:var(--bg-card);">
+  <span id="v35DetailTimeLeftText" class="card-time-left-badge">⏱ Time Left: Checking...</span>
+  <span id="v35DetailExpiryWarning" style="font-size:11px; color:var(--text-muted);">Avoid late entries on near-expiry strategies</span>
+</div>
+<script>
+(function() {
+  function refreshDetailTimeLeft() {
+    const el = document.getElementById("v35DetailTimeLeftText");
+    const warn = document.getElementById("v35DetailExpiryWarning");
+    if (!el) return;
+    const params = new URLSearchParams(window.location.search);
+    const sym = (params.get("symbol") || "BTCUSDT").toUpperCase();
+    if (typeof getCachedStrategy === "function" && typeof getBoxStrategyStatus === "function") {
+      const cached = getCachedStrategy(sym);
+      const tfList = typeof TIMEFRAMES !== "undefined" ? TIMEFRAMES : ["1h","2h","4h","6h","8h","12h","24h","48h"];
+      const boxIdx = Math.max(0, Math.min(tfList.length - 1, parseInt(params.get("box") || "0", 10) || 0));
+      const createdAt = cached ? cached.createdAt : Date.now();
+      const st = getBoxStrategyStatus(createdAt, tfList[boxIdx]);
+      if (st.isExpired) {
+        el.textContent = "⏱ Time Left: EXPIRED";
+        el.classList.add("is-expired");
+        if (warn) warn.textContent = "Strategy window has expired — skip entry";
+      } else {
+        el.textContent = "⏱ Time Left: " + st.formattedTimer;
+        el.classList.remove("is-expired");
+        if (warn) warn.textContent = "Active window — verify remaining time before execution";
+      }
+    }
+  }
+  document.addEventListener("DOMContentLoaded", function() {
+    refreshDetailTimeLeft();
+    setInterval(refreshDetailTimeLeft, 1000);
+  });
+})();
+</script>
+
       <p style="padding:30px; text-align:center; color:var(--accent-amber-soft);">Loading Strategy Details & Dynamic Chart...</p>
     </div>
 
