@@ -1,4 +1,4 @@
-// binfobits Complete Core Script (v28) - Modular SPA Architecture & Dynamic Access Control
+// binfobits Complete Core Script (v29) - 100% Standalone Self-Mounting Engine with Full SEO & VIBGYOR Dynamics
 const SYMBOL_DEFAULT = "BTCUSDT";
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
 const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
@@ -56,47 +56,6 @@ function getBoxStrategyStatus(createdAt, tf) {
   return { isExpired: false, remainingMs, text: "ACTIVE", formattedTimer: timerStr };
 }
 
-function renderBrandIdentity() {
-  const logoMount = document.getElementById("jsLogoMount");
-  if (logoMount && !logoMount.innerHTML.trim()) {
-    logoMount.innerHTML = `
-      <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="binfobits logo">
-        <rect x="2" y="2" width="36" height="36" rx="10" fill="#101622" stroke="var(--accent-gold)" stroke-width="2.2"/>
-        <rect x="9" y="10" width="12" height="20" rx="3" stroke="var(--accent-gold)" stroke-width="2.2"/>
-        <circle cx="28" cy="15" r="3" fill="#6ee7b7"/>
-        <circle cx="28" cy="25" r="3" fill="var(--accent-gold)"/>
-      </svg>
-    `;
-  }
-  const titleMount = document.getElementById("jsTitleMount");
-  if (titleMount && !titleMount.innerHTML.trim()) {
-    titleMount.innerHTML = `<span class="brand-wordmark">binfobits</span>`;
-  }
-}
-
-async function loadKeyCSVs() {
-  try {
-    const res1 = await fetch("key1.CSV");
-    if (res1.ok) {
-      const txt = await res1.text();
-      const p1 = txt.split(",").map(k => k.trim()).filter(Boolean);
-      if (p1.length) keys1List = p1;
-    }
-    const res5 = await fetch("key5.CSV");
-    if (res5.ok) {
-      const txt = await res5.text();
-      const p5 = txt.split(",").map(k => k.trim()).filter(Boolean);
-      if (p5.length) keys5List = p5;
-    }
-    const res10 = await fetch("key10.CSV");
-    if (res10.ok) {
-      const txt = await res10.text();
-      const p10 = txt.split(",").map(k => k.trim()).filter(Boolean);
-      if (p10.length) keys10List = p10;
-    }
-  } catch (e) {}
-}
-
 function getKeyTierInfo(key) {
   if (!key) return { tier: 0, maxAllowed: 2, isPremium: false };
   const clean = key.trim();
@@ -105,6 +64,75 @@ function getKeyTierInfo(key) {
   if (keys5List.includes(clean)) return { tier: 2, maxAllowed: 5, isPremium: false };
   if (keys1List.includes(clean)) return { tier: 1, maxAllowed: 1, isPremium: false };
   return { tier: 0, maxAllowed: 2, isPremium: false };
+}
+
+function getSearchLimitState() {
+  let state = {};
+  try {
+    state = JSON.parse(localStorage.getItem("binfobits_limit_state") || "{}");
+  } catch (e) {}
+  const now = Date.now();
+  const SIX_HOURS = 6 * 60 * 60 * 1000;
+
+  if (!state.windowStart || (now - state.windowStart >= SIX_HOURS)) {
+    const activeKey = state.activeKey || null;
+    const tierInfo = getKeyTierInfo(activeKey);
+    return {
+      windowStart: now,
+      count: 0,
+      activeKey: activeKey,
+      maxAllowed: tierInfo.maxAllowed
+    };
+  }
+  const tierInfo = getKeyTierInfo(state.activeKey);
+  state.maxAllowed = tierInfo.maxAllowed;
+  return state;
+}
+
+// 100% Standalone Inline Dynamic Mount for Header & Footer (Zero Network/Fetch Dependency)
+function mountHeaderAndFooterStandalone() {
+  const headerMount = document.getElementById("header-placeholder");
+  if (headerMount) {
+    headerMount.innerHTML = `
+      <header class="brand-header" id="siteBrandHeader">
+        <div class="brand-left">
+          <div class="brand-top-row">
+            <div class="brand-identity-row">
+              <div class="brand-logo-slot">
+                <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="binfobits logo">
+                  <rect x="2" y="2" width="36" height="36" rx="10" fill="#101622" stroke="var(--accent-gold)" stroke-width="2.2"/>
+                  <rect x="9" y="10" width="12" height="20" rx="3" stroke="var(--accent-gold)" stroke-width="2.2"/>
+                  <circle cx="28" cy="15" r="3" fill="#6ee7b7"/>
+                  <circle cx="28" cy="25" r="3" fill="var(--accent-gold)"/>
+                </svg>
+              </div>
+              <div class="brand-title-stack">
+                <div class="brand-title-top"><span class="brand-wordmark">binfobits</span></div>
+                <div class="brand-caption-under-title">Structured Precision AI</div>
+              </div>
+            </div>
+            <button class="settings-gear-btn" id="openSettingsBtn" onclick="openSettingsModal()" title="Settings" aria-label="Settings">⚙️</button>
+          </div>
+          <div class="brand-scope-text">
+            BINANCE USDⓈ-M PERPETUAL FUTURES STRATEGY BUILDER
+          </div>
+          <nav class="header-nav-links" id="headerNavLinks" aria-label="Header Navigation Tabs"></nav>
+        </div>
+      </header>
+    `;
+  }
+
+  const footerMount = document.getElementById("footer-placeholder");
+  if (footerMount) {
+    footerMount.innerHTML = `
+      <footer class="pro-footer main-page-footer">
+        <div class="pro-footer-copy">
+          © <span id="jsFooterYear">2026</span> <span class="brand-accent">binfobits</span> • Structured Precision AI
+        </div>
+        <nav class="pro-footer-nav" id="footerNavLinks" aria-label="Footer Navigation"></nav>
+      </footer>
+    `;
+  }
 }
 
 function renderUnifiedNavigation() {
@@ -137,6 +165,29 @@ function renderUnifiedNavigation() {
 
   renderNav("headerNavLinks");
   renderNav("footerNavLinks");
+}
+
+async function loadKeyCSVs() {
+  try {
+    const res1 = await fetch("key1.CSV");
+    if (res1.ok) {
+      const txt = await res1.text();
+      const p1 = txt.split(",").map(k => k.trim()).filter(Boolean);
+      if (p1.length) keys1List = p1;
+    }
+    const res5 = await fetch("key5.CSV");
+    if (res5.ok) {
+      const txt = await res5.text();
+      const p5 = txt.split(",").map(k => k.trim()).filter(Boolean);
+      if (p5.length) keys5List = p5;
+    }
+    const res10 = await fetch("key10.CSV");
+    if (res10.ok) {
+      const txt = await res10.text();
+      const p10 = txt.split(",").map(k => k.trim()).filter(Boolean);
+      if (p10.length) keys10List = p10;
+    }
+  } catch (e) {}
 }
 
 async function loadUsdtPairs24h() {
@@ -390,29 +441,6 @@ function verifyAndApplyKeyFromModal() {
     keyInput.value = state.activeKey || "";
     updateKeyStatusIndicator();
   }
-}
-
-function getSearchLimitState() {
-  let state = {};
-  try {
-    state = JSON.parse(localStorage.getItem("binfobits_limit_state") || "{}");
-  } catch (e) {}
-  const now = Date.now();
-  const SIX_HOURS = 6 * 60 * 60 * 1000;
-
-  if (!state.windowStart || (now - state.windowStart >= SIX_HOURS)) {
-    const activeKey = state.activeKey || null;
-    const tierInfo = getKeyTierInfo(activeKey);
-    return {
-      windowStart: now,
-      count: 0,
-      activeKey: activeKey,
-      maxAllowed: tierInfo.maxAllowed
-    };
-  }
-  const tierInfo = getKeyTierInfo(state.activeKey);
-  state.maxAllowed = tierInfo.maxAllowed;
-  return state;
 }
 
 function updateSearchLimitState(newState) {
@@ -719,28 +747,7 @@ function openBoxDetailsPage(layerIdx, symbol) {
   window.location.href = `box-details.html?symbol=${encodeURIComponent(symbol)}&box=${layerIdx}`;
 }
 
-async function mountLayoutComponents() {
-  renderBrandIdentity();
-
-  const headerMount = document.getElementById("header-placeholder");
-  if (headerMount) {
-    try {
-      const res = await fetch("header.html");
-      if (res.ok) {
-        headerMount.innerHTML = await res.text();
-        renderBrandIdentity();
-      }
-    } catch (e) {}
-  }
-
-  const footerMount = document.getElementById("footer-placeholder");
-  if (footerMount) {
-    try {
-      const res = await fetch("footer.html");
-      if (res.ok) footerMount.innerHTML = await res.text();
-    } catch (e) {}
-  }
-
+function mountModalsStandalone() {
   if (!document.getElementById("settingsModal")) {
     const modalHTML = `
       <div class="modal-backdrop" id="settingsModal">
@@ -806,14 +813,6 @@ async function mountLayoutComponents() {
     `;
     document.body.insertAdjacentHTML("beforeend", popupHTML);
   }
-
-  loadUserSettings();
-  await loadKeyCSVs();
-  await loadUsdtPairs24h();
-  renderUnifiedNavigation();
-  bindSearchAutocompleteEvents();
-  renderRecentCacheChips();
-  checkAndUpdateSearchUI();
 }
 
 function saveSettingsForm() {
@@ -827,6 +826,18 @@ function saveSettingsForm() {
   if (modal) modal.classList.remove("active");
 }
 
+async function initBinfobitsEngine() {
+  mountHeaderAndFooterStandalone();
+  mountModalsStandalone();
+  loadUserSettings();
+  await loadKeyCSVs();
+  await loadUsdtPairs24h();
+  renderUnifiedNavigation();
+  bindSearchAutocompleteEvents();
+  renderRecentCacheChips();
+  checkAndUpdateSearchUI();
+}
+
 window.addEventListener("DOMContentLoaded", () => {
-  mountLayoutComponents();
+  initBinfobitsEngine();
 });

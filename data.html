@@ -2,8 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>binfobits — Multi-Layer Data Table</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>binfobits — Multi-Layer Strategy Data Matrix</title>
+  
+  <!-- Primary SEO Meta Tags -->
+  <meta name="title" content="binfobits — Multi-Layer Strategy Data Matrix" />
+  <meta name="description" content="Comprehensive multi-layer timeframe oscillator data table for crypto futures swing trading and mean reversion setups." />
+  <meta name="keywords" content="binfobits data, crypto matrix table, binance futures data, trading timeframe analysis" />
+  <meta name="author" content="binfobits Structured Precision AI" />
+  <meta name="robots" content="index, follow" />
+  
+  <!-- Open Graph / Facebook / WhatsApp Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://kapilodi.github.io/binfobits/data.html" />
+  <meta property="og:title" content="binfobits — Multi-Layer Strategy Data Matrix" />
+  <meta property="og:description" content="Comprehensive multi-layer timeframe oscillator data table for crypto futures swing trading and mean reversion setups." />
+  <meta property="og:site_name" content="binfobits Strategy Engine" />
+  
+  <!-- Twitter Card Data -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="binfobits — Multi-Layer Strategy Data Matrix" />
+  <meta name="twitter:description" content="Comprehensive multi-layer timeframe oscillator data table for crypto futures swing trading and mean reversion setups." />
+  
+  <!-- Theme Color & Styling -->
+  <meta name="theme-color" content="#07090d" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body data-page-id="data">
@@ -68,13 +90,13 @@
             </td>
             <td><span class="pill ${status.isExpired ? 'status-expired' : 'status-active'}">${status.text}</span></td>
             <td>${l.oscPosPct.toFixed(1)}%</td>
-            <td>$${fmt(l.low)} – $${fmt(l.high)}</td>
-            <td>Mid: $${fmt(l.mid)}<br><small style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</small></td>
+            <td>$$${fmt(l.low)} – $$${fmt(l.high)}</td>
+            <td>Mid: $$${fmt(l.mid)}<br><small style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</small></td>
             <td><span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span></td>
             <td>
-              Entry: $${fmt(l.entryLow)}–$${fmt(l.entryHigh)}<br>
-              Target: <span class="${l.direction === 'short' ? 'dn' : 'up'}">$${fmt(l.t1)}–$${fmt(l.t2)}</span><br>
-              Stop: <span class="sl">$${fmt(l.sl)}</span>
+              Entry: $$${fmt(l.entryLow)}–$$${fmt(l.entryHigh)}<br>
+              Target: <span class="${l.direction === 'short' ? 'dn' : 'up'}">$$${fmt(l.t1)}–$$${fmt(l.t2)}</span><br>
+              Stop: <span class="sl">$$${fmt(l.sl)}</span>
             </td>
           </tr>
         `;
