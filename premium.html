@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>binfobits — Premium Workspace</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page-id="premium">
+  <div class="container">
+    <div id="header-placeholder"></div>
+
+    <div class="static-page-card" style="border-color: rgba(192, 132, 252, 0.45); background: linear-gradient(135deg, rgba(192, 132, 252, 0.1), var(--bg-card));">
+      <div class="static-page-title" style="color: #c084fc;">⭐ Premium Algorithmic Suite</div>
+      <p style="font-size: 0.95rem; color: var(--text-primary);">
+        Welcome to the exclusive <strong>binfobits Tier 3 / Developer Special Suite</strong>. This section delivers institutional-grade analytics, position sizing calculators, and multi-layer box confluence scanners.
+      </p>
+
+      <div style="margin-top:20px;">
+        <div class="guide-step" style="border-left-color: #c084fc;">
+          <div class="guide-step-title" style="color: #e9d5ff;">🚀 Upcoming Premium Engine Features</div>
+          <ul style="margin-left: 18px; margin-top: 6px; font-size: 0.86rem; color: var(--text-secondary);">
+            <li><strong>Automated Risk & Position Sizer:</strong> Calculates exact USDT leverage & margin allocation per trade.</li>
+            <li><strong>Multi-Timeframe Confluence Matrix:</strong> Highlights tokens with aligned long/short signals across 1h to 48h windows.</li>
+            <li><strong>Binance Orderbook Liquidity Depth Integration:</strong> Maps high-volume order wall zones to refine SL/TP.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      setTimeout(() => {
+        const state = getSearchLimitState();
+        const tierInfo = getKeyTierInfo(state.activeKey);
+        if (!tierInfo.isPremium) {
+          alert("Tier 3 Key Required to access Premium features.");
+          window.location.href = "index.html";
+        }
+      }, 100);
+    });
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// binfobits Complete Core Script (v27) - Dynamic Theme & Strict Save Settings Engine
+// binfobits Complete Core Script (v28) - Modular SPA Architecture & Dynamic Access Control
 const SYMBOL_DEFAULT = "BTCUSDT";
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
 const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
@@ -13,9 +13,28 @@ let allUsdtSymbols = [...POPULAR_FALLBACK_PAIRS];
 let lockTimerInterval = null;
 let activeSuggestIdx = -1;
 
+let keys1List = ["key1_free_101", "key1_starter_202", "key1_basic_303", "key1_tier1_404", "key1_member_2026"];
 let keys5List = ["key5_alpha_99", "key5_beta_88", "key5_gamma_77", "key5_delta_66", "key5_pro_member_2026"];
 let keys10List = ["key10_vip_11", "key10_master_22", "key10_trader_33", "key10_elite_44", "key10_premium_2026"];
 const DEV_KEY = "AzhakaRajesh";
+
+const README_SUMMARY = `binfobits is a high-precision multi-timeframe strategy builder for Binance USDⓈ-M Perpetual Futures. It features dynamic VIBGYOR theme customization, tiered access keys, dynamic box range calculation, real-time risk/reward visualizers, and cache management.`;
+
+const README_FULL_MD = `
+### 🏗️ System Architecture & Overview
+**binfobits** is built as an ultra-fast, modular Single Page Application (SPA) designed specifically for crypto futures algorithmic traders.
+
+#### 🌟 Key Architectural Features:
+* **Multi-Timeframe Box Oscillators:** Calculates high/low boundaries across 1h, 2h, 4h, 6h, 8h, 12h, 24h, and 48h windows.
+* **Tiered Access Key Control:**
+  - **Tier 1 (key1.CSV):** 1 search per 6-hour window.
+  - **Tier 2 (key5.CSV):** 5 searches per 6-hour window.
+  - **Tier 3 (key10.CSV):** 10 searches per 6-hour window + **⭐ Premium Section Access**.
+  - **Developer Key (AzhakaRajesh):** Unlimited searches & full master privileges.
+* **Dynamic VIBGYOR Theme Engine:** 8 color themes (Default Dark + 7 Rainbow spectrum variants) with instant live preview and non-destructive revert on cancel.
+* **Binance 24H Symbol Caching:** Fetches active perpetual pairs and caches them for 24 hours to ensure high API speed.
+* **Dynamic Strategy Expiry Timers:** Calculates real-time expiration per timeframe box and offers structured one-click data updates via the search engine.
+`;
 
 function getTfExpiryMs(tf) {
   const hrs = WINDOW_HOURS_MAP[tf] || 1;
@@ -33,12 +52,7 @@ function getBoxStrategyStatus(createdAt, tf) {
   const secs = Math.floor((remainingMs % 60000) / 1000);
   const hrs = Math.floor(mins / 60);
   const remMins = mins % 60;
-  let timerStr = "";
-  if (hrs > 0) {
-    timerStr = `${hrs}h ${remMins}m remaining`;
-  } else {
-    timerStr = `${remMins}m ${secs}s remaining`;
-  }
+  let timerStr = hrs > 0 ? `${hrs}h ${remMins}m remaining` : `${remMins}m ${secs}s remaining`;
   return { isExpired: false, remainingMs, text: "ACTIVE", formattedTimer: timerStr };
 }
 
@@ -62,19 +76,67 @@ function renderBrandIdentity() {
 
 async function loadKeyCSVs() {
   try {
+    const res1 = await fetch("key1.CSV");
+    if (res1.ok) {
+      const txt = await res1.text();
+      const p1 = txt.split(",").map(k => k.trim()).filter(Boolean);
+      if (p1.length) keys1List = p1;
+    }
     const res5 = await fetch("key5.CSV");
     if (res5.ok) {
       const txt = await res5.text();
-      const parsed5 = txt.split(",").map(k => k.trim()).filter(Boolean);
-      if (parsed5.length) keys5List = parsed5;
+      const p5 = txt.split(",").map(k => k.trim()).filter(Boolean);
+      if (p5.length) keys5List = p5;
     }
     const res10 = await fetch("key10.CSV");
     if (res10.ok) {
       const txt = await res10.text();
-      const parsed10 = txt.split(",").map(k => k.trim()).filter(Boolean);
-      if (parsed10.length) keys10List = parsed10;
+      const p10 = txt.split(",").map(k => k.trim()).filter(Boolean);
+      if (p10.length) keys10List = p10;
     }
   } catch (e) {}
+}
+
+function getKeyTierInfo(key) {
+  if (!key) return { tier: 0, maxAllowed: 2, isPremium: false };
+  const clean = key.trim();
+  if (clean === DEV_KEY) return { tier: 4, maxAllowed: Infinity, isPremium: true };
+  if (keys10List.includes(clean)) return { tier: 3, maxAllowed: 10, isPremium: true };
+  if (keys5List.includes(clean)) return { tier: 2, maxAllowed: 5, isPremium: false };
+  if (keys1List.includes(clean)) return { tier: 1, maxAllowed: 1, isPremium: false };
+  return { tier: 0, maxAllowed: 2, isPremium: false };
+}
+
+function renderUnifiedNavigation() {
+  const currentPage = document.body.dataset.pageId || "box";
+  const state = getSearchLimitState();
+  const tierInfo = getKeyTierInfo(state.activeKey);
+
+  const baseLinks = [
+    { id: "box", label: "Box", url: "index.html" },
+    { id: "data", label: "Data", url: "data.html" },
+    { id: "about", label: "About", url: "about.html" },
+    { id: "fund", label: "Fund", url: "fund.html" },
+    { id: "key", label: "Key", url: "key.html", special: "special-key" },
+    { id: "guide", label: "Guide", url: "guide.html", special: "special-key" }
+  ];
+
+  if (tierInfo.isPremium) {
+    baseLinks.push({ id: "premium", label: "⭐ Premium", url: "premium.html", special: "special-premium" });
+  }
+
+  const renderNav = (containerId) => {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = baseLinks.map(link => {
+      const isActive = currentPage === link.id ? "active" : "";
+      const specClass = link.special || "";
+      return `<a href="${link.url}" class="nav-link-btn ${isActive} ${specClass}">${link.label}</a>`;
+    }).join("");
+  };
+
+  renderNav("headerNavLinks");
+  renderNav("footerNavLinks");
 }
 
 async function loadUsdtPairs24h() {
@@ -186,13 +248,8 @@ function bindSearchAutocompleteEvents() {
   const menu = document.getElementById("tokenSuggestMenu");
   if (!input || !menu) return;
 
-  input.addEventListener("focus", () => {
-    renderTokenSuggestions(input.value);
-  });
-
-  input.addEventListener("input", () => {
-    renderTokenSuggestions(input.value);
-  });
+  input.addEventListener("focus", () => renderTokenSuggestions(input.value));
+  input.addEventListener("input", () => renderTokenSuggestions(input.value));
 
   input.addEventListener("keydown", (e) => {
     const items = Array.from(menu.querySelectorAll(".token-suggest-item"));
@@ -250,6 +307,13 @@ function loadUserSettings() {
 
   const themeSelect = document.getElementById("settingThemeSelect");
   if (themeSelect) themeSelect.value = settings.theme;
+
+  const keyInput = document.getElementById("settingKeyInput");
+  const state = getSearchLimitState();
+  if (keyInput) {
+    keyInput.value = state.activeKey || "";
+  }
+  updateKeyStatusIndicator();
 }
 
 function applyThemeToBody(themeName) {
@@ -261,6 +325,20 @@ function saveUserSettings(username, theme) {
   applyThemeToBody(theme);
 }
 
+function updateKeyStatusIndicator() {
+  const ind = document.getElementById("keyStatusIndicator");
+  if (!ind) return;
+  const state = getSearchLimitState();
+  if (state.activeKey) {
+    const tierInfo = getKeyTierInfo(state.activeKey);
+    ind.textContent = `Active Key: ${state.activeKey} (Tier ${tierInfo.tier} — ${tierInfo.maxAllowed === Infinity ? 'Unlimited' : tierInfo.maxAllowed + ' searches/6h'})`;
+    ind.style.color = "#6ee7b7";
+  } else {
+    ind.textContent = "Current Status: Free Plan (2 searches per 6 hours / Lucky)";
+    ind.style.color = "var(--accent-amber-soft)";
+  }
+}
+
 function openSettingsModal() {
   loadUserSettings();
   const modal = document.getElementById("settingsModal");
@@ -268,7 +346,6 @@ function openSettingsModal() {
 }
 
 function closeSettingsModal() {
-  // Reset body theme back to saved settings if not saved
   const saved = getSavedUserSettings();
   applyThemeToBody(saved.theme);
   const modal = document.getElementById("settingsModal");
@@ -282,6 +359,39 @@ function handleThemeDropdownChange() {
   }
 }
 
+function verifyAndApplyKeyFromModal() {
+  const keyInput = document.getElementById("settingKeyInput");
+  if (!keyInput) return;
+  const inputVal = keyInput.value.trim();
+  
+  if (!inputVal) {
+    const state = getSearchLimitState();
+    state.activeKey = null;
+    state.maxAllowed = 2;
+    updateSearchLimitState(state);
+    updateKeyStatusIndicator();
+    renderUnifiedNavigation();
+    alert("Reverted to Free Plan (2 searches per 6 hours).");
+    return;
+  }
+
+  const tierInfo = getKeyTierInfo(inputVal);
+  if (tierInfo.tier > 0) {
+    const state = getSearchLimitState();
+    state.activeKey = inputVal;
+    state.maxAllowed = tierInfo.maxAllowed;
+    updateSearchLimitState(state);
+    updateKeyStatusIndicator();
+    renderUnifiedNavigation();
+    alert(`Key Applied Successfully! Tier ${tierInfo.tier} — ${tierInfo.maxAllowed === Infinity ? "UNLIMITED" : tierInfo.maxAllowed + " searches per 6h"}.`);
+  } else {
+    alert("Key not matching! Maintaining previous plan.");
+    const state = getSearchLimitState();
+    keyInput.value = state.activeKey || "";
+    updateKeyStatusIndicator();
+  }
+}
+
 function getSearchLimitState() {
   let state = {};
   try {
@@ -291,22 +401,18 @@ function getSearchLimitState() {
   const SIX_HOURS = 6 * 60 * 60 * 1000;
 
   if (!state.windowStart || (now - state.windowStart >= SIX_HOURS)) {
+    const activeKey = state.activeKey || null;
+    const tierInfo = getKeyTierInfo(activeKey);
     return {
       windowStart: now,
       count: 0,
-      activeKey: state.activeKey || null,
-      maxAllowed: state.activeKey ? getMaxAllowedForKey(state.activeKey) : 2
+      activeKey: activeKey,
+      maxAllowed: tierInfo.maxAllowed
     };
   }
-  state.maxAllowed = state.activeKey ? getMaxAllowedForKey(state.activeKey) : 2;
+  const tierInfo = getKeyTierInfo(state.activeKey);
+  state.maxAllowed = tierInfo.maxAllowed;
   return state;
-}
-
-function getMaxAllowedForKey(key) {
-  if (key === DEV_KEY) return Infinity;
-  if (keys10List.includes(key)) return 10;
-  if (keys5List.includes(key)) return 5;
-  return 2;
 }
 
 function updateSearchLimitState(newState) {
@@ -353,27 +459,45 @@ function checkAndUpdateSearchUI() {
 
 function verifyAndApplyKey(inputStr) {
   const cleanKey = inputStr.trim();
-  let max = 0;
+  const tierInfo = getKeyTierInfo(cleanKey);
 
-  if (cleanKey === DEV_KEY) {
-    max = Infinity;
-  } else if (keys10List.includes(cleanKey)) {
-    max = 10;
-  } else if (keys5List.includes(cleanKey)) {
-    max = 5;
-  }
-
-  if (max > 0) {
+  if (tierInfo.tier > 0) {
     const state = getSearchLimitState();
     state.activeKey = cleanKey;
-    state.maxAllowed = max;
+    state.maxAllowed = tierInfo.maxAllowed;
     updateSearchLimitState(state);
-    alert(`Key Applied! Search limit: ${max === Infinity ? "UNLIMITED" : max + " per 6 hours"}.`);
+    renderUnifiedNavigation();
+    alert(`Key Applied! Tier ${tierInfo.tier} — Limit: ${tierInfo.maxAllowed === Infinity ? "UNLIMITED" : tierInfo.maxAllowed + " per 6 hours"}.`);
     return true;
   } else {
-    alert("Wrong Key! Please enter a valid key.");
+    alert("Key not matching! Maintaining previous plan.");
     return false;
   }
+}
+
+function handlePremiumButtonClick() {
+  const state = getSearchLimitState();
+  const tierInfo = getKeyTierInfo(state.activeKey);
+  if (tierInfo.isPremium) {
+    window.location.href = "premium.html";
+  } else {
+    openPremiumSubscriptionModal();
+  }
+}
+
+function openPremiumSubscriptionModal() {
+  const modal = document.getElementById("premiumModal");
+  if (modal) modal.classList.add("active");
+}
+
+function closePremiumSubscriptionModal() {
+  const modal = document.getElementById("premiumModal");
+  if (modal) modal.classList.remove("active");
+}
+
+function goToKeyPageFromModal() {
+  closePremiumSubscriptionModal();
+  window.location.href = "key.html";
 }
 
 function saveStrategyToCache(symbol, payload, existingCreatedAt = null) {
@@ -385,11 +509,7 @@ function saveStrategyToCache(symbol, payload, existingCreatedAt = null) {
   const createdAt = existingCreatedAt || (prevItem && prevItem.createdAt) || Date.now();
 
   cacheList = cacheList.filter(item => item.symbol !== symbol);
-  cacheList.unshift({
-    symbol,
-    createdAt,
-    payload
-  });
+  cacheList.unshift({ symbol, createdAt, payload });
   if (cacheList.length > 5) cacheList = cacheList.slice(0, 5);
   localStorage.setItem("binfobits_strategy_cache", JSON.stringify(cacheList));
   renderRecentCacheChips();
@@ -578,6 +698,23 @@ function renderStrategyUI(payload, createdAt) {
   }
 }
 
+function toggleReadmeDetail() {
+  const mount = document.getElementById("readmeContentMount");
+  const link = document.getElementById("readmeToggleLink");
+  if (!mount || !link) return;
+
+  if (link.dataset.state === "summary") {
+    mount.innerHTML = README_FULL_MD.replace(/
+/g, "<br>");
+    link.textContent = "Summary ↑";
+    link.dataset.state = "full";
+  } else {
+    mount.textContent = README_SUMMARY;
+    link.textContent = "Detail →";
+    link.dataset.state = "summary";
+  }
+}
+
 function openBoxDetailsPage(layerIdx, symbol) {
   window.location.href = `box-details.html?symbol=${encodeURIComponent(symbol)}&box=${layerIdx}`;
 }
@@ -613,11 +750,11 @@ async function mountLayoutComponents() {
             <button type="button" class="close-circle-btn" onclick="closeSettingsModal()" title="Close">✕</button>
           </div>
           <div class="setting-group">
-            <label class="setting-label" for="settingUsernameInput">1. Enter Your User Name</label>
+            <label class="setting-label" for="settingUsernameInput">1. Enter Your Name</label>
             <input type="text" id="settingUsernameInput" class="setting-input" placeholder="e.g. Kapilodi Trader" />
           </div>
           <div class="setting-group">
-            <label class="setting-label" for="settingThemeSelect">2. Select Color Theme</label>
+            <label class="setting-label" for="settingThemeSelect">2. Your Favorite Color</label>
             <select id="settingThemeSelect" class="setting-select" onchange="handleThemeDropdownChange()">
               <option value="default-dark">Default Dark Mode</option>
               <option value="rainbow-violet">Rainbow Violet</option>
@@ -629,6 +766,14 @@ async function mountLayoutComponents() {
               <option value="rainbow-red">Rainbow Red</option>
             </select>
           </div>
+          <div class="setting-group">
+            <label class="setting-label" for="settingKeyInput">3. Access Key Verification</label>
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="settingKeyInput" class="setting-input" placeholder="2 per 6 hours / Lucky" />
+              <button type="button" class="btn-gold" style="min-width:76px; height:40px; padding:0 10px;" onclick="verifyAndApplyKeyFromModal()">Apply</button>
+            </div>
+            <div class="key-status-indicator" id="keyStatusIndicator">Checking status...</div>
+          </div>
           <button type="button" class="btn-gold" style="width:100%; margin-top:8px;" onclick="saveSettingsForm()">Save Settings</button>
         </div>
       </div>
@@ -636,8 +781,36 @@ async function mountLayoutComponents() {
     document.body.insertAdjacentHTML("beforeend", modalHTML);
   }
 
+  if (!document.getElementById("premiumModal")) {
+    const popupHTML = `
+      <div class="modal-backdrop" id="premiumModal">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="modal-title">⭐ Premium Feature Notice</div>
+            <button type="button" class="close-circle-btn" onclick="closePremiumSubscriptionModal()" title="Close">✕</button>
+          </div>
+          <div class="premium-popup-card">
+            <div class="premium-popup-icon">🔒</div>
+            <div class="premium-popup-title">Tier 3 / Developer Key Required</div>
+            <div class="premium-popup-body">
+              The <strong>binfobits Premium Engine</strong> includes real-time multi-layer institutional setups, automated risk calculators, and advanced box signals.<br><br>
+              To access this page, please register a valid <strong>Tier 3 Key (key10.CSV)</strong> or <strong>Developer Key</strong> in Settings or the Key page.
+            </div>
+            <div class="premium-popup-actions">
+              <button type="button" class="btn-gold" style="width:100%;" onclick="goToKeyPageFromModal()">🔑 View Keys & Info</button>
+              <button type="button" class="btn-gold" style="width:100%; background:transparent; border:1px solid var(--border-subtle); color:var(--text-primary);" onclick="closePremiumSubscriptionModal()">Dismiss</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML("beforeend", popupHTML);
+  }
+
   loadUserSettings();
+  await loadKeyCSVs();
   await loadUsdtPairs24h();
+  renderUnifiedNavigation();
   bindSearchAutocompleteEvents();
   renderRecentCacheChips();
   checkAndUpdateSearchUI();

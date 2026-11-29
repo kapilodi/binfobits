@@ -16,7 +16,10 @@
         <input type="text" id="tokenInput" autocomplete="off" placeholder="Enter token name or key" />
         <div class="token-suggest-menu" id="tokenSuggestMenu"></div>
       </div>
-      <button type="button" class="btn-gold" id="actionBtn" onclick="handleSearchClick()">Create Strategy</button>
+      <div class="search-buttons-group">
+        <button type="button" class="btn-gold" id="actionBtn" onclick="handleSearchClick()">Create Strategy</button>
+        <button type="button" class="btn-premium-inline" onclick="handlePremiumButtonClick()">⭐ Premium</button>
+      </div>
     </div>
 
     <div class="recent-cache-bar" id="recentCacheMount" style="display:none;"></div>
@@ -31,8 +34,13 @@
     <div class="box-ribbon" id="boxRibbonMount"></div>
 
     <div class="readme-showcase">
-      <div class="readme-badge">README OVERVIEW</div>
-      <div class="readme-content">Discover multi-timeframe box range strategies for Binance USDⓈ-M Perpetual Futures. Select any timeframe box for detailed trade plans.</div>
+      <div class="readme-top-bar">
+        <div class="readme-badge">System Architecture & Overview</div>
+        <button type="button" class="readme-toggle-link" id="readmeToggleLink" data-state="summary" onclick="toggleReadmeDetail()">Detail →</button>
+      </div>
+      <div class="readme-content" id="readmeContentMount">
+        binfobits is a high-precision multi-timeframe strategy builder for Binance USDⓈ-M Perpetual Futures. It features dynamic VIBGYOR theme customization, tiered access keys, dynamic box range calculation, real-time risk/reward visualizers, and cache management.
+      </div>
     </div>
 
     <div id="footer-placeholder"></div>
