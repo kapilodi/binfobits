@@ -7,28 +7,53 @@
 
   <!-- Primary SEO Meta Tags -->
   <meta name="title" content="binfobits — Premium Institutional Suite" />
-  <meta name="description" content="Exclusive Tier 3 & Developer access page featuring institutional risk models and multi-layer crypto signals." />
-  <meta name="keywords" content="binfobits premium, tier 3 key, institutional crypto signals, crypto position sizer" />
+  <meta name="description" content="Exclusive Tier 3 access page featuring institutional risk models and multi-layer crypto signals." />
+  <meta name="keywords" content="binfobits premium, tier 3, institutional crypto signals, crypto position sizer" />
   <meta name="author" content="binfobits Structured Precision AI" />
   <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://kapilodi.github.io/binfobits/premium.html" />
 
   <!-- Open Graph / Facebook / WhatsApp Social Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://kapilodi.github.io/binfobits/premium.html" />
   <meta property="og:title" content="binfobits — Premium Institutional Suite" />
-  <meta property="og:description" content="Exclusive Tier 3 & Developer access page featuring institutional risk models and multi-layer crypto signals." />
+  <meta property="og:description" content="Exclusive Tier 3 access page featuring institutional risk models and multi-layer crypto signals." />
   <meta property="og:site_name" content="binfobits Strategy Engine" />
 
   <!-- Twitter Card Data -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="binfobits — Premium Institutional Suite" />
-  <meta name="twitter:description" content="Exclusive Tier 3 & Developer access page featuring institutional risk models and multi-layer crypto signals." />
+  <meta name="twitter:description" content="Exclusive Tier 3 access page featuring institutional risk models and multi-layer crypto signals." />
 
-  <!-- Theme Color & Versioned Styling -->
+  <!-- Theme Color, Pre-Paint Theme Sync & Versioned Styling -->
   <meta name="theme-color" content="#07090d" />
-  <link rel="stylesheet" href="styles.css?v=v31" />
+  <script>
+    (function() {
+      try {
+        document.documentElement.classList.add("no-transition");
+        var raw = localStorage.getItem("binfobits_user_settings");
+        var theme = "default-dark";
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.theme) theme = parsed.theme;
+        }
+        document.documentElement.dataset.theme = theme;
+        window.__binfobitsPrePaintTheme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=v33" />
 </head>
 <body data-page-id="premium">
+  <script>
+    (function() {
+      try {
+        document.body.classList.add("no-transition");
+        var t = window.__binfobitsPrePaintTheme || "default-dark";
+        document.body.classList.add("theme-" + t);
+      } catch (e) {}
+    })();
+  </script>
   <div class="container">
     <header class="brand-header" id="siteBrandHeader">
       <div class="brand-left">
@@ -47,31 +72,31 @@
               <div class="brand-caption-under-title">Structured Precision AI</div>
             </div>
           </div>
-          <button class="settings-gear-btn" id="openSettingsBtn" onclick="openSettingsModal()" title="Settings" aria-label="Settings">⚙️</button>
+          <button type="button" class="settings-gear-btn" id="openSettingsBtn" onclick="openSettingsModal()" title="Settings" aria-label="Settings">⚙️</button>
         </div>
         <div class="brand-scope-text">
           BINANCE USDⓈ-M PERPETUAL FUTURES STRATEGY BUILDER
         </div>
         <nav class="header-nav-links" id="headerNavLinks" aria-label="Header Navigation Tabs">
-          <a href="index.html?v=v31" class="nav-link-btn">Box</a>
-          <a href="data.html?v=v31" class="nav-link-btn">Data</a>
-          <a href="about.html?v=v31" class="nav-link-btn">About</a>
-          <a href="fund.html?v=v31" class="nav-link-btn">Fund</a>
-          <a href="key.html?v=v31" class="nav-link-btn special-key">Key</a>
-          <a href="guide.html?v=v31" class="nav-link-btn special-key">Guide</a>
+          <a href="index.html?v=v33" class="nav-link-btn ">Box</a>
+          <a href="data.html?v=v33" class="nav-link-btn ">Data</a>
+          <a href="about.html?v=v33" class="nav-link-btn ">About</a>
+          <a href="fund.html?v=v33" class="nav-link-btn ">Fund</a>
+          <a href="key.html?v=v33" class="nav-link-btn ">Key</a>
+          <a href="guide.html?v=v33" class="nav-link-btn ">Guide</a>
         </nav>
       </div>
     </header>
 
-    <div class="static-page-card" style="border-color: rgba(192, 132, 252, 0.45); background: linear-gradient(135deg, rgba(192, 132, 252, 0.1), var(--bg-card));">
-      <div class="static-page-title" style="color: #c084fc;">⭐ Premium Algorithmic Suite</div>
+    <div class="static-page-card" style="border-color: var(--theme-btn-border); background: linear-gradient(135deg, var(--theme-btn-bg), var(--bg-card));">
+      <div class="static-page-title">⭐ Premium Algorithmic Suite</div>
       <p style="font-size: 0.95rem; color: var(--text-primary);">
-        Welcome to the exclusive <strong>binfobits Tier 3 / Developer Special Suite</strong>. This section delivers institutional-grade analytics, position sizing calculators, and multi-layer box confluence scanners.
+        Welcome to the exclusive <strong>binfobits Tier 3 Special Suite</strong>. This section delivers institutional-grade analytics, position sizing calculators, and multi-layer box confluence scanners.
       </p>
 
       <div style="margin-top:20px;">
-        <div class="guide-step" style="border-left-color: #c084fc;">
-          <div class="guide-step-title" style="color: #e9d5ff;">🚀 Upcoming Premium Engine Features</div>
+        <div class="guide-step">
+          <div class="guide-step-title">🚀 Upcoming Premium Engine Features</div>
           <ul style="margin-left: 18px; margin-top: 6px; font-size: 0.86rem; color: var(--text-secondary);">
             <li><strong>Automated Risk & Position Sizer:</strong> Calculates exact USDT leverage & margin allocation per trade.</li>
             <li><strong>Multi-Timeframe Confluence Matrix:</strong> Highlights tokens with aligned long/short signals across 1h to 48h windows.</li>
@@ -86,27 +111,27 @@
         © <span id="jsFooterYear">2026</span> <span class="brand-accent">binfobits</span> • Structured Precision AI
       </div>
       <nav class="pro-footer-nav" id="footerNavLinks" aria-label="Footer Navigation">
-        <a href="index.html?v=v31" class="nav-link-btn">Box</a>
-        <a href="data.html?v=v31" class="nav-link-btn">Data</a>
-        <a href="about.html?v=v31" class="nav-link-btn">About</a>
-        <a href="fund.html?v=v31" class="nav-link-btn">Fund</a>
-        <a href="key.html?v=v31" class="nav-link-btn special-key">Key</a>
-        <a href="guide.html?v=v31" class="nav-link-btn special-key">Guide</a>
+        <a href="index.html?v=v33" class="nav-link-btn ">Box</a>
+        <a href="data.html?v=v33" class="nav-link-btn ">Data</a>
+        <a href="about.html?v=v33" class="nav-link-btn ">About</a>
+        <a href="fund.html?v=v33" class="nav-link-btn ">Fund</a>
+        <a href="key.html?v=v33" class="nav-link-btn ">Key</a>
+        <a href="guide.html?v=v33" class="nav-link-btn ">Guide</a>
       </nav>
     </footer>
   </div>
 
-  <script src="app.js?v=v31"></script>
+  <script src="app.js?v=v33"></script>
   <script>
     window.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => {
-        const state = getSearchLimitState();
+        const state = getCreateStrategyLimitState();
         const tierInfo = getKeyTierInfo(state.activeKey);
         if (!tierInfo.isPremium) {
-          alert("Tier 3 Key Required to access Premium features.");
+          showBinfobitsToast("Tier 3 access required for Premium features.");
           window.location.href = `index.html?v=${BUILD_VERSION}`;
         }
-      }, 100);
+      }, 110);
     });
   </script>
 </body>

@@ -1,6 +1,7 @@
-// binfobits Complete Core Script (v32) - Fixes for Pairs Autocomplete, Strategy Builder, Settings Modal, Nav & Key Page
-const BUILD_VERSION = "v32";
+// binfobits Complete Core Script (v33)
+const BUILD_VERSION = "v33";
 const SYMBOL_DEFAULT = "BTCUSDT";
+const FIRST_RUN_BONUS_PAIRS = ["BTCUSDT", "ETHUSDT", "BNBUSDT"];
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
 const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
 const POPULAR_FALLBACK_PAIRS = [
@@ -15,9 +16,9 @@ let allUsdtSymbols = [...POPULAR_FALLBACK_PAIRS];
 let lockTimerInterval = null;
 let activeSuggestIdx = -1;
 
-let keys1List = ["key1_free_101", "key1_starter_202", "key1_basic_303", "key1_tier1_404", "key1_member_2026"];
-let keys5List = ["key5_alpha_99", "key5_beta_88", "key5_gamma_77", "key5_delta_66", "key5_pro_member_2026"];
-let keys10List = ["key10_vip_11", "key10_master_22", "key10_trader_33", "key10_elite_44", "key10_premium_2026"];
+let tier1KeysList = ["key1_free_101", "key1_starter_202", "key1_basic_303", "key1_tier1_404", "key1_member_2026"];
+let tier2KeysList = ["key5_alpha_99", "key5_beta_88", "key5_gamma_77", "key5_delta_66", "key5_pro_member_2026"];
+let tier3KeysList = ["key10_vip_11", "key10_master_22", "key10_trader_33", "key10_elite_44", "key10_premium_2026"];
 const DEV_KEY = "AzhakaRajesh";
 
 const README_SUMMARY = `binfobits is a high-precision multi-timeframe strategy builder for Binance USDⓈ-M Perpetual Futures. It features dynamic VIBGYOR theme customization, tiered access keys, dynamic box range calculation, real-time risk/reward visualizers, and cache management.`;
@@ -28,11 +29,40 @@ const README_FULL_MD = `
 
 #### 🌟 Key Architectural Features:
 * **Multi-Timeframe Box Oscillators:** Calculates high/low boundaries across 1h, 2h, 4h, 6h, 8h, 12h, 24h, and 48h windows.
-* **Tiered Access Key Control:** Supports rolling 6-hour search quotas and premium unlocks via access keys.
-* **Dynamic VIBGYOR Theme Engine:** 8 color themes (Default Dark + 7 Rainbow spectrum variants) with instant live preview and non-destructive revert on cancel.
-* **Binance 24H Symbol Caching:** Fetches active perpetual pairs on first load and caches them for 24 hours to ensure high API speed.
-* **Dynamic Strategy Expiry Timers:** Calculates real-time expiration per timeframe box and offers structured one-click data updates via the search engine.
+* **Tiered Create Strategy Limit Control:** Supports rolling 6-hour strategy creation limits (Free: 2, Tier 1: 4, Tier 2: 5, Tier 3: 8) and premium unlocks via access keys.
+* **Dynamic VIBGYOR Theme Engine:** 8 color themes (Default Dark + 7 Rainbow spectrum variants) with instant pre-paint application and non-destructive revert on cancel.
+* **Binance 24H Symbol Caching:** Fetches active perpetual pairs on first visit and caches them for 24 hours to ensure high API speed.
+* **Dynamic Strategy Expiry Timers:** Calculates real-time expiration per timeframe box and offers structured one-click data updates via the strategy builder.
 `;
+
+function showBinfobitsToast(message, title = "binfobits") {
+  let container = document.getElementById("binfobitsToastContainer");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "binfobitsToastContainer";
+    container.className = "binfobits-toast-container";
+    document.body.appendChild(container);
+  }
+  const toast = document.createElement("div");
+  toast.className = "binfobits-toast";
+  toast.innerHTML = `<span class="binfobits-toast-brand">${title}</span><span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateY(6px)";
+    toast.style.transition = "all 0.25s ease";
+    setTimeout(() => toast.remove(), 260);
+  }, 3400);
+}
+
+function releaseNoTransition() {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      document.body.classList.remove("no-transition");
+      document.documentElement.classList.remove("no-transition");
+    });
+  });
+}
 
 async function syncCacheWithBuildVersion() {
   try {
@@ -74,17 +104,18 @@ function getBoxStrategyStatus(createdAt, tf) {
   return { isExpired: false, remainingMs, text: "ACTIVE", formattedTimer: timerStr };
 }
 
+// Free: 2, Tier 1: 4, Tier 2: 5, Tier 3: 8, Dev: Unlimited
 function getKeyTierInfo(key) {
-  if (!key) return { tier: 0, maxAllowed: 2, isPremium: false };
+  if (!key) return { tier: 0, label: "Free", maxAllowed: 2, isPremium: false };
   const clean = key.trim();
-  if (clean === DEV_KEY) return { tier: 4, maxAllowed: Infinity, isPremium: true };
-  if (keys10List.includes(clean)) return { tier: 3, maxAllowed: 10, isPremium: true };
-  if (keys5List.includes(clean)) return { tier: 2, maxAllowed: 5, isPremium: false };
-  if (keys1List.includes(clean)) return { tier: 1, maxAllowed: 1, isPremium: false };
-  return { tier: 0, maxAllowed: 2, isPremium: false };
+  if (clean === DEV_KEY) return { tier: 4, label: "Developer", maxAllowed: Infinity, isPremium: true };
+  if (tier3KeysList.includes(clean)) return { tier: 3, label: "Tier 3", maxAllowed: 8, isPremium: true };
+  if (tier2KeysList.includes(clean)) return { tier: 2, label: "Tier 2", maxAllowed: 5, isPremium: false };
+  if (tier1KeysList.includes(clean)) return { tier: 1, label: "Tier 1", maxAllowed: 4, isPremium: false };
+  return { tier: 0, label: "Free", maxAllowed: 2, isPremium: false };
 }
 
-function getSearchLimitState() {
+function getCreateStrategyLimitState() {
   let state = {};
   try {
     state = JSON.parse(localStorage.getItem("binfobits_limit_state") || "{}");
@@ -105,6 +136,21 @@ function getSearchLimitState() {
   const tierInfo = getKeyTierInfo(state.activeKey);
   state.maxAllowed = tierInfo.maxAllowed;
   return state;
+}
+
+const getSearchLimitState = getCreateStrategyLimitState;
+
+function formatPairButtonLabel(symbol) {
+  const clean = String(symbol || SYMBOL_DEFAULT).toUpperCase().trim();
+  return clean.slice(0, 11);
+}
+
+function updateActivePairBadge(symbol) {
+  const clean = String(symbol || currentSymbol || SYMBOL_DEFAULT).toUpperCase().trim();
+  const btn = document.getElementById("activePairBtn");
+  if (!btn) return;
+  btn.textContent = formatPairButtonLabel(clean);
+  btn.title = `${clean} (Click to load strategy)`;
 }
 
 function ensureHeaderAndFooterHydrated() {
@@ -182,13 +228,13 @@ function ensureHeaderAndFooterHydrated() {
   }
 }
 
-// Replaces nav links cleanly via innerHTML; no special styling on Key or Guide
+// Excludes current page link from navigation buttons; applies theme to Premium button
 function renderUnifiedNavigation() {
   const currentPage = document.body.dataset.pageId || "box";
-  const state = getSearchLimitState();
+  const state = getCreateStrategyLimitState();
   const tierInfo = getKeyTierInfo(state.activeKey);
 
-  const baseLinks = [
+  const navItems = [
     { id: "box", label: "Box", url: `index.html?v=${BUILD_VERSION}` },
     { id: "data", label: "Data", url: `data.html?v=${BUILD_VERSION}` },
     { id: "about", label: "About", url: `about.html?v=${BUILD_VERSION}` },
@@ -198,14 +244,16 @@ function renderUnifiedNavigation() {
   ];
 
   if (tierInfo.isPremium) {
-    baseLinks.push({ id: "premium", label: "⭐ Premium", url: `premium.html?v=${BUILD_VERSION}`, special: "special-premium" });
+    navItems.push({ id: "premium", label: "⭐ Premium", url: `premium.html?v=${BUILD_VERSION}`, special: "special-premium" });
   }
 
-  const navHtml = baseLinks.map(link => {
-    const isActive = currentPage === link.id ? "active" : "";
-    const specClass = link.special || "";
-    return `<a href="${link.url}" class="nav-link-btn ${isActive} ${specClass}">${link.label}</a>`;
-  }).join("");
+  const navHtml = navItems
+    .filter(link => link.id !== currentPage)
+    .map(link => {
+      const specClass = link.special || "";
+      return `<a href="${link.url}" class="nav-link-btn ${specClass}">${link.label}</a>`;
+    })
+    .join("");
 
   const renderNav = (containerId) => {
     const el = document.getElementById(containerId);
@@ -217,28 +265,25 @@ function renderUnifiedNavigation() {
   renderNav("footerNavLinks");
 }
 
-async function loadKeyCSVs() {
-  try {
-    const res1 = await fetch(`key1.CSV?v=${BUILD_VERSION}`);
-    if (res1.ok) {
-      const txt = await res1.text();
-      const p1 = txt.split(",").map(k => k.trim()).filter(Boolean);
-      if (p1.length) keys1List = p1;
-    }
-    const res5 = await fetch(`key5.CSV?v=${BUILD_VERSION}`);
-    if (res5.ok) {
-      const txt = await res5.text();
-      const p5 = txt.split(",").map(k => k.trim()).filter(Boolean);
-      if (p5.length) keys5List = p5;
-    }
-    const res10 = await fetch(`key10.CSV?v=${BUILD_VERSION}`);
-    if (res10.ok) {
-      const txt = await res10.text();
-      const p10 = txt.split(",").map(k => k.trim()).filter(Boolean);
-      if (p10.length) keys10List = p10;
-    }
-  } catch (e) {}
+async function loadTierCSVs() {
+  const files = [
+    { file: "Tier1.CSV", setter: arr => { tier1KeysList = arr; } },
+    { file: "Tier2.CSV", setter: arr => { tier2KeysList = arr; } },
+    { file: "Tier3.CSV", setter: arr => { tier3KeysList = arr; } }
+  ];
+  await Promise.allSettled(files.map(async item => {
+    try {
+      const res = await fetch(`${item.file}?v=${BUILD_VERSION}`);
+      if (res.ok) {
+        const txt = await res.text();
+        const parsed = txt.split(",").map(k => k.trim()).filter(Boolean);
+        if (parsed.length) item.setter(parsed);
+      }
+    } catch (e) {}
+  }));
 }
+
+const loadKeyCSVs = loadTierCSVs;
 
 // Fetches Binance USD-M Futures perpetual pairs on first visit and caches for 24 hours
 async function loadUsdtPairs24h() {
@@ -436,7 +481,7 @@ function loadUserSettings() {
   if (themeSelect) themeSelect.value = settings.theme;
 
   const keyInput = document.getElementById("settingKeyInput");
-  const state = getSearchLimitState();
+  const state = getCreateStrategyLimitState();
   if (keyInput) {
     keyInput.value = state.activeKey || "";
   }
@@ -445,7 +490,9 @@ function loadUserSettings() {
 
 function applyThemeToBody(themeName) {
   const validTheme = themeName || "default-dark";
-  document.body.className = `theme-${validTheme}`;
+  const hasNoTransition = document.body.classList.contains("no-transition");
+  document.body.className = hasNoTransition ? `theme-${validTheme} no-transition` : `theme-${validTheme}`;
+  document.documentElement.dataset.theme = validTheme;
 }
 
 function saveUserSettings(username, theme) {
@@ -456,13 +503,14 @@ function saveUserSettings(username, theme) {
 function updateKeyStatusIndicator() {
   const ind = document.getElementById("keyStatusIndicator");
   if (!ind) return;
-  const state = getSearchLimitState();
-  if (state.activeKey) {
-    const tierInfo = getKeyTierInfo(state.activeKey);
-    ind.textContent = `Active Key: ${state.activeKey} (Tier ${tierInfo.tier} — ${tierInfo.maxAllowed === Infinity ? 'Unlimited' : tierInfo.maxAllowed + ' searches/6h'})`;
+  const state = getCreateStrategyLimitState();
+  const tierInfo = getKeyTierInfo(state.activeKey);
+  if (state.activeKey && tierInfo.tier > 0) {
+    const limitLabel = tierInfo.maxAllowed === Infinity ? "Unlimited" : `${tierInfo.maxAllowed} strategies/6h`;
+    ind.textContent = `Active Key: ${tierInfo.label} (${limitLabel})`;
     ind.style.color = "#6ee7b7";
   } else {
-    ind.textContent = "Current Status: Free Plan (2 searches per 6 hours / Lucky)";
+    ind.textContent = "Current Plan: Free (2 strategies per 6 hours)";
     ind.style.color = "var(--accent-amber-soft)";
   }
 }
@@ -494,50 +542,77 @@ function handleThemeDropdownChange() {
   }
 }
 
+function clearTokenInputToDefault() {
+  const input = document.getElementById("tokenInput");
+  if (input) {
+    input.value = "";
+    input.placeholder = "Enter token name or key";
+  }
+  const menu = document.getElementById("tokenSuggestMenu");
+  if (menu) menu.classList.remove("open");
+}
+
+function applyKeyValue(rawVal, fromSearchInput = false) {
+  const cleanKey = String(rawVal || "").trim();
+  const state = getCreateStrategyLimitState();
+
+  if (!cleanKey) {
+    state.activeKey = null;
+    state.maxAllowed = 2;
+    updateCreateStrategyLimitState(state);
+    updateKeyStatusIndicator();
+    renderUnifiedNavigation();
+    if (fromSearchInput) clearTokenInputToDefault();
+    showBinfobitsToast("Free plan active (2 strategies per 6 hours).");
+    return false;
+  }
+
+  const tierInfo = getKeyTierInfo(cleanKey);
+  if (tierInfo.tier > 0) {
+    state.activeKey = cleanKey;
+    state.maxAllowed = tierInfo.maxAllowed;
+    updateCreateStrategyLimitState(state);
+    updateKeyStatusIndicator();
+    renderUnifiedNavigation();
+    if (fromSearchInput) clearTokenInputToDefault();
+    const limitTxt = tierInfo.maxAllowed === Infinity ? "Unlimited" : `${tierInfo.maxAllowed} per 6 hours`;
+    showBinfobitsToast(`${tierInfo.label} verified — Create strategy limit: ${limitTxt}.`);
+    return true;
+  }
+
+  // Invalid key: revert to Free privileges immediately
+  state.activeKey = null;
+  state.maxAllowed = 2;
+  updateCreateStrategyLimitState(state);
+  updateKeyStatusIndicator();
+  renderUnifiedNavigation();
+  if (fromSearchInput) clearTokenInputToDefault();
+  showBinfobitsToast("Invalid key. Reverted to Free privileges (2 strategies per 6 hours).");
+  return false;
+}
+
 function verifyAndApplyKeyFromModal() {
   const keyInput = document.getElementById("settingKeyInput");
   if (!keyInput) return;
-  const inputVal = keyInput.value.trim();
-
-  if (!inputVal) {
-    const state = getSearchLimitState();
-    state.activeKey = null;
-    state.maxAllowed = 2;
-    updateSearchLimitState(state);
-    updateKeyStatusIndicator();
-    renderUnifiedNavigation();
-    alert("Reverted to Free Plan (2 searches per 6 hours).");
-    return;
-  }
-
-  const tierInfo = getKeyTierInfo(inputVal);
-  if (tierInfo.tier > 0) {
-    const state = getSearchLimitState();
-    state.activeKey = inputVal;
-    state.maxAllowed = tierInfo.maxAllowed;
-    updateSearchLimitState(state);
-    updateKeyStatusIndicator();
-    renderUnifiedNavigation();
-    alert(`Key Applied Successfully! Tier ${tierInfo.tier} — ${tierInfo.maxAllowed === Infinity ? "UNLIMITED" : tierInfo.maxAllowed + " searches per 6h"}.`);
-  } else {
-    alert("Key not matching! Maintaining previous plan.");
-    const state = getSearchLimitState();
-    keyInput.value = state.activeKey || "";
-    updateKeyStatusIndicator();
+  const ok = applyKeyValue(keyInput.value.trim(), false);
+  if (!ok) {
+    keyInput.value = "";
   }
 }
 
-function updateSearchLimitState(newState) {
+function updateCreateStrategyLimitState(newState) {
   localStorage.setItem("binfobits_limit_state", JSON.stringify(newState));
   checkAndUpdateSearchUI();
 }
+
+const updateSearchLimitState = updateCreateStrategyLimitState;
 
 function checkAndUpdateSearchUI() {
   const searchInput = document.getElementById("tokenInput");
   const actionBtn = document.getElementById("actionBtn");
   if (!searchInput || !actionBtn) return;
 
-  const state = getSearchLimitState();
+  const state = getCreateStrategyLimitState();
   const SIX_HOURS = 6 * 60 * 60 * 1000;
 
   if (state.count >= state.maxAllowed && state.maxAllowed !== Infinity) {
@@ -551,7 +626,7 @@ function checkAndUpdateSearchUI() {
         clearInterval(lockTimerInterval);
         state.count = 0;
         state.windowStart = Date.now();
-        updateSearchLimitState(state);
+        updateCreateStrategyLimitState(state);
       } else {
         const hrs = Math.floor(curRem / 3600000);
         const mins = Math.floor((curRem % 3600000) / 60000);
@@ -565,30 +640,18 @@ function checkAndUpdateSearchUI() {
     if (lockTimerInterval) clearInterval(lockTimerInterval);
     actionBtn.disabled = false;
     actionBtn.textContent = "Create Strategy";
-    searchInput.placeholder = "Enter token name or key";
+    if (!searchInput.value) {
+      searchInput.placeholder = "Enter token name or key";
+    }
   }
 }
 
 function verifyAndApplyKey(inputStr) {
-  const cleanKey = inputStr.trim();
-  const tierInfo = getKeyTierInfo(cleanKey);
-
-  if (tierInfo.tier > 0) {
-    const state = getSearchLimitState();
-    state.activeKey = cleanKey;
-    state.maxAllowed = tierInfo.maxAllowed;
-    updateSearchLimitState(state);
-    renderUnifiedNavigation();
-    alert(`Key Applied! Tier ${tierInfo.tier} — Limit: ${tierInfo.maxAllowed === Infinity ? "UNLIMITED" : tierInfo.maxAllowed + " per 6 hours"}.`);
-    return true;
-  } else {
-    alert("Key not matching! Maintaining previous plan.");
-    return false;
-  }
+  return applyKeyValue(inputStr, true);
 }
 
 function handlePremiumButtonClick() {
-  const state = getSearchLimitState();
+  const state = getCreateStrategyLimitState();
   const tierInfo = getKeyTierInfo(state.activeKey);
   if (tierInfo.isPremium) {
     window.location.href = `premium.html?v=${BUILD_VERSION}`;
@@ -658,7 +721,7 @@ function renderRecentCacheChips() {
   }
   mount.style.display = "flex";
   mount.innerHTML = `
-    <span class="recent-cache-lbl">Recent 5:</span>
+    <span class="recent-cache-lbl">Last 5 Strategy:</span>
     <div class="recent-chips-grid">
       ${cacheList.map(item => `
         <button type="button" class="recent-chip" onclick="loadCachedStrategyDirect('${item.symbol}')">${item.symbol}</button>
@@ -672,6 +735,7 @@ function loadCachedStrategyDirect(symbol) {
   if (item) {
     currentSymbol = item.symbol;
     currentLayersData = item.payload.layers;
+    updateActivePairBadge(item.symbol);
     renderStrategyUI(item.payload, item.createdAt);
   }
 }
@@ -753,12 +817,41 @@ function buildStrategyPayloadFromKlines(cleanSymbol, rawKlines, isFallback = fal
   return { symbol: cleanSymbol, lastPrice, layers, isFallback };
 }
 
+async function computeStrategyPayload(cleanSymbol) {
+  let rawKlines;
+  let usedFallback = false;
+  try {
+    rawKlines = await fetchBinanceKlines(cleanSymbol, "1h", 120);
+  } catch (err) {
+    rawKlines = buildFallbackKlines(cleanSymbol);
+    usedFallback = true;
+  }
+  return buildStrategyPayloadFromKlines(cleanSymbol, rawKlines, usedFallback);
+}
+
+// First-run bonus loads BTCUSDT, ETHUSDT, BNBUSDT into Last 5 Strategy without charging quota
+async function runFirstRunBonusIfNeeded() {
+  const bonusDone = localStorage.getItem("binfobits_first_run_bonus_v33");
+  if (bonusDone === "1") return;
+
+  const now = Date.now();
+  const orderedPairs = ["BNBUSDT", "ETHUSDT", "BTCUSDT"];
+  for (let i = 0; i < orderedPairs.length; i++) {
+    const sym = orderedPairs[i];
+    const payload = await computeStrategyPayload(sym);
+    saveStrategyToCache(sym, payload, now - (orderedPairs.length - i) * 1000);
+  }
+  try {
+    localStorage.setItem("binfobits_first_run_bonus_v33", "1");
+  } catch (e) {}
+}
+
 async function generateFromBinance(symbolInput, forceRefresh = false) {
   const rawTrimmed = String(symbolInput || "").trim();
   if (!rawTrimmed) return;
 
   if (rawTrimmed.startsWith("key") || rawTrimmed === DEV_KEY) {
-    await loadKeyCSVs();
+    await loadTierCSVs();
     verifyAndApplyKey(rawTrimmed);
     return;
   }
@@ -773,13 +866,14 @@ async function generateFromBinance(symbolInput, forceRefresh = false) {
   if (cached && !forceRefresh) {
     currentSymbol = cached.symbol;
     currentLayersData = cached.payload.layers;
+    updateActivePairBadge(cached.symbol);
     renderStrategyUI(cached.payload, cached.createdAt);
     return;
   }
 
-  const state = getSearchLimitState();
+  const state = getCreateStrategyLimitState();
   if (state.count >= state.maxAllowed && state.maxAllowed !== Infinity) {
-    alert("6-Hour Search Limit reached. Enter a valid Key to unlock more searches.");
+    showBinfobitsToast("6-hour create strategy limit reached. Enter a valid key to continue.");
     return;
   }
 
@@ -788,28 +882,22 @@ async function generateFromBinance(symbolInput, forceRefresh = false) {
     statusText.textContent = `Building strategy for ${cleanSymbol}...`;
   }
 
-  let rawKlines;
-  let usedFallback = false;
-  try {
-    rawKlines = await fetchBinanceKlines(cleanSymbol, "1h", 120);
-  } catch (err) {
-    rawKlines = buildFallbackKlines(cleanSymbol);
-    usedFallback = true;
-  }
-
-  const payload = buildStrategyPayloadFromKlines(cleanSymbol, rawKlines, usedFallback);
+  const payload = await computeStrategyPayload(cleanSymbol);
   const createdAt = Date.now();
   currentSymbol = cleanSymbol;
   currentLayersData = payload.layers;
 
   state.count += 1;
-  updateSearchLimitState(state);
+  updateCreateStrategyLimitState(state);
 
   saveStrategyToCache(cleanSymbol, payload, createdAt);
+  updateActivePairBadge(cleanSymbol);
   renderStrategyUI(payload, createdAt);
 }
 
 function renderStrategyUI(payload, createdAt) {
+  updateActivePairBadge(payload.symbol);
+
   const localTimeStr = new Date(createdAt || Date.now()).toLocaleString(undefined, {
     year: "numeric", month: "short", day: "2-digit",
     hour: "2-digit", minute: "2-digit", second: "2-digit",
@@ -907,7 +995,7 @@ function mountModalsStandalone() {
           <div class="setting-group">
             <label class="setting-label" for="settingKeyInput">3. Access Key Verification</label>
             <div style="display:flex; gap:6px;">
-              <input type="text" id="settingKeyInput" class="setting-input" placeholder="2 per 6 hours / Lucky" />
+              <input type="text" id="settingKeyInput" class="setting-input" placeholder="Free: 2 strategies per 6 hours" />
               <button type="button" class="btn-gold" style="min-width:76px; height:40px; padding:0 10px;" onclick="verifyAndApplyKeyFromModal()">Apply</button>
             </div>
             <div class="key-status-indicator" id="keyStatusIndicator">Checking status...</div>
@@ -929,7 +1017,7 @@ function mountModalsStandalone() {
           </div>
           <div class="premium-popup-card">
             <div class="premium-popup-icon">🔒</div>
-            <div class="premium-popup-title">Tier 3 / Developer Key Required</div>
+            <div class="premium-popup-title">Tier 3 Access Required</div>
             <div class="premium-popup-body">
               The <strong>binfobits Premium Engine</strong> includes real-time multi-layer institutional setups, automated risk calculators, and advanced box signals.<br><br>
               To access this page, please register a valid <strong>Tier 3 Key</strong> in Settings or the Key page.
@@ -954,6 +1042,7 @@ function saveSettingsForm() {
 
   saveUserSettings(username, theme);
   closeSettingsModal();
+  showBinfobitsToast("Settings saved.");
 }
 
 async function initBinfobitsEngine() {
@@ -963,10 +1052,13 @@ async function initBinfobitsEngine() {
   loadUserSettings();
   renderUnifiedNavigation();
   bindSearchAutocompleteEvents();
+  await runFirstRunBonusIfNeeded();
   renderRecentCacheChips();
+  updateActivePairBadge(currentSymbol);
   checkAndUpdateSearchUI();
-  await Promise.allSettled([loadKeyCSVs(), loadUsdtPairs24h()]);
+  await Promise.allSettled([loadTierCSVs(), loadUsdtPairs24h()]);
   renderUnifiedNavigation();
+  releaseNoTransition();
 }
 
 window.addEventListener("DOMContentLoaded", () => {

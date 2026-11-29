@@ -11,6 +11,7 @@
   <meta name="keywords" content="about binfobits, structured precision ai, crypto futures workspace" />
   <meta name="author" content="binfobits Structured Precision AI" />
   <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://kapilodi.github.io/binfobits/about.html" />
 
   <!-- Open Graph / Facebook / WhatsApp Social Preview -->
   <meta property="og:type" content="website" />
@@ -24,11 +25,35 @@
   <meta name="twitter:title" content="binfobits — About Structured Precision AI" />
   <meta name="twitter:description" content="Learn about binfobits Structured Precision AI engine for crypto futures trading." />
 
-  <!-- Theme Color & Versioned Styling -->
+  <!-- Theme Color, Pre-Paint Theme Sync & Versioned Styling -->
   <meta name="theme-color" content="#07090d" />
-  <link rel="stylesheet" href="styles.css?v=v31" />
+  <script>
+    (function() {
+      try {
+        document.documentElement.classList.add("no-transition");
+        var raw = localStorage.getItem("binfobits_user_settings");
+        var theme = "default-dark";
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.theme) theme = parsed.theme;
+        }
+        document.documentElement.dataset.theme = theme;
+        window.__binfobitsPrePaintTheme = theme;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=v33" />
 </head>
 <body data-page-id="about">
+  <script>
+    (function() {
+      try {
+        document.body.classList.add("no-transition");
+        var t = window.__binfobitsPrePaintTheme || "default-dark";
+        document.body.classList.add("theme-" + t);
+      } catch (e) {}
+    })();
+  </script>
   <div class="container">
     <header class="brand-header" id="siteBrandHeader">
       <div class="brand-left">
@@ -47,18 +72,17 @@
               <div class="brand-caption-under-title">Structured Precision AI</div>
             </div>
           </div>
-          <button class="settings-gear-btn" id="openSettingsBtn" onclick="openSettingsModal()" title="Settings" aria-label="Settings">⚙️</button>
+          <button type="button" class="settings-gear-btn" id="openSettingsBtn" onclick="openSettingsModal()" title="Settings" aria-label="Settings">⚙️</button>
         </div>
         <div class="brand-scope-text">
           BINANCE USDⓈ-M PERPETUAL FUTURES STRATEGY BUILDER
         </div>
         <nav class="header-nav-links" id="headerNavLinks" aria-label="Header Navigation Tabs">
-          <a href="index.html?v=v31" class="nav-link-btn">Box</a>
-          <a href="data.html?v=v31" class="nav-link-btn">Data</a>
-          <a href="about.html?v=v31" class="nav-link-btn">About</a>
-          <a href="fund.html?v=v31" class="nav-link-btn">Fund</a>
-          <a href="key.html?v=v31" class="nav-link-btn special-key">Key</a>
-          <a href="guide.html?v=v31" class="nav-link-btn special-key">Guide</a>
+          <a href="index.html?v=v33" class="nav-link-btn ">Box</a>
+          <a href="data.html?v=v33" class="nav-link-btn ">Data</a>
+          <a href="fund.html?v=v33" class="nav-link-btn ">Fund</a>
+          <a href="key.html?v=v33" class="nav-link-btn ">Key</a>
+          <a href="guide.html?v=v33" class="nav-link-btn ">Guide</a>
         </nav>
       </div>
     </header>
@@ -71,15 +95,14 @@
         © <span id="jsFooterYear">2026</span> <span class="brand-accent">binfobits</span> • Structured Precision AI
       </div>
       <nav class="pro-footer-nav" id="footerNavLinks" aria-label="Footer Navigation">
-        <a href="index.html?v=v31" class="nav-link-btn">Box</a>
-        <a href="data.html?v=v31" class="nav-link-btn">Data</a>
-        <a href="about.html?v=v31" class="nav-link-btn">About</a>
-        <a href="fund.html?v=v31" class="nav-link-btn">Fund</a>
-        <a href="key.html?v=v31" class="nav-link-btn special-key">Key</a>
-        <a href="guide.html?v=v31" class="nav-link-btn special-key">Guide</a>
+        <a href="index.html?v=v33" class="nav-link-btn ">Box</a>
+        <a href="data.html?v=v33" class="nav-link-btn ">Data</a>
+        <a href="fund.html?v=v33" class="nav-link-btn ">Fund</a>
+        <a href="key.html?v=v33" class="nav-link-btn ">Key</a>
+        <a href="guide.html?v=v33" class="nav-link-btn ">Guide</a>
       </nav>
     </footer>
   </div>
-  <script src="app.js?v=v31"></script>
+  <script src="app.js?v=v33"></script>
 </body>
 </html>
