@@ -1,4 +1,4 @@
-// binfobits Complete Core Script (v29) - 100% Standalone Self-Mounting Engine with Full SEO & VIBGYOR Dynamics
+// binfobits Complete Core Script (v30) - Zero Misses Standalone SPA Engine with Full SEO & VIBGYOR Dynamics
 const SYMBOL_DEFAULT = "BTCUSDT";
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
 const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
@@ -89,7 +89,7 @@ function getSearchLimitState() {
   return state;
 }
 
-// 100% Standalone Inline Dynamic Mount for Header & Footer (Zero Network/Fetch Dependency)
+// 100% Standalone Inline Dynamic Mount for Header & Footer (Zero Fetch Dependency)
 function mountHeaderAndFooterStandalone() {
   const headerMount = document.getElementById("header-placeholder");
   if (headerMount) {

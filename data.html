@@ -90,13 +90,13 @@
             </td>
             <td><span class="pill ${status.isExpired ? 'status-expired' : 'status-active'}">${status.text}</span></td>
             <td>${l.oscPosPct.toFixed(1)}%</td>
-            <td>$$${fmt(l.low)} – $$${fmt(l.high)}</td>
-            <td>Mid: $$${fmt(l.mid)}<br><small style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</small></td>
+            <td>$${fmt(l.low)} – $${fmt(l.high)}</td>
+            <td>Mid: $${fmt(l.mid)}<br><small style="color:var(--text-muted);">Width: ${l.widthPct.toFixed(2)}%</small></td>
             <td><span class="pill ${l.direction}">${l.direction.toUpperCase()} • ~${l.prob}%</span></td>
             <td>
-              Entry: $$${fmt(l.entryLow)}–$$${fmt(l.entryHigh)}<br>
-              Target: <span class="${l.direction === 'short' ? 'dn' : 'up'}">$$${fmt(l.t1)}–$$${fmt(l.t2)}</span><br>
-              Stop: <span class="sl">$$${fmt(l.sl)}</span>
+              Entry: $${fmt(l.entryLow)}–$${fmt(l.entryHigh)}<br>
+              Target: <span class="${l.direction === 'short' ? 'dn' : 'up'}">$${fmt(l.t1)}–$${fmt(l.t2)}</span><br>
+              Stop: <span class="sl">$${fmt(l.sl)}</span>
             </td>
           </tr>
         `;

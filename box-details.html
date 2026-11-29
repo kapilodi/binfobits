@@ -130,19 +130,19 @@
         <div class="detail-grid">
           <div class="detail-box">
             <div class="detail-box-lbl">Range Low / High</div>
-            <div class="detail-box-val">$$${fmt(layer.low)} – $$${fmt(layer.high)}</div>
+            <div class="detail-box-val">$${fmt(layer.low)} – $${fmt(layer.high)}</div>
           </div>
           <div class="detail-box">
             <div class="detail-box-lbl">Entry Zone</div>
-            <div class="detail-box-val">$$${fmt(layer.entryLow)} – $$${fmt(layer.entryHigh)}</div>
+            <div class="detail-box-val">$${fmt(layer.entryLow)} – $${fmt(layer.entryHigh)}</div>
           </div>
           <div class="detail-box">
             <div class="detail-box-lbl">Target (Take Profit)</div>
-            <div class="detail-box-val up">$$${fmt(layer.t1)} (+${profitPct}%)</div>
+            <div class="detail-box-val up">$${fmt(layer.t1)} (+${profitPct}%)</div>
           </div>
           <div class="detail-box">
             <div class="detail-box-lbl">Stop Loss</div>
-            <div class="detail-box-val sl">$$${fmt(layer.sl)} (-${riskPct}%)</div>
+            <div class="detail-box-val sl">$${fmt(layer.sl)} (-${riskPct}%)</div>
           </div>
           <div class="detail-box">
             <div class="detail-box-lbl">Risk / Reward Ratio</div>
@@ -158,7 +158,7 @@
           <div class="strategy-chart-header">
             <div>
               <div class="strategy-chart-title">Strategy Price Level Visualizer</div>
-              <div class="strategy-chart-sub">Live Price: $$${fmt(payload.lastPrice)} | ${layer.label} Bounds (${status.formattedTimer})</div>
+              <div class="strategy-chart-sub">Live Price: $${fmt(payload.lastPrice)} | ${layer.label} Bounds (${status.formattedTimer})</div>
             </div>
             <div class="chart-legend-inline">
               <span><i class="leg-dot entry"></i> Entry</span>
@@ -172,13 +172,13 @@
             <line x1="0" y1="145" x2="600" y2="145" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
             
             <line x1="0" y1="30" x2="600" y2="30" stroke="#6ee7b7" stroke-width="1.8" stroke-dasharray="6,4"/>
-            <text x="590" y="24" fill="#6ee7b7" font-size="10" font-weight="bold" text-anchor="end">Target: $$${fmt(layer.t1)}</text>
+            <text x="590" y="24" fill="#6ee7b7" font-size="10" font-weight="bold" text-anchor="end">Target: $${fmt(layer.t1)}</text>
             
             <line x1="0" y1="95" x2="600" y2="95" stroke="var(--accent-gold)" stroke-width="1.8"/>
-            <text x="590" y="89" fill="var(--accent-gold)" font-size="10" font-weight="bold" text-anchor="end">Entry: $$${fmt(layer.entryHigh)}</text>
+            <text x="590" y="89" fill="var(--accent-gold)" font-size="10" font-weight="bold" text-anchor="end">Entry: $${fmt(layer.entryHigh)}</text>
             
             <line x1="0" y1="155" x2="600" y2="155" stroke="#ff4d4d" stroke-width="1.8" stroke-dasharray="6,4"/>
-            <text x="590" y="149" fill="#ff4d4d" font-size="10" font-weight="bold" text-anchor="end">SL: $$${fmt(layer.sl)}</text>
+            <text x="590" y="149" fill="#ff4d4d" font-size="10" font-weight="bold" text-anchor="end">SL: $${fmt(layer.sl)}</text>
 
             <path d="M 10 130 Q 90 150 160 105 T 310 110 T 450 80 T 580 38" fill="none" stroke="${status.isExpired ? '#ff4d4d' : 'var(--accent-gold)'}" stroke-width="2.5" opacity="0.88"/>
           </svg>
