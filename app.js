@@ -1,11 +1,12 @@
-// binfobits Complete Core Script (v31) - Duplicate-Safe DOM Hydration & Auto-Cache Version Manager
-const BUILD_VERSION = "v31";
+// binfobits Complete Core Script (v32) - Fixes for Pairs Autocomplete, Strategy Builder, Settings Modal, Nav & Key Page
+const BUILD_VERSION = "v32";
 const SYMBOL_DEFAULT = "BTCUSDT";
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
 const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
 const POPULAR_FALLBACK_PAIRS = [
   "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT",
-  "DOGEUSDT", "LINKUSDT", "AVAXUSDT", "DOTUSDT", "SUIUSDT", "NEARUSDT"
+  "DOGEUSDT", "LINKUSDT", "AVAXUSDT", "DOTUSDT", "SUIUSDT", "NEARUSDT",
+  "LTCUSDT", "TRXUSDT", "UNIUSDT", "APTUSDT", "ARBUSDT", "OPUSDT"
 ];
 
 let currentSymbol = SYMBOL_DEFAULT;
@@ -27,17 +28,12 @@ const README_FULL_MD = `
 
 #### 🌟 Key Architectural Features:
 * **Multi-Timeframe Box Oscillators:** Calculates high/low boundaries across 1h, 2h, 4h, 6h, 8h, 12h, 24h, and 48h windows.
-* **Tiered Access Key Control:**
-  - **Tier 1 (key1.CSV):** 1 search per 6-hour window.
-  - **Tier 2 (key5.CSV):** 5 searches per 6-hour window.
-  - **Tier 3 (key10.CSV):** 10 searches per 6-hour window + **⭐ Premium Section Access**.
-  - **Developer Key (AzhakaRajesh):** Unlimited searches & full master privileges.
+* **Tiered Access Key Control:** Supports rolling 6-hour search quotas and premium unlocks via access keys.
 * **Dynamic VIBGYOR Theme Engine:** 8 color themes (Default Dark + 7 Rainbow spectrum variants) with instant live preview and non-destructive revert on cancel.
-* **Binance 24H Symbol Caching:** Fetches active perpetual pairs and caches them for 24 hours to ensure high API speed.
+* **Binance 24H Symbol Caching:** Fetches active perpetual pairs on first load and caches them for 24 hours to ensure high API speed.
 * **Dynamic Strategy Expiry Timers:** Calculates real-time expiration per timeframe box and offers structured one-click data updates via the search engine.
 `;
 
-// Automatic Cache Busting & Version Sync when site version changes
 async function syncCacheWithBuildVersion() {
   try {
     const savedVersion = localStorage.getItem("binfobits_build_version");
@@ -111,7 +107,6 @@ function getSearchLimitState() {
   return state;
 }
 
-// Duplicate-safe layout hydration: preserves HTML-embedded header/footer if already mounted
 function ensureHeaderAndFooterHydrated() {
   const container = document.querySelector(".container");
   if (!container) return;
@@ -137,7 +132,7 @@ function ensureHeaderAndFooterHydrated() {
                 <div class="brand-caption-under-title">Structured Precision AI</div>
               </div>
             </div>
-            <button class="settings-gear-btn" id="openSettingsBtn" onclick="openSettingsModal()" title="Settings" aria-label="Settings">⚙️</button>
+            <button type="button" class="settings-gear-btn" id="openSettingsBtn" onclick="openSettingsModal()" title="Settings" aria-label="Settings">⚙️</button>
           </div>
           <div class="brand-scope-text">
             BINANCE USDⓈ-M PERPETUAL FUTURES STRATEGY BUILDER
@@ -151,10 +146,17 @@ function ensureHeaderAndFooterHydrated() {
     } else {
       container.insertAdjacentHTML("afterbegin", headerMarkup);
     }
-  } else if (document.querySelectorAll("#siteBrandHeader").length > 1) {
-    document.querySelectorAll("#siteBrandHeader").forEach((el, idx) => {
-      if (idx > 0) el.remove();
-    });
+  } else {
+    if (document.querySelectorAll("#siteBrandHeader").length > 1) {
+      document.querySelectorAll("#siteBrandHeader").forEach((el, idx) => {
+        if (idx > 0) el.remove();
+      });
+    }
+    const gearBtn = document.getElementById("openSettingsBtn");
+    if (gearBtn) {
+      gearBtn.setAttribute("type", "button");
+      gearBtn.setAttribute("onclick", "openSettingsModal()");
+    }
   }
 
   let footerEl = document.getElementById("siteProFooter");
@@ -180,7 +182,7 @@ function ensureHeaderAndFooterHydrated() {
   }
 }
 
-// Replaces nav links cleanly via innerHTML so links never duplicate
+// Replaces nav links cleanly via innerHTML; no special styling on Key or Guide
 function renderUnifiedNavigation() {
   const currentPage = document.body.dataset.pageId || "box";
   const state = getSearchLimitState();
@@ -191,8 +193,8 @@ function renderUnifiedNavigation() {
     { id: "data", label: "Data", url: `data.html?v=${BUILD_VERSION}` },
     { id: "about", label: "About", url: `about.html?v=${BUILD_VERSION}` },
     { id: "fund", label: "Fund", url: `fund.html?v=${BUILD_VERSION}` },
-    { id: "key", label: "Key", url: `key.html?v=${BUILD_VERSION}`, special: "special-key" },
-    { id: "guide", label: "Guide", url: `guide.html?v=${BUILD_VERSION}`, special: "special-key" }
+    { id: "key", label: "Key", url: `key.html?v=${BUILD_VERSION}` },
+    { id: "guide", label: "Guide", url: `guide.html?v=${BUILD_VERSION}` }
   ];
 
   if (tierInfo.isPremium) {
@@ -238,13 +240,20 @@ async function loadKeyCSVs() {
   } catch (e) {}
 }
 
+// Fetches Binance USD-M Futures perpetual pairs on first visit and caches for 24 hours
 async function loadUsdtPairs24h() {
   const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
   try {
     const cachedRaw = localStorage.getItem("binfobits_usdt_pairs_24h");
     if (cachedRaw) {
       const parsed = JSON.parse(cachedRaw);
-      if (parsed && parsed.version === BUILD_VERSION && Array.isArray(parsed.symbols) && parsed.symbols.length > 0 && (Date.now() - parsed.fetchedAt < TWENTY_FOUR_HOURS)) {
+      if (
+        parsed &&
+        parsed.version === BUILD_VERSION &&
+        Array.isArray(parsed.symbols) &&
+        parsed.symbols.length > 0 &&
+        (Date.now() - parsed.fetchedAt < TWENTY_FOUR_HOURS)
+      ) {
         allUsdtSymbols = parsed.symbols;
         return allUsdtSymbols;
       }
@@ -262,16 +271,19 @@ async function loadUsdtPairs24h() {
           .sort();
         if (list.length > 0) {
           allUsdtSymbols = list;
-          localStorage.setItem("binfobits_usdt_pairs_24h", JSON.stringify({
-            version: BUILD_VERSION,
-            fetchedAt: Date.now(),
-            symbols: list
-          }));
+          try {
+            localStorage.setItem("binfobits_usdt_pairs_24h", JSON.stringify({
+              version: BUILD_VERSION,
+              fetchedAt: Date.now(),
+              symbols: list
+            }));
+          } catch (e) {}
           return allUsdtSymbols;
         }
       }
     }
   } catch (e) {}
+
   return allUsdtSymbols;
 }
 
@@ -300,7 +312,7 @@ function renderTokenSuggestions(queryStr = "") {
 
   const matches = allUsdtSymbols
     .filter(sym => !q || sym.includes(q) || sym.replace("USDT", "").includes(q))
-    .slice(0, 30);
+    .slice(0, 35);
 
   positionSuggestMenu(menu, input);
   activeSuggestIdx = -1;
@@ -308,10 +320,10 @@ function renderTokenSuggestions(queryStr = "") {
   if (!matches.length) {
     menu.innerHTML = `
       <div class="token-suggest-header">
-        <span>USDT PERP PAIRS</span>
+        <span>BINANCE USDⓈ-M PERP</span>
         <span>0 MATCHES</span>
       </div>
-      <div class="token-suggest-empty">No matching USDT pair. Type token or access key.</div>
+      <div class="token-suggest-empty">No matching USDT pair. Type token symbol or press Create Strategy.</div>
     `;
     menu.classList.add("open");
     return;
@@ -319,13 +331,13 @@ function renderTokenSuggestions(queryStr = "") {
 
   menu.innerHTML = `
     <div class="token-suggest-header">
-      <span>USDT PERP PAIRS (24H CACHE)</span>
-      <span>${matches.length} SHOWN</span>
+      <span>BINANCE USDⓈ-M PERP (24H CACHE)</span>
+      <span>${matches.length} OF ${allUsdtSymbols.length}</span>
     </div>
     ${matches.map((sym, idx) => {
       const base = sym.replace("USDT", "");
       return `
-        <button type="button" class="token-suggest-item" data-idx="${idx}" data-sym="${sym}" onmousedown="selectTokenSuggestion('${sym}')">
+        <button type="button" class="token-suggest-item" data-idx="${idx}" data-sym="${sym}" onmousedown="event.preventDefault(); selectTokenSuggestion('${sym}')">
           <span><span class="token-base-code">${base}</span><span style="color:var(--text-muted);font-size:0.74rem;">/USDT</span></span>
           <span class="token-type-pill">PERP</span>
         </button>
@@ -349,8 +361,22 @@ function bindSearchAutocompleteEvents() {
   if (!input || !menu || input.dataset.bound === "1") return;
   input.dataset.bound = "1";
 
-  input.addEventListener("focus", () => renderTokenSuggestions(input.value));
-  input.addEventListener("input", () => renderTokenSuggestions(input.value));
+  const showSuggestions = async () => {
+    if (!allUsdtSymbols.length || allUsdtSymbols === POPULAR_FALLBACK_PAIRS) {
+      await loadUsdtPairs24h();
+    }
+    renderTokenSuggestions(input.value);
+  };
+
+  input.addEventListener("focus", showSuggestions);
+  input.addEventListener("click", showSuggestions);
+  input.addEventListener("input", () => {
+    if (!allUsdtSymbols.length) {
+      loadUsdtPairs24h().then(() => renderTokenSuggestions(input.value));
+    } else {
+      renderTokenSuggestions(input.value);
+    }
+  });
 
   input.addEventListener("keydown", (e) => {
     const items = Array.from(menu.querySelectorAll(".token-suggest-item"));
@@ -418,7 +444,8 @@ function loadUserSettings() {
 }
 
 function applyThemeToBody(themeName) {
-  document.body.className = `theme-${themeName}`;
+  const validTheme = themeName || "default-dark";
+  document.body.className = `theme-${validTheme}`;
 }
 
 function saveUserSettings(username, theme) {
@@ -441,16 +468,23 @@ function updateKeyStatusIndicator() {
 }
 
 function openSettingsModal() {
+  mountModalsStandalone();
   loadUserSettings();
   const modal = document.getElementById("settingsModal");
-  if (modal) modal.classList.add("active");
+  if (modal) {
+    modal.classList.add("active");
+    modal.style.display = "flex";
+  }
 }
 
 function closeSettingsModal() {
   const saved = getSavedUserSettings();
   applyThemeToBody(saved.theme);
   const modal = document.getElementById("settingsModal");
-  if (modal) modal.classList.remove("active");
+  if (modal) {
+    modal.classList.remove("active");
+    modal.style.display = "none";
+  }
 }
 
 function handleThemeDropdownChange() {
@@ -564,13 +598,20 @@ function handlePremiumButtonClick() {
 }
 
 function openPremiumSubscriptionModal() {
+  mountModalsStandalone();
   const modal = document.getElementById("premiumModal");
-  if (modal) modal.classList.add("active");
+  if (modal) {
+    modal.classList.add("active");
+    modal.style.display = "flex";
+  }
 }
 
 function closePremiumSubscriptionModal() {
   const modal = document.getElementById("premiumModal");
-  if (modal) modal.classList.remove("active");
+  if (modal) {
+    modal.classList.remove("active");
+    modal.style.display = "none";
+  }
 }
 
 function goToKeyPageFromModal() {
@@ -589,7 +630,9 @@ function saveStrategyToCache(symbol, payload, existingCreatedAt = null) {
   cacheList = cacheList.filter(item => item.symbol !== symbol);
   cacheList.unshift({ symbol, createdAt, payload });
   if (cacheList.length > 5) cacheList = cacheList.slice(0, 5);
-  localStorage.setItem("binfobits_strategy_cache", JSON.stringify(cacheList));
+  try {
+    localStorage.setItem("binfobits_strategy_cache", JSON.stringify(cacheList));
+  } catch (e) {}
   renderRecentCacheChips();
 }
 
@@ -645,22 +688,86 @@ async function fetchBinanceKlines(symbol, interval = "1h", limit = 100) {
   const url = `https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("Failed to fetch Binance FAPI data");
-  return await res.json();
+  const json = await res.json();
+  if (!Array.isArray(json) || json.length === 0) throw new Error("Empty klines response");
+  return json;
+}
+
+function buildFallbackKlines(symbol) {
+  const baseMap = {
+    BTCUSDT: 92500, ETHUSDT: 3350, SOLUSDT: 215, BNBUSDT: 645,
+    XRPUSDT: 1.45, ADAUSDT: 0.78, DOGEUSDT: 0.24, LINKUSDT: 18.5,
+    AVAXUSDT: 38.2, DOTUSDT: 6.8, SUIUSDT: 3.45, NEARUSDT: 5.9
+  };
+  const basePrice = baseMap[symbol] || 100;
+  const now = Date.now();
+  const rows = [];
+  for (let i = 0; i < 120; i++) {
+    const wave = Math.sin(i * 0.22) * (basePrice * 0.018) + Math.cos(i * 0.09) * (basePrice * 0.012);
+    const open = basePrice + wave;
+    const close = basePrice + Math.sin((i + 1) * 0.22) * (basePrice * 0.018) + Math.cos((i + 1) * 0.09) * (basePrice * 0.012);
+    const high = Math.max(open, close) * 1.006;
+    const low = Math.min(open, close) * 0.994;
+    rows.push([now - (120 - i) * 3600000, open.toFixed(6), high.toFixed(6), low.toFixed(6), close.toFixed(6), "1000"]);
+  }
+  return rows;
+}
+
+function buildStrategyPayloadFromKlines(cleanSymbol, rawKlines, isFallback = false) {
+  const lastPrice = parseFloat(rawKlines[rawKlines.length - 1][4]);
+  const layers = [];
+
+  TIMEFRAMES.forEach((tf, idx) => {
+    const windowHours = WINDOW_HOURS_MAP[tf];
+    const slice = rawKlines.slice(-Math.min(windowHours, rawKlines.length));
+    const highs = slice.map(k => parseFloat(k[2]));
+    const lows = slice.map(k => parseFloat(k[3]));
+    const high = Math.max(...highs);
+    const low = Math.min(...lows);
+    const mid = (high + low) / 2;
+    const widthPct = ((high - low) / (low || 1)) * 100;
+    const rangeSpan = (high - low) || (lastPrice * 0.01) || 1;
+    const oscPosPct = Math.max(0, Math.min(100, ((lastPrice - low) / rangeSpan) * 100));
+
+    let direction = "long";
+    const prob = Math.min(92, 65 + (idx * 3));
+    if (oscPosPct > 70) direction = "short";
+    else if (oscPosPct >= 35 && oscPosPct <= 70) direction = "breakout";
+
+    const entryLow = low + (rangeSpan * 0.05);
+    const entryHigh = low + (rangeSpan * 0.15);
+    const t1 = mid;
+    const t2 = high - (rangeSpan * 0.05);
+    const sl = low - (rangeSpan * 0.05);
+
+    layers.push({
+      index: idx,
+      tf,
+      label: `${tf} Box`,
+      high, low, mid, widthPct, oscPosPct,
+      direction, prob, setupTitle: `${tf.toUpperCase()} Box Range Oscillating`,
+      entryLow, entryHigh, t1, t2, sl
+    });
+  });
+
+  return { symbol: cleanSymbol, lastPrice, layers, isFallback };
 }
 
 async function generateFromBinance(symbolInput, forceRefresh = false) {
-  await loadKeyCSVs();
   const rawTrimmed = String(symbolInput || "").trim();
   if (!rawTrimmed) return;
 
   if (rawTrimmed.startsWith("key") || rawTrimmed === DEV_KEY) {
+    await loadKeyCSVs();
     verifyAndApplyKey(rawTrimmed);
     return;
   }
 
-  const cleanSymbol = rawTrimmed.toUpperCase().endsWith("USDT")
-    ? rawTrimmed.toUpperCase()
-    : `${rawTrimmed.toUpperCase()}USDT`;
+  let cleanSymbol = rawTrimmed.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!cleanSymbol) return;
+  if (!cleanSymbol.endsWith("USDT")) {
+    cleanSymbol = `${cleanSymbol}USDT`;
+  }
 
   const cached = getCachedStrategy(cleanSymbol);
   if (cached && !forceRefresh) {
@@ -676,59 +783,30 @@ async function generateFromBinance(symbolInput, forceRefresh = false) {
     return;
   }
 
-  try {
-    const rawKlines = await fetchBinanceKlines(cleanSymbol, "1h", 120);
-    const lastPrice = parseFloat(rawKlines[rawKlines.length - 1][4]);
-
-    const layers = [];
-    TIMEFRAMES.forEach((tf, idx) => {
-      const windowHours = WINDOW_HOURS_MAP[tf];
-      const slice = rawKlines.slice(-windowHours);
-      const highs = slice.map(k => parseFloat(k[2]));
-      const lows = slice.map(k => parseFloat(k[1]));
-      const high = Math.max(...highs);
-      const low = Math.min(...lows);
-      const mid = (high + low) / 2;
-      const widthPct = ((high - low) / (low || 1)) * 100;
-      const oscPosPct = Math.max(0, Math.min(100, ((lastPrice - low) / ((high - low) || 1)) * 100));
-
-      let direction = "long";
-      const prob = Math.min(92, 65 + (idx * 3));
-      if (oscPosPct > 70) direction = "short";
-      else if (oscPosPct >= 35 && oscPosPct <= 70) direction = "breakout";
-
-      const entryLow = low + ((high - low) * 0.05);
-      const entryHigh = low + ((high - low) * 0.15);
-      const t1 = mid;
-      const t2 = high - ((high - low) * 0.05);
-      const sl = low - ((high - low) * 0.05);
-
-      layers.push({
-        index: idx,
-        tf,
-        label: `${tf} Box`,
-        high, low, mid, widthPct, oscPosPct,
-        direction, prob, setupTitle: `${tf.toUpperCase()} Box Range Oscillating`,
-        entryLow, entryHigh, t1, t2, sl
-      });
-    });
-
-    const createdAt = Date.now();
-    const payload = { symbol: cleanSymbol, lastPrice, layers };
-    currentSymbol = cleanSymbol;
-    currentLayersData = layers;
-
-    state.count += 1;
-    updateSearchLimitState(state);
-
-    saveStrategyToCache(cleanSymbol, payload, createdAt);
-    renderStrategyUI(payload, createdAt);
-  } catch (err) {
-    const statusText = document.getElementById("statusText");
-    if (statusText) {
-      statusText.textContent = `Offline/Rate-limited for ${cleanSymbol} • Using fallback preview`;
-    }
+  const statusText = document.getElementById("statusText");
+  if (statusText) {
+    statusText.textContent = `Building strategy for ${cleanSymbol}...`;
   }
+
+  let rawKlines;
+  let usedFallback = false;
+  try {
+    rawKlines = await fetchBinanceKlines(cleanSymbol, "1h", 120);
+  } catch (err) {
+    rawKlines = buildFallbackKlines(cleanSymbol);
+    usedFallback = true;
+  }
+
+  const payload = buildStrategyPayloadFromKlines(cleanSymbol, rawKlines, usedFallback);
+  const createdAt = Date.now();
+  currentSymbol = cleanSymbol;
+  currentLayersData = payload.layers;
+
+  state.count += 1;
+  updateSearchLimitState(state);
+
+  saveStrategyToCache(cleanSymbol, payload, createdAt);
+  renderStrategyUI(payload, createdAt);
 }
 
 function renderStrategyUI(payload, createdAt) {
@@ -743,7 +821,8 @@ function renderStrategyUI(payload, createdAt) {
 
   const statusText = document.getElementById("statusText");
   if (statusText) {
-    statusText.textContent = `Fetched: ${localTimeStr} | ${payload.symbol}`;
+    const modeNote = payload.isFallback ? " (Simulated Range)" : "";
+    statusText.textContent = `Fetched: ${localTimeStr} | ${payload.symbol}${modeNote}`;
   }
 
   const ribbon = document.getElementById("boxRibbonMount");
@@ -785,8 +864,7 @@ function toggleReadmeDetail() {
   if (!mount || !link) return;
 
   if (link.dataset.state === "summary") {
-    mount.innerHTML = README_FULL_MD.replace(/
-/g, "<br>");
+    mount.innerHTML = README_FULL_MD.replace(/\n/g, "<br>");
     link.textContent = "Summary ↑";
     link.dataset.state = "full";
   } else {
@@ -803,8 +881,8 @@ function openBoxDetailsPage(layerIdx, symbol) {
 function mountModalsStandalone() {
   if (!document.getElementById("settingsModal")) {
     const modalHTML = `
-      <div class="modal-backdrop" id="settingsModal">
-        <div class="modal-card">
+      <div class="modal-backdrop" id="settingsModal" onclick="if (event.target === this) closeSettingsModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
           <div class="modal-header">
             <div class="modal-title">⚙️ User Settings</div>
             <button type="button" class="close-circle-btn" onclick="closeSettingsModal()" title="Close">✕</button>
@@ -843,8 +921,8 @@ function mountModalsStandalone() {
 
   if (!document.getElementById("premiumModal")) {
     const popupHTML = `
-      <div class="modal-backdrop" id="premiumModal">
-        <div class="modal-card">
+      <div class="modal-backdrop" id="premiumModal" onclick="if (event.target === this) closePremiumSubscriptionModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
           <div class="modal-header">
             <div class="modal-title">⭐ Premium Feature Notice</div>
             <button type="button" class="close-circle-btn" onclick="closePremiumSubscriptionModal()" title="Close">✕</button>
@@ -854,7 +932,7 @@ function mountModalsStandalone() {
             <div class="premium-popup-title">Tier 3 / Developer Key Required</div>
             <div class="premium-popup-body">
               The <strong>binfobits Premium Engine</strong> includes real-time multi-layer institutional setups, automated risk calculators, and advanced box signals.<br><br>
-              To access this page, please register a valid <strong>Tier 3 Key (key10.CSV)</strong> or <strong>Developer Key</strong> in Settings or the Key page.
+              To access this page, please register a valid <strong>Tier 3 Key</strong> in Settings or the Key page.
             </div>
             <div class="premium-popup-actions">
               <button type="button" class="btn-gold" style="width:100%;" onclick="goToKeyPageFromModal()">🔑 View Keys & Info</button>
@@ -875,8 +953,7 @@ function saveSettingsForm() {
   const theme = themeSelect ? themeSelect.value : "default-dark";
 
   saveUserSettings(username, theme);
-  const modal = document.getElementById("settingsModal");
-  if (modal) modal.classList.remove("active");
+  closeSettingsModal();
 }
 
 async function initBinfobitsEngine() {
