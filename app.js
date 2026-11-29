@@ -1,4 +1,5 @@
-// binfobits Complete Core Script (v30) - Zero Misses Standalone SPA Engine with Full SEO & VIBGYOR Dynamics
+// binfobits Complete Core Script (v31) - Duplicate-Safe DOM Hydration & Auto-Cache Version Manager
+const BUILD_VERSION = "v31";
 const SYMBOL_DEFAULT = "BTCUSDT";
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
 const WINDOW_HOURS_MAP = { "1h": 1, "2h": 2, "4h": 4, "6h": 6, "8h": 8, "12h": 12, "24h": 24, "48h": 48 };
@@ -35,6 +36,27 @@ const README_FULL_MD = `
 * **Binance 24H Symbol Caching:** Fetches active perpetual pairs and caches them for 24 hours to ensure high API speed.
 * **Dynamic Strategy Expiry Timers:** Calculates real-time expiration per timeframe box and offers structured one-click data updates via the search engine.
 `;
+
+// Automatic Cache Busting & Version Sync when site version changes
+async function syncCacheWithBuildVersion() {
+  try {
+    const savedVersion = localStorage.getItem("binfobits_build_version");
+    if (savedVersion !== BUILD_VERSION) {
+      localStorage.removeItem("binfobits_usdt_pairs_24h");
+      localStorage.removeItem("binfobits_strategy_cache");
+      localStorage.setItem("binfobits_build_version", BUILD_VERSION);
+
+      if ("caches" in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(
+          cacheNames
+            .filter(name => name.includes("binfobits") && !name.includes(BUILD_VERSION))
+            .map(name => caches.delete(name))
+        );
+      }
+    }
+  } catch (e) {}
+}
 
 function getTfExpiryMs(tf) {
   const hrs = WINDOW_HOURS_MAP[tf] || 1;
@@ -89,11 +111,15 @@ function getSearchLimitState() {
   return state;
 }
 
-// 100% Standalone Inline Dynamic Mount for Header & Footer (Zero Fetch Dependency)
-function mountHeaderAndFooterStandalone() {
-  const headerMount = document.getElementById("header-placeholder");
-  if (headerMount) {
-    headerMount.innerHTML = `
+// Duplicate-safe layout hydration: preserves HTML-embedded header/footer if already mounted
+function ensureHeaderAndFooterHydrated() {
+  const container = document.querySelector(".container");
+  if (!container) return;
+
+  let headerEl = document.getElementById("siteBrandHeader");
+  if (!headerEl) {
+    const headerPlaceholder = document.getElementById("header-placeholder");
+    const headerMarkup = `
       <header class="brand-header" id="siteBrandHeader">
         <div class="brand-left">
           <div class="brand-top-row">
@@ -120,47 +146,69 @@ function mountHeaderAndFooterStandalone() {
         </div>
       </header>
     `;
+    if (headerPlaceholder) {
+      headerPlaceholder.innerHTML = headerMarkup;
+    } else {
+      container.insertAdjacentHTML("afterbegin", headerMarkup);
+    }
+  } else if (document.querySelectorAll("#siteBrandHeader").length > 1) {
+    document.querySelectorAll("#siteBrandHeader").forEach((el, idx) => {
+      if (idx > 0) el.remove();
+    });
   }
 
-  const footerMount = document.getElementById("footer-placeholder");
-  if (footerMount) {
-    footerMount.innerHTML = `
-      <footer class="pro-footer main-page-footer">
+  let footerEl = document.getElementById("siteProFooter");
+  if (!footerEl) {
+    const footerPlaceholder = document.getElementById("footer-placeholder");
+    const footerMarkup = `
+      <footer class="pro-footer main-page-footer" id="siteProFooter">
         <div class="pro-footer-copy">
           © <span id="jsFooterYear">2026</span> <span class="brand-accent">binfobits</span> • Structured Precision AI
         </div>
         <nav class="pro-footer-nav" id="footerNavLinks" aria-label="Footer Navigation"></nav>
       </footer>
     `;
+    if (footerPlaceholder) {
+      footerPlaceholder.innerHTML = footerMarkup;
+    } else {
+      container.insertAdjacentHTML("beforeend", footerMarkup);
+    }
+  } else if (document.querySelectorAll("#siteProFooter").length > 1) {
+    document.querySelectorAll("#siteProFooter").forEach((el, idx) => {
+      if (idx > 0) el.remove();
+    });
   }
 }
 
+// Replaces nav links cleanly via innerHTML so links never duplicate
 function renderUnifiedNavigation() {
   const currentPage = document.body.dataset.pageId || "box";
   const state = getSearchLimitState();
   const tierInfo = getKeyTierInfo(state.activeKey);
 
   const baseLinks = [
-    { id: "box", label: "Box", url: "index.html" },
-    { id: "data", label: "Data", url: "data.html" },
-    { id: "about", label: "About", url: "about.html" },
-    { id: "fund", label: "Fund", url: "fund.html" },
-    { id: "key", label: "Key", url: "key.html", special: "special-key" },
-    { id: "guide", label: "Guide", url: "guide.html", special: "special-key" }
+    { id: "box", label: "Box", url: `index.html?v=${BUILD_VERSION}` },
+    { id: "data", label: "Data", url: `data.html?v=${BUILD_VERSION}` },
+    { id: "about", label: "About", url: `about.html?v=${BUILD_VERSION}` },
+    { id: "fund", label: "Fund", url: `fund.html?v=${BUILD_VERSION}` },
+    { id: "key", label: "Key", url: `key.html?v=${BUILD_VERSION}`, special: "special-key" },
+    { id: "guide", label: "Guide", url: `guide.html?v=${BUILD_VERSION}`, special: "special-key" }
   ];
 
   if (tierInfo.isPremium) {
-    baseLinks.push({ id: "premium", label: "⭐ Premium", url: "premium.html", special: "special-premium" });
+    baseLinks.push({ id: "premium", label: "⭐ Premium", url: `premium.html?v=${BUILD_VERSION}`, special: "special-premium" });
   }
+
+  const navHtml = baseLinks.map(link => {
+    const isActive = currentPage === link.id ? "active" : "";
+    const specClass = link.special || "";
+    return `<a href="${link.url}" class="nav-link-btn ${isActive} ${specClass}">${link.label}</a>`;
+  }).join("");
 
   const renderNav = (containerId) => {
     const el = document.getElementById(containerId);
     if (!el) return;
-    el.innerHTML = baseLinks.map(link => {
-      const isActive = currentPage === link.id ? "active" : "";
-      const specClass = link.special || "";
-      return `<a href="${link.url}" class="nav-link-btn ${isActive} ${specClass}">${link.label}</a>`;
-    }).join("");
+    el.innerHTML = navHtml;
   };
 
   renderNav("headerNavLinks");
@@ -169,19 +217,19 @@ function renderUnifiedNavigation() {
 
 async function loadKeyCSVs() {
   try {
-    const res1 = await fetch("key1.CSV");
+    const res1 = await fetch(`key1.CSV?v=${BUILD_VERSION}`);
     if (res1.ok) {
       const txt = await res1.text();
       const p1 = txt.split(",").map(k => k.trim()).filter(Boolean);
       if (p1.length) keys1List = p1;
     }
-    const res5 = await fetch("key5.CSV");
+    const res5 = await fetch(`key5.CSV?v=${BUILD_VERSION}`);
     if (res5.ok) {
       const txt = await res5.text();
       const p5 = txt.split(",").map(k => k.trim()).filter(Boolean);
       if (p5.length) keys5List = p5;
     }
-    const res10 = await fetch("key10.CSV");
+    const res10 = await fetch(`key10.CSV?v=${BUILD_VERSION}`);
     if (res10.ok) {
       const txt = await res10.text();
       const p10 = txt.split(",").map(k => k.trim()).filter(Boolean);
@@ -196,7 +244,7 @@ async function loadUsdtPairs24h() {
     const cachedRaw = localStorage.getItem("binfobits_usdt_pairs_24h");
     if (cachedRaw) {
       const parsed = JSON.parse(cachedRaw);
-      if (parsed && Array.isArray(parsed.symbols) && parsed.symbols.length > 0 && (Date.now() - parsed.fetchedAt < TWENTY_FOUR_HOURS)) {
+      if (parsed && parsed.version === BUILD_VERSION && Array.isArray(parsed.symbols) && parsed.symbols.length > 0 && (Date.now() - parsed.fetchedAt < TWENTY_FOUR_HOURS)) {
         allUsdtSymbols = parsed.symbols;
         return allUsdtSymbols;
       }
@@ -215,6 +263,7 @@ async function loadUsdtPairs24h() {
         if (list.length > 0) {
           allUsdtSymbols = list;
           localStorage.setItem("binfobits_usdt_pairs_24h", JSON.stringify({
+            version: BUILD_VERSION,
             fetchedAt: Date.now(),
             symbols: list
           }));
@@ -297,7 +346,8 @@ function selectTokenSuggestion(sym) {
 function bindSearchAutocompleteEvents() {
   const input = document.getElementById("tokenInput");
   const menu = document.getElementById("tokenSuggestMenu");
-  if (!input || !menu) return;
+  if (!input || !menu || input.dataset.bound === "1") return;
+  input.dataset.bound = "1";
 
   input.addEventListener("focus", () => renderTokenSuggestions(input.value));
   input.addEventListener("input", () => renderTokenSuggestions(input.value));
@@ -414,7 +464,7 @@ function verifyAndApplyKeyFromModal() {
   const keyInput = document.getElementById("settingKeyInput");
   if (!keyInput) return;
   const inputVal = keyInput.value.trim();
-  
+
   if (!inputVal) {
     const state = getSearchLimitState();
     state.activeKey = null;
@@ -507,7 +557,7 @@ function handlePremiumButtonClick() {
   const state = getSearchLimitState();
   const tierInfo = getKeyTierInfo(state.activeKey);
   if (tierInfo.isPremium) {
-    window.location.href = "premium.html";
+    window.location.href = `premium.html?v=${BUILD_VERSION}`;
   } else {
     openPremiumSubscriptionModal();
   }
@@ -525,7 +575,7 @@ function closePremiumSubscriptionModal() {
 
 function goToKeyPageFromModal() {
   closePremiumSubscriptionModal();
-  window.location.href = "key.html";
+  window.location.href = `key.html?v=${BUILD_VERSION}`;
 }
 
 function saveStrategyToCache(symbol, payload, existingCreatedAt = null) {
@@ -674,7 +724,10 @@ async function generateFromBinance(symbolInput, forceRefresh = false) {
     saveStrategyToCache(cleanSymbol, payload, createdAt);
     renderStrategyUI(payload, createdAt);
   } catch (err) {
-    alert("Error fetching data for symbol: " + cleanSymbol);
+    const statusText = document.getElementById("statusText");
+    if (statusText) {
+      statusText.textContent = `Offline/Rate-limited for ${cleanSymbol} • Using fallback preview`;
+    }
   }
 }
 
@@ -744,7 +797,7 @@ function toggleReadmeDetail() {
 }
 
 function openBoxDetailsPage(layerIdx, symbol) {
-  window.location.href = `box-details.html?symbol=${encodeURIComponent(symbol)}&box=${layerIdx}`;
+  window.location.href = `box-details.html?symbol=${encodeURIComponent(symbol)}&box=${layerIdx}&v=${BUILD_VERSION}`;
 }
 
 function mountModalsStandalone() {
@@ -820,22 +873,23 @@ function saveSettingsForm() {
   const username = nameEl ? nameEl.value.trim() : "";
   const themeSelect = document.getElementById("settingThemeSelect");
   const theme = themeSelect ? themeSelect.value : "default-dark";
-  
+
   saveUserSettings(username, theme);
   const modal = document.getElementById("settingsModal");
   if (modal) modal.classList.remove("active");
 }
 
 async function initBinfobitsEngine() {
-  mountHeaderAndFooterStandalone();
+  await syncCacheWithBuildVersion();
+  ensureHeaderAndFooterHydrated();
   mountModalsStandalone();
   loadUserSettings();
-  await loadKeyCSVs();
-  await loadUsdtPairs24h();
   renderUnifiedNavigation();
   bindSearchAutocompleteEvents();
   renderRecentCacheChips();
   checkAndUpdateSearchUI();
+  await Promise.allSettled([loadKeyCSVs(), loadUsdtPairs24h()]);
+  renderUnifiedNavigation();
 }
 
 window.addEventListener("DOMContentLoaded", () => {

@@ -4,33 +4,64 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>binfobits — Box Strategy Details Visualizer</title>
-  
+
   <!-- Primary SEO Meta Tags -->
   <meta name="title" content="binfobits — Box Strategy Details Visualizer" />
   <meta name="description" content="Detailed trade plan visualizer with entry zones, target levels, risk-reward ratios, and interactive SVG charts for crypto futures." />
   <meta name="keywords" content="binfobits box details, crypto trade plan, risk reward ratio visualizer, binance stop loss target" />
   <meta name="author" content="binfobits Structured Precision AI" />
   <meta name="robots" content="index, follow" />
-  
+
   <!-- Open Graph / Facebook / WhatsApp Social Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://kapilodi.github.io/binfobits/box-details.html" />
   <meta property="og:title" content="binfobits — Box Strategy Details Visualizer" />
   <meta property="og:description" content="Detailed trade plan visualizer with entry zones, target levels, risk-reward ratios, and interactive SVG charts for crypto futures." />
   <meta property="og:site_name" content="binfobits Strategy Engine" />
-  
+
   <!-- Twitter Card Data -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="binfobits — Box Strategy Details Visualizer" />
   <meta name="twitter:description" content="Detailed trade plan visualizer with entry zones, target levels, risk-reward ratios, and interactive SVG charts for crypto futures." />
-  
-  <!-- Theme Color & Styling -->
+
+  <!-- Theme Color & Versioned Styling -->
   <meta name="theme-color" content="#07090d" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=v31" />
 </head>
 <body data-page-id="box">
   <div class="container">
-    <div id="header-placeholder"></div>
+    <header class="brand-header" id="siteBrandHeader">
+      <div class="brand-left">
+        <div class="brand-top-row">
+          <div class="brand-identity-row">
+            <div class="brand-logo-slot">
+              <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="binfobits logo">
+                <rect x="2" y="2" width="36" height="36" rx="10" fill="#101622" stroke="var(--accent-gold)" stroke-width="2.2"/>
+                <rect x="9" y="10" width="12" height="20" rx="3" stroke="var(--accent-gold)" stroke-width="2.2"/>
+                <circle cx="28" cy="15" r="3" fill="#6ee7b7"/>
+                <circle cx="28" cy="25" r="3" fill="var(--accent-gold)"/>
+              </svg>
+            </div>
+            <div class="brand-title-stack">
+              <div class="brand-title-top"><span class="brand-wordmark">binfobits</span></div>
+              <div class="brand-caption-under-title">Structured Precision AI</div>
+            </div>
+          </div>
+          <button class="settings-gear-btn" id="openSettingsBtn" onclick="openSettingsModal()" title="Settings" aria-label="Settings">⚙️</button>
+        </div>
+        <div class="brand-scope-text">
+          BINANCE USDⓈ-M PERPETUAL FUTURES STRATEGY BUILDER
+        </div>
+        <nav class="header-nav-links" id="headerNavLinks" aria-label="Header Navigation Tabs">
+          <a href="index.html?v=v31" class="nav-link-btn">Box</a>
+          <a href="data.html?v=v31" class="nav-link-btn">Data</a>
+          <a href="about.html?v=v31" class="nav-link-btn">About</a>
+          <a href="fund.html?v=v31" class="nav-link-btn">Fund</a>
+          <a href="key.html?v=v31" class="nav-link-btn special-key">Key</a>
+          <a href="guide.html?v=v31" class="nav-link-btn special-key">Guide</a>
+        </nav>
+      </div>
+    </header>
 
     <div class="detail-panel" id="detailMount">
       <p style="padding:30px; text-align:center; color:var(--accent-amber-soft);">Loading Strategy Details & Dynamic Chart...</p>
@@ -41,10 +72,22 @@
       <div class="detail-tf-grid" id="tfNavGrid"></div>
     </div>
 
-    <div id="footer-placeholder"></div>
+    <footer class="pro-footer main-page-footer" id="siteProFooter">
+      <div class="pro-footer-copy">
+        © <span id="jsFooterYear">2026</span> <span class="brand-accent">binfobits</span> • Structured Precision AI
+      </div>
+      <nav class="pro-footer-nav" id="footerNavLinks" aria-label="Footer Navigation">
+        <a href="index.html?v=v31" class="nav-link-btn">Box</a>
+        <a href="data.html?v=v31" class="nav-link-btn">Data</a>
+        <a href="about.html?v=v31" class="nav-link-btn">About</a>
+        <a href="fund.html?v=v31" class="nav-link-btn">Fund</a>
+        <a href="key.html?v=v31" class="nav-link-btn special-key">Key</a>
+        <a href="guide.html?v=v31" class="nav-link-btn special-key">Guide</a>
+      </nav>
+    </footer>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=v31"></script>
   <script>
     let currentPayload = null;
     let currentBoxIdx = 0;
@@ -68,7 +111,7 @@
             }
           });
         }
-      }, 60);
+      }, 80);
     });
 
     function getBinanceTradeUrl(symbol) {
@@ -79,8 +122,8 @@
     function switchTimeframeInPage(targetBoxIdx) {
       if (!currentPayload) return;
       currentBoxIdx = targetBoxIdx;
-      
-      const newUrl = `box-details.html?symbol=${encodeURIComponent(currentPayload.symbol)}&box=${targetBoxIdx}`;
+
+      const newUrl = `box-details.html?symbol=${encodeURIComponent(currentPayload.symbol)}&box=${targetBoxIdx}&v=${BUILD_VERSION}`;
       window.history.replaceState({ path: newUrl }, '', newUrl);
 
       const cached = getCachedStrategy(currentPayload.symbol);
@@ -96,7 +139,7 @@
       const layer = payload.layers[idx] || payload.layers[0];
       const mount = document.getElementById("detailMount");
       const status = getBoxStrategyStatus(createdAt, layer.tf);
-      
+
       let username = "Lucky";
       try {
         const settings = JSON.parse(localStorage.getItem("binfobits_user_settings") || "{}");
@@ -113,7 +156,7 @@
       mount.innerHTML = `
         <div class="detail-top-gradient-bar">
           <div class="detail-gradient-brand">BINANCE USDⓈ-M PERPETUAL • ${payload.symbol}</div>
-          <button type="button" class="close-circle-btn" onclick="window.location.href='index.html'" title="Close">✕</button>
+          <button type="button" class="close-circle-btn" onclick="window.location.href='index.html?v=${BUILD_VERSION}'" title="Close">✕</button>
         </div>
 
         <div class="detail-symbol-row">
@@ -170,13 +213,13 @@
             <line x1="0" y1="35" x2="600" y2="35" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
             <line x1="0" y1="90" x2="600" y2="90" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
             <line x1="0" y1="145" x2="600" y2="145" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
-            
+
             <line x1="0" y1="30" x2="600" y2="30" stroke="#6ee7b7" stroke-width="1.8" stroke-dasharray="6,4"/>
             <text x="590" y="24" fill="#6ee7b7" font-size="10" font-weight="bold" text-anchor="end">Target: $${fmt(layer.t1)}</text>
-            
+
             <line x1="0" y1="95" x2="600" y2="95" stroke="var(--accent-gold)" stroke-width="1.8"/>
             <text x="590" y="89" fill="var(--accent-gold)" font-size="10" font-weight="bold" text-anchor="end">Entry: $${fmt(layer.entryHigh)}</text>
-            
+
             <line x1="0" y1="155" x2="600" y2="155" stroke="#ff4d4d" stroke-width="1.8" stroke-dasharray="6,4"/>
             <text x="590" y="149" fill="#ff4d4d" font-size="10" font-weight="bold" text-anchor="end">SL: $${fmt(layer.sl)}</text>
 
@@ -203,7 +246,7 @@
             View on Binance →
           </a>
           ${status.isExpired ? `
-            <a href="index.html" class="build-new-btn">
+            <a href="index.html?v=${BUILD_VERSION}" class="build-new-btn">
               🔍 Build New Strategy (Go to Search Box)
             </a>
           ` : ''}
