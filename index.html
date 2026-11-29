@@ -42,7 +42,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=v33" />
+  <link rel="stylesheet" href="styles.css?v=v34" />
 </head>
 <body data-page-id="box">
   <script>
@@ -78,11 +78,11 @@
           BINANCE USDⓈ-M PERPETUAL FUTURES STRATEGY BUILDER
         </div>
         <nav class="header-nav-links" id="headerNavLinks" aria-label="Header Navigation Tabs">
-          <a href="data.html?v=v33" class="nav-link-btn ">Data</a>
-          <a href="about.html?v=v33" class="nav-link-btn ">About</a>
-          <a href="fund.html?v=v33" class="nav-link-btn ">Fund</a>
-          <a href="key.html?v=v33" class="nav-link-btn ">Key</a>
-          <a href="guide.html?v=v33" class="nav-link-btn ">Guide</a>
+          <a href="data.html?v=v34" class="nav-link-btn ">Data</a>
+          <a href="about.html?v=v34" class="nav-link-btn ">About</a>
+          <a href="fund.html?v=v34" class="nav-link-btn ">Fund</a>
+          <a href="key.html?v=v34" class="nav-link-btn ">Key</a>
+          <a href="guide.html?v=v34" class="nav-link-btn ">Guide</a>
         </nav>
       </div>
     </header>
@@ -128,16 +128,17 @@
         © <span id="jsFooterYear">2026</span> <span class="brand-accent">binfobits</span> • Structured Precision AI
       </div>
       <nav class="pro-footer-nav" id="footerNavLinks" aria-label="Footer Navigation">
-        <a href="data.html?v=v33" class="nav-link-btn ">Data</a>
-        <a href="about.html?v=v33" class="nav-link-btn ">About</a>
-        <a href="fund.html?v=v33" class="nav-link-btn ">Fund</a>
-        <a href="key.html?v=v33" class="nav-link-btn ">Key</a>
-        <a href="guide.html?v=v33" class="nav-link-btn ">Guide</a>
+        <a href="data.html?v=v34" class="nav-link-btn ">Data</a>
+        <a href="about.html?v=v34" class="nav-link-btn ">About</a>
+        <a href="fund.html?v=v34" class="nav-link-btn ">Fund</a>
+        <a href="key.html?v=v34" class="nav-link-btn ">Key</a>
+        <a href="guide.html?v=v34" class="nav-link-btn ">Guide</a>
       </nav>
     </footer>
   </div>
 
-  <script src="app.js?v=v33"></script>
+  <script src="engine.js?v=v34"></script>
+  <script src="app.js?v=v34"></script>
   <script>
     function handleSearchClick() {
       const input = document.getElementById("tokenInput");
@@ -153,6 +154,7 @@
           currentLayersData = cached.payload.layers;
           updateActivePairBadge(cached.symbol);
           renderStrategyUI(cached.payload, cached.createdAt);
+          populateLast5Dropdowns(cached.symbol);
         } else {
           generateFromBinance("BTCUSDT", false);
         }

@@ -1,5 +1,5 @@
-// binfobits Complete Core Script (v33)
-const BUILD_VERSION = "v33";
+// binfobits Complete Core Script (v34)
+const BUILD_VERSION = "v34";
 const SYMBOL_DEFAULT = "BTCUSDT";
 const FIRST_RUN_BONUS_PAIRS = ["BTCUSDT", "ETHUSDT", "BNBUSDT"];
 const TIMEFRAMES = ["1h", "2h", "4h", "6h", "8h", "12h", "24h", "48h"];
@@ -13,6 +13,7 @@ const POPULAR_FALLBACK_PAIRS = [
 let currentSymbol = SYMBOL_DEFAULT;
 let currentLayersData = [];
 let allUsdtSymbols = [...POPULAR_FALLBACK_PAIRS];
+let usdtPairsFetchedFromApi = false;
 let lockTimerInterval = null;
 let activeSuggestIdx = -1;
 
@@ -104,7 +105,6 @@ function getBoxStrategyStatus(createdAt, tf) {
   return { isExpired: false, remainingMs, text: "ACTIVE", formattedTimer: timerStr };
 }
 
-// Free: 2, Tier 1: 4, Tier 2: 5, Tier 3: 8, Dev: Unlimited
 function getKeyTierInfo(key) {
   if (!key) return { tier: 0, label: "Free", maxAllowed: 2, isPremium: false };
   const clean = key.trim();
@@ -140,17 +140,30 @@ function getCreateStrategyLimitState() {
 
 const getSearchLimitState = getCreateStrategyLimitState;
 
-function formatPairButtonLabel(symbol) {
+function formatBoxPairButtonLabel(symbol) {
   const clean = String(symbol || SYMBOL_DEFAULT).toUpperCase().trim();
   return clean.slice(0, 11);
 }
 
+function formatDataPairButtonLabel(symbol) {
+  const clean = String(symbol || SYMBOL_DEFAULT).toUpperCase().trim();
+  return clean.slice(0, 10);
+}
+
 function updateActivePairBadge(symbol) {
   const clean = String(symbol || currentSymbol || SYMBOL_DEFAULT).toUpperCase().trim();
-  const btn = document.getElementById("activePairBtn");
-  if (!btn) return;
-  btn.textContent = formatPairButtonLabel(clean);
-  btn.title = `${clean} (Click to load strategy)`;
+
+  const boxBtn = document.getElementById("activePairBtn");
+  if (boxBtn) {
+    boxBtn.textContent = formatBoxPairButtonLabel(clean);
+    boxBtn.title = `${clean} (Click to reload strategy)`;
+  }
+
+  const dataBtn = document.getElementById("dataActivePairBtn");
+  if (dataBtn) {
+    dataBtn.textContent = formatDataPairButtonLabel(clean);
+    dataBtn.title = `${clean} (Active table pair)`;
+  }
 }
 
 function ensureHeaderAndFooterHydrated() {
@@ -228,7 +241,6 @@ function ensureHeaderAndFooterHydrated() {
   }
 }
 
-// Excludes current page link from navigation buttons; applies theme to Premium button
 function renderUnifiedNavigation() {
   const currentPage = document.body.dataset.pageId || "box";
   const state = getCreateStrategyLimitState();
@@ -285,7 +297,6 @@ async function loadTierCSVs() {
 
 const loadKeyCSVs = loadTierCSVs;
 
-// Fetches Binance USD-M Futures perpetual pairs on first visit and caches for 24 hours
 async function loadUsdtPairs24h() {
   const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
   try {
@@ -300,6 +311,7 @@ async function loadUsdtPairs24h() {
         (Date.now() - parsed.fetchedAt < TWENTY_FOUR_HOURS)
       ) {
         allUsdtSymbols = parsed.symbols;
+        usdtPairsFetchedFromApi = true;
         return allUsdtSymbols;
       }
     }
@@ -316,6 +328,7 @@ async function loadUsdtPairs24h() {
           .sort();
         if (list.length > 0) {
           allUsdtSymbols = list;
+          usdtPairsFetchedFromApi = true;
           try {
             localStorage.setItem("binfobits_usdt_pairs_24h", JSON.stringify({
               version: BUILD_VERSION,
@@ -368,7 +381,7 @@ function renderTokenSuggestions(queryStr = "") {
         <span>BINANCE USDⓈ-M PERP</span>
         <span>0 MATCHES</span>
       </div>
-      <div class="token-suggest-empty">No matching USDT pair. Type token symbol or press Create Strategy.</div>
+      <div class="token-suggest-empty">No matching USDT pair. Type a valid symbol or key.</div>
     `;
     menu.classList.add("open");
     return;
@@ -407,7 +420,7 @@ function bindSearchAutocompleteEvents() {
   input.dataset.bound = "1";
 
   const showSuggestions = async () => {
-    if (!allUsdtSymbols.length || allUsdtSymbols === POPULAR_FALLBACK_PAIRS) {
+    if (!usdtPairsFetchedFromApi) {
       await loadUsdtPairs24h();
     }
     renderTokenSuggestions(input.value);
@@ -416,7 +429,7 @@ function bindSearchAutocompleteEvents() {
   input.addEventListener("focus", showSuggestions);
   input.addEventListener("click", showSuggestions);
   input.addEventListener("input", () => {
-    if (!allUsdtSymbols.length) {
+    if (!usdtPairsFetchedFromApi) {
       loadUsdtPairs24h().then(() => renderTokenSuggestions(input.value));
     } else {
       renderTokenSuggestions(input.value);
@@ -552,23 +565,33 @@ function clearTokenInputToDefault() {
   if (menu) menu.classList.remove("open");
 }
 
+function isKnownSubscriptionKey(rawVal) {
+  const cleanKey = String(rawVal || "").trim();
+  if (!cleanKey) return false;
+  return (
+    cleanKey === DEV_KEY ||
+    tier1KeysList.includes(cleanKey) ||
+    tier2KeysList.includes(cleanKey) ||
+    tier3KeysList.includes(cleanKey)
+  );
+}
+
 function applyKeyValue(rawVal, fromSearchInput = false) {
   const cleanKey = String(rawVal || "").trim();
   const state = getCreateStrategyLimitState();
 
   if (!cleanKey) {
-    state.activeKey = null;
-    state.maxAllowed = 2;
-    updateCreateStrategyLimitState(state);
-    updateKeyStatusIndicator();
-    renderUnifiedNavigation();
     if (fromSearchInput) clearTokenInputToDefault();
-    showBinfobitsToast("Free plan active (2 strategies per 6 hours).");
     return false;
   }
 
   const tierInfo = getKeyTierInfo(cleanKey);
   if (tierInfo.tier > 0) {
+    if (state.activeKey === cleanKey) {
+      if (fromSearchInput) clearTokenInputToDefault();
+      showBinfobitsToast(`Already validated (${tierInfo.label}).`);
+      return true;
+    }
     state.activeKey = cleanKey;
     state.maxAllowed = tierInfo.maxAllowed;
     updateCreateStrategyLimitState(state);
@@ -580,23 +603,28 @@ function applyKeyValue(rawVal, fromSearchInput = false) {
     return true;
   }
 
-  // Invalid key: revert to Free privileges immediately
-  state.activeKey = null;
-  state.maxAllowed = 2;
-  updateCreateStrategyLimitState(state);
-  updateKeyStatusIndicator();
-  renderUnifiedNavigation();
-  if (fromSearchInput) clearTokenInputToDefault();
-  showBinfobitsToast("Invalid key. Reverted to Free privileges (2 strategies per 6 hours).");
   return false;
 }
 
 function verifyAndApplyKeyFromModal() {
   const keyInput = document.getElementById("settingKeyInput");
   if (!keyInput) return;
-  const ok = applyKeyValue(keyInput.value.trim(), false);
-  if (!ok) {
-    keyInput.value = "";
+  const val = keyInput.value.trim();
+  if (!val) {
+    const state = getCreateStrategyLimitState();
+    state.activeKey = null;
+    state.maxAllowed = 2;
+    updateCreateStrategyLimitState(state);
+    updateKeyStatusIndicator();
+    renderUnifiedNavigation();
+    showBinfobitsToast("Reverted to Free plan (2 strategies per 6 hours).");
+    return;
+  }
+  const applied = applyKeyValue(val, false);
+  if (!applied) {
+    const state = getCreateStrategyLimitState();
+    keyInput.value = state.activeKey || "";
+    showBinfobitsToast("Not a valid subscription key. Existing subscription preserved.");
   }
 }
 
@@ -682,11 +710,17 @@ function goToKeyPageFromModal() {
   window.location.href = `key.html?v=${BUILD_VERSION}`;
 }
 
-function saveStrategyToCache(symbol, payload, existingCreatedAt = null) {
-  let cacheList = [];
+function getStrategyCacheList() {
   try {
-    cacheList = JSON.parse(localStorage.getItem("binfobits_strategy_cache") || "[]");
-  } catch (e) {}
+    const list = JSON.parse(localStorage.getItem("binfobits_strategy_cache") || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveStrategyToCache(symbol, payload, existingCreatedAt = null) {
+  let cacheList = getStrategyCacheList();
   const prevItem = cacheList.find(item => item.symbol === symbol);
   const createdAt = existingCreatedAt || (prevItem && prevItem.createdAt) || Date.now();
 
@@ -697,23 +731,60 @@ function saveStrategyToCache(symbol, payload, existingCreatedAt = null) {
     localStorage.setItem("binfobits_strategy_cache", JSON.stringify(cacheList));
   } catch (e) {}
   renderRecentCacheChips();
+  populateLast5Dropdowns();
 }
 
 function getCachedStrategy(symbol) {
-  let cacheList = [];
-  try {
-    cacheList = JSON.parse(localStorage.getItem("binfobits_strategy_cache") || "[]");
-  } catch (e) {}
-  return cacheList.find(item => item.symbol === symbol);
+  const clean = String(symbol || "").toUpperCase().trim();
+  return getStrategyCacheList().find(item => item.symbol === clean);
+}
+
+function applyCachedStrategyToCurrentView(symbol) {
+  const item = getCachedStrategy(symbol);
+  if (!item) return false;
+  currentSymbol = item.symbol;
+  currentLayersData = item.payload.layers || [];
+  updateActivePairBadge(item.symbol);
+
+  if (typeof renderStrategyUI === "function") {
+    renderStrategyUI(item.payload, item.createdAt);
+  }
+  if (typeof renderMatrixTable === "function") {
+    renderMatrixTable();
+  }
+  populateLast5Dropdowns(item.symbol);
+  return true;
+}
+
+function populateLast5Dropdowns(selectedSymbol = null) {
+  const cacheList = getStrategyCacheList();
+  const targetSym = selectedSymbol || currentSymbol;
+  const selects = document.querySelectorAll(".last5-dropdown");
+  selects.forEach(sel => {
+    if (!cacheList.length) {
+      sel.innerHTML = `<option value="">Last 5 Strategy</option>`;
+      return;
+    }
+    const opts = [`<option value="">Last 5 Strategy</option>`].concat(
+      cacheList.map(item => {
+        const isSel = item.symbol === targetSym ? "selected" : "";
+        return `<option value="${item.symbol}" ${isSel}>${item.symbol}</option>`;
+      })
+    );
+    sel.innerHTML = opts.join("");
+  });
+}
+
+function handleLast5DropdownChange(selectEl) {
+  const sym = selectEl && selectEl.value ? selectEl.value.trim().toUpperCase() : "";
+  if (!sym) return;
+  applyCachedStrategyToCurrentView(sym);
 }
 
 function renderRecentCacheChips() {
   const mount = document.getElementById("recentCacheMount");
   if (!mount) return;
-  let cacheList = [];
-  try {
-    cacheList = JSON.parse(localStorage.getItem("binfobits_strategy_cache") || "[]");
-  } catch (e) {}
+  const cacheList = getStrategyCacheList();
 
   if (!cacheList.length) {
     mount.style.display = "none";
@@ -721,23 +792,23 @@ function renderRecentCacheChips() {
   }
   mount.style.display = "flex";
   mount.innerHTML = `
-    <span class="recent-cache-lbl">Last 5 Strategy:</span>
-    <div class="recent-chips-grid">
-      ${cacheList.map(item => `
-        <button type="button" class="recent-chip" onclick="loadCachedStrategyDirect('${item.symbol}')">${item.symbol}</button>
-      `).join("")}
+    <div class="recent-cache-left">
+      <span class="recent-cache-lbl">Last 5 Strategy:</span>
+      <div class="recent-chips-grid">
+        ${cacheList.map(item => `
+          <button type="button" class="recent-chip" onclick="loadCachedStrategyDirect('${item.symbol}')">${item.symbol}</button>
+        `).join("")}
+      </div>
+    </div>
+    <div class="last5-select-wrap">
+      <select class="last5-dropdown" id="boxLast5Dropdown" aria-label="Select from Last 5 Strategy" onchange="handleLast5DropdownChange(this)"></select>
     </div>
   `;
+  populateLast5Dropdowns(currentSymbol);
 }
 
 function loadCachedStrategyDirect(symbol) {
-  const item = getCachedStrategy(symbol);
-  if (item) {
-    currentSymbol = item.symbol;
-    currentLayersData = item.payload.layers;
-    updateActivePairBadge(item.symbol);
-    renderStrategyUI(item.payload, item.createdAt);
-  }
+  applyCachedStrategyToCurrentView(symbol);
 }
 
 function fmt(val) {
@@ -777,89 +848,74 @@ function buildFallbackKlines(symbol) {
   return rows;
 }
 
-function buildStrategyPayloadFromKlines(cleanSymbol, rawKlines, isFallback = false) {
-  const lastPrice = parseFloat(rawKlines[rawKlines.length - 1][4]);
-  const layers = [];
-
-  TIMEFRAMES.forEach((tf, idx) => {
-    const windowHours = WINDOW_HOURS_MAP[tf];
-    const slice = rawKlines.slice(-Math.min(windowHours, rawKlines.length));
-    const highs = slice.map(k => parseFloat(k[2]));
-    const lows = slice.map(k => parseFloat(k[3]));
-    const high = Math.max(...highs);
-    const low = Math.min(...lows);
-    const mid = (high + low) / 2;
-    const widthPct = ((high - low) / (low || 1)) * 100;
-    const rangeSpan = (high - low) || (lastPrice * 0.01) || 1;
-    const oscPosPct = Math.max(0, Math.min(100, ((lastPrice - low) / rangeSpan) * 100));
-
-    let direction = "long";
-    const prob = Math.min(92, 65 + (idx * 3));
-    if (oscPosPct > 70) direction = "short";
-    else if (oscPosPct >= 35 && oscPosPct <= 70) direction = "breakout";
-
-    const entryLow = low + (rangeSpan * 0.05);
-    const entryHigh = low + (rangeSpan * 0.15);
-    const t1 = mid;
-    const t2 = high - (rangeSpan * 0.05);
-    const sl = low - (rangeSpan * 0.05);
-
-    layers.push({
-      index: idx,
-      tf,
-      label: `${tf} Box`,
-      high, low, mid, widthPct, oscPosPct,
-      direction, prob, setupTitle: `${tf.toUpperCase()} Box Range Oscillating`,
-      entryLow, entryHigh, t1, t2, sl
-    });
-  });
-
-  return { symbol: cleanSymbol, lastPrice, layers, isFallback };
-}
-
-async function computeStrategyPayload(cleanSymbol) {
+async function computeStrategyPayload(cleanSymbol, allowFallback = true) {
   let rawKlines;
   let usedFallback = false;
   try {
     rawKlines = await fetchBinanceKlines(cleanSymbol, "1h", 120);
   } catch (err) {
+    if (!allowFallback) {
+      throw err;
+    }
     rawKlines = buildFallbackKlines(cleanSymbol);
     usedFallback = true;
   }
-  return buildStrategyPayloadFromKlines(cleanSymbol, rawKlines, usedFallback);
+  if (typeof computeBoxLayersFromKlines === "function") {
+    return computeBoxLayersFromKlines(cleanSymbol, rawKlines, usedFallback);
+  }
+  throw new Error("Strategy engine unavailable");
 }
 
-// First-run bonus loads BTCUSDT, ETHUSDT, BNBUSDT into Last 5 Strategy without charging quota
 async function runFirstRunBonusIfNeeded() {
-  const bonusDone = localStorage.getItem("binfobits_first_run_bonus_v33");
+  const bonusDone = localStorage.getItem("binfobits_first_run_bonus_v34");
   if (bonusDone === "1") return;
 
   const now = Date.now();
   const orderedPairs = ["BNBUSDT", "ETHUSDT", "BTCUSDT"];
   for (let i = 0; i < orderedPairs.length; i++) {
     const sym = orderedPairs[i];
-    const payload = await computeStrategyPayload(sym);
+    const payload = await computeStrategyPayload(sym, true);
     saveStrategyToCache(sym, payload, now - (orderedPairs.length - i) * 1000);
   }
   try {
-    localStorage.setItem("binfobits_first_run_bonus_v33", "1");
+    localStorage.setItem("binfobits_first_run_bonus_v34", "1");
   } catch (e) {}
 }
 
+function normalizeCandidateSymbol(rawTrimmed) {
+  const upper = rawTrimmed.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!upper) return "";
+  return upper.endsWith("USDT") ? upper : `${upper}USDT`;
+}
+
+async function isValidBinancePerpPair(candidateSymbol) {
+  if (!candidateSymbol || !candidateSymbol.endsWith("USDT") || candidateSymbol.length < 6) {
+    return false;
+  }
+  if (!usdtPairsFetchedFromApi) {
+    await loadUsdtPairs24h();
+  }
+  if (usdtPairsFetchedFromApi) {
+    return allUsdtSymbols.includes(candidateSymbol);
+  }
+  return POPULAR_FALLBACK_PAIRS.includes(candidateSymbol);
+}
+
 async function generateFromBinance(symbolInput, forceRefresh = false) {
+  await loadTierCSVs();
   const rawTrimmed = String(symbolInput || "").trim();
   if (!rawTrimmed) return;
 
-  if (rawTrimmed.startsWith("key") || rawTrimmed === DEV_KEY) {
-    await loadTierCSVs();
-    verifyAndApplyKey(rawTrimmed);
+  if (isKnownSubscriptionKey(rawTrimmed)) {
+    applyKeyValue(rawTrimmed, true);
     return;
   }
 
-  let cleanSymbol = rawTrimmed.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (!cleanSymbol) return;
-  if (!cleanSymbol.endsWith("USDT")) {
-    cleanSymbol = `${cleanSymbol}USDT`;
+  const cleanSymbol = normalizeCandidateSymbol(rawTrimmed);
+  const validPair = await isValidBinancePerpPair(cleanSymbol);
+  if (!validPair) {
+    showBinfobitsToast("Not a valid trade pair or subscription key.");
+    return;
   }
 
   const cached = getCachedStrategy(cleanSymbol);
@@ -868,6 +924,7 @@ async function generateFromBinance(symbolInput, forceRefresh = false) {
     currentLayersData = cached.payload.layers;
     updateActivePairBadge(cached.symbol);
     renderStrategyUI(cached.payload, cached.createdAt);
+    populateLast5Dropdowns(cached.symbol);
     return;
   }
 
@@ -882,7 +939,17 @@ async function generateFromBinance(symbolInput, forceRefresh = false) {
     statusText.textContent = `Building strategy for ${cleanSymbol}...`;
   }
 
-  const payload = await computeStrategyPayload(cleanSymbol);
+  let payload;
+  try {
+    payload = await computeStrategyPayload(cleanSymbol, false);
+  } catch (err) {
+    showBinfobitsToast("Unable to fetch live Binance perpetual data for this pair.");
+    if (statusText) {
+      statusText.textContent = `Ready | ${currentSymbol}`;
+    }
+    return;
+  }
+
   const createdAt = Date.now();
   currentSymbol = cleanSymbol;
   currentLayersData = payload.layers;
@@ -893,6 +960,91 @@ async function generateFromBinance(symbolInput, forceRefresh = false) {
   saveStrategyToCache(cleanSymbol, payload, createdAt);
   updateActivePairBadge(cleanSymbol);
   renderStrategyUI(payload, createdAt);
+  populateLast5Dropdowns(cleanSymbol);
+}
+
+function buildStrategyShareUrl(symbol, layerIdx) {
+  const baseUrl = window.location.origin && window.location.origin !== "null"
+    ? `${window.location.origin}${window.location.pathname.replace(/\/[^/]*$/, "/")}`
+    : "https://kapilodi.github.io/binfobits/";
+  return `${baseUrl}box-details.html?symbol=${encodeURIComponent(symbol)}&box=${layerIdx}&v=${BUILD_VERSION}`;
+}
+
+function formatBoxStrategyClipboardText(symbol, layer, status) {
+  const shareUrl = buildStrategyShareUrl(symbol, layer.index);
+  return [
+    `binfobits — ${symbol} (${layer.label} Strategy)`,
+    `----------------------------------`,
+    `Status: ${status.text} (${status.formattedTimer})`,
+    `Direction: ${layer.direction.toUpperCase()} (~${layer.prob}% Win Prob)`,
+    `Oscillator Pos: ${layer.oscPosPct.toFixed(1)}%`,
+    `Range: $${fmt(layer.low)} – $${fmt(layer.high)} (Mid: $${fmt(layer.mid)})`,
+    `Entry Zone: $${fmt(layer.entryLow)} – $${fmt(layer.entryHigh)}`,
+    `Target (TP): $${fmt(layer.t1)} / $${fmt(layer.t2)}`,
+    `Stop Loss (SL): $${fmt(layer.sl)}`,
+    `Link: ${shareUrl}`,
+    `Powered by binfobits Structured Precision AI`
+  ].join("\n");
+}
+
+async function copyBoxStrategyText(event, symbol, layerIdx) {
+  if (event) event.stopPropagation();
+  const cached = getCachedStrategy(symbol);
+  const payload = cached ? cached.payload : (currentSymbol === symbol ? { symbol, layers: currentLayersData } : null);
+  const layer = payload && payload.layers ? payload.layers[layerIdx] : null;
+  if (!layer) return;
+
+  const createdAt = cached ? cached.createdAt : Date.now();
+  const status = getBoxStrategyStatus(createdAt, layer.tf);
+  const textToCopy = formatBoxStrategyClipboardText(symbol, layer, status);
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(textToCopy);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = textToCopy;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showBinfobitsToast(`${symbol} ${layer.label} strategy copied to clipboard.`);
+  } catch (e) {
+    showBinfobitsToast("Unable to copy automatically on this device.");
+  }
+}
+
+async function shareBoxStrategyLink(event, symbol, layerIdx) {
+  if (event) event.stopPropagation();
+  const shareUrl = buildStrategyShareUrl(symbol, layerIdx);
+  const cached = getCachedStrategy(symbol);
+  const layer = cached && cached.payload && cached.payload.layers ? cached.payload.layers[layerIdx] : null;
+  const title = `binfobits — ${symbol}${layer ? " " + layer.label : ""}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title,
+        text: `${title} Strategy Setup`,
+        url: shareUrl
+      });
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      showBinfobitsToast("Strategy link copied for sharing.");
+    } else {
+      showBinfobitsToast(shareUrl, "Share Link");
+    }
+  } catch (e) {
+    showBinfobitsToast(shareUrl, "Share Link");
+  }
 }
 
 function renderStrategyUI(payload, createdAt) {
@@ -909,8 +1061,7 @@ function renderStrategyUI(payload, createdAt) {
 
   const statusText = document.getElementById("statusText");
   if (statusText) {
-    const modeNote = payload.isFallback ? " (Simulated Range)" : "";
-    statusText.textContent = `Fetched: ${localTimeStr} | ${payload.symbol}${modeNote}`;
+    statusText.textContent = `Fetched: ${localTimeStr} | ${payload.symbol}`;
   }
 
   const ribbon = document.getElementById("boxRibbonMount");
@@ -938,7 +1089,11 @@ function renderStrategyUI(payload, createdAt) {
           <div class="progress-track"><div class="progress-fill" style="width:${l.oscPosPct.toFixed(1)}%"></div></div>
           <div class="card-foot">
             <span>Osc. Pos: ${l.oscPosPct.toFixed(1)}%</span>
-            <span class="trade-link">Details →</span>
+            <div class="card-foot-actions">
+              <button type="button" class="card-icon-btn" title="Copy Strategy Parameters" aria-label="Copy Strategy Parameters" onclick="copyBoxStrategyText(event, '${payload.symbol}', ${l.index})">📋</button>
+              <button type="button" class="card-icon-btn" title="Share Strategy Link" aria-label="Share Strategy Link" onclick="shareBoxStrategyLink(event, '${payload.symbol}', ${l.index})">🔗</button>
+              <span class="trade-link">Details →</span>
+            </div>
           </div>
         </div>
       `;
@@ -1054,6 +1209,7 @@ async function initBinfobitsEngine() {
   bindSearchAutocompleteEvents();
   await runFirstRunBonusIfNeeded();
   renderRecentCacheChips();
+  populateLast5Dropdowns(currentSymbol);
   updateActivePairBadge(currentSymbol);
   checkAndUpdateSearchUI();
   await Promise.allSettled([loadTierCSVs(), loadUsdtPairs24h()]);

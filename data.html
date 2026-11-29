@@ -42,7 +42,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=v33" />
+  <link rel="stylesheet" href="styles.css?v=v34" />
 </head>
 <body data-page-id="data">
   <script>
@@ -78,11 +78,11 @@
           BINANCE USDⓈ-M PERPETUAL FUTURES STRATEGY BUILDER
         </div>
         <nav class="header-nav-links" id="headerNavLinks" aria-label="Header Navigation Tabs">
-          <a href="index.html?v=v33" class="nav-link-btn ">Box</a>
-          <a href="about.html?v=v33" class="nav-link-btn ">About</a>
-          <a href="fund.html?v=v33" class="nav-link-btn ">Fund</a>
-          <a href="key.html?v=v33" class="nav-link-btn ">Key</a>
-          <a href="guide.html?v=v33" class="nav-link-btn ">Guide</a>
+          <a href="index.html?v=v34" class="nav-link-btn ">Box</a>
+          <a href="about.html?v=v34" class="nav-link-btn ">About</a>
+          <a href="fund.html?v=v34" class="nav-link-btn ">Fund</a>
+          <a href="key.html?v=v34" class="nav-link-btn ">Key</a>
+          <a href="guide.html?v=v34" class="nav-link-btn ">Guide</a>
         </nav>
       </div>
     </header>
@@ -90,6 +90,7 @@
     <div class="data-top-summary-bar">
       <div class="data-summary-left">
         <span class="ticker-badge">USDⓈ-M PERP</span>
+        <button type="button" class="active-pair-btn" id="dataActivePairBtn" onclick="window.location.href='index.html?v=v34'">BTCUSDT</button>
         <div class="live-price-inline">
           <span class="live-dot"></span>
           <span class="live-label">LIVE / LAST PRICE:</span>
@@ -97,6 +98,13 @@
         </div>
       </div>
       <div class="data-summary-meta" id="statusText">Loading data...</div>
+    </div>
+
+    <div class="data-toolbar-row">
+      <span class="recent-cache-lbl">Strategy Selector:</span>
+      <div class="last5-select-wrap">
+        <select class="last5-dropdown" id="dataLast5Dropdown" aria-label="Last 5 Strategy Selector" onchange="handleLast5DropdownChange(this)"></select>
+      </div>
     </div>
 
     <div class="table-wrapper data-sticky-table-wrap">
@@ -121,16 +129,17 @@
         © <span id="jsFooterYear">2026</span> <span class="brand-accent">binfobits</span> • Structured Precision AI
       </div>
       <nav class="pro-footer-nav" id="footerNavLinks" aria-label="Footer Navigation">
-        <a href="index.html?v=v33" class="nav-link-btn ">Box</a>
-        <a href="about.html?v=v33" class="nav-link-btn ">About</a>
-        <a href="fund.html?v=v33" class="nav-link-btn ">Fund</a>
-        <a href="key.html?v=v33" class="nav-link-btn ">Key</a>
-        <a href="guide.html?v=v33" class="nav-link-btn ">Guide</a>
+        <a href="index.html?v=v34" class="nav-link-btn ">Box</a>
+        <a href="about.html?v=v34" class="nav-link-btn ">About</a>
+        <a href="fund.html?v=v34" class="nav-link-btn ">Fund</a>
+        <a href="key.html?v=v34" class="nav-link-btn ">Key</a>
+        <a href="guide.html?v=v34" class="nav-link-btn ">Guide</a>
       </nav>
     </footer>
   </div>
 
-  <script src="app.js?v=v33"></script>
+  <script src="engine.js?v=v34"></script>
+  <script src="app.js?v=v34"></script>
   <script>
     function formatTfTwoLines(labelStr) {
       const clean = String(labelStr || "").replace(/Layer/i, "Box").trim();
@@ -146,6 +155,21 @@
       if (!tbody || !currentLayersData.length) return;
       const cached = getCachedStrategy(currentSymbol);
       const createdAt = cached ? cached.createdAt : Date.now();
+      updateActivePairBadge(currentSymbol);
+
+      const hdrPrice = document.getElementById("hdrPrice");
+      if (hdrPrice && cached && cached.payload) {
+        hdrPrice.textContent = `$${fmt(cached.payload.lastPrice)}`;
+      }
+      const statusText = document.getElementById("statusText");
+      if (statusText) {
+        const localTimeStr = new Date(createdAt).toLocaleString(undefined, {
+          year: "numeric", month: "short", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", second: "2-digit",
+          timeZoneName: "short"
+        });
+        statusText.textContent = `Fetched: ${localTimeStr} | ${currentSymbol}`;
+      }
 
       tbody.innerHTML = currentLayersData.map(l => {
         const status = getBoxStrategyStatus(createdAt, l.tf);
@@ -175,10 +199,14 @@
         if (cached) {
           currentSymbol = cached.symbol;
           currentLayersData = cached.payload.layers;
-          renderStrategyUI(cached.payload, cached.createdAt);
+          updateActivePairBadge(cached.symbol);
           renderMatrixTable();
+          populateLast5Dropdowns(cached.symbol);
         } else {
-          generateFromBinance("BTCUSDT", false).then(() => renderMatrixTable());
+          generateFromBinance("BTCUSDT", false).then(() => {
+            renderMatrixTable();
+            populateLast5Dropdowns(currentSymbol);
+          });
         }
       }, 90);
     });
