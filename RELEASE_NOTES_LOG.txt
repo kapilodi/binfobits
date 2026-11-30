@@ -1,27 +1,28 @@
 ================================================================================
-BINFOBITS RELEASE NOTES LOG — VERSION v35
-Date: 2026-11-29
+BINFOBITS RELEASE NOTES LOG — VERSION v36
+Date: 2026-11-30
 ================================================================================
+
+[v36] — 2026-11-30
+--------------------------------------------------------------------------------
+New Features & Fixes:
+1. Comprehensive FAQ Page (faq.html):
+   - Added a dedicated FAQ page covering strategy box engines, Time Left timers,
+     social media share generators, access key verification, and crown badges.
+   - Integrated into top header navigation tabs and footer navigation.
+2. High-Hype Expanded About Page (about.html):
+   - Re-designed About page to empower traders, emphasizing binfobits as an
+     institutional-grade setup visualizer and multi-timeframe copilot.
+3. Search Field Bug Fix & Placeholder Refinement:
+   - Fixed search input placeholder for valid key holders (`Enter token name`).
+   - Removed repetitive key prompts once a user has a valid access key.
+4. Header Layout & Crown Badge (👑):
+   - Replaced bulky navigation bar Premium button with a stylish Golden Crown
+     Badge (👑) positioned neatly right below the Settings Gear icon (⚙️).
+5. Retained v35 Features:
+   - Full top-card social share bar (WhatsApp, Telegram, X, LinkedIn, Copy).
+   - Real-time strategy expiration countdown timer ("Time Left").
 
 [v35] — 2026-11-29
 --------------------------------------------------------------------------------
-New Features & Enhancements:
-1. Top Card Share & Copy Panel:
-   - Added a quick-action panel at the top of strategy cards with Copy and
-     social share triggers (WhatsApp, Telegram, X, LinkedIn).
-   - Auto-generates platform-tailored share text including direction, win
-     probability, oscillator position, entry zone, targets (TP1/TP2), stop loss
-     (SL), remaining time, and strategy link.
-   - Displays immediate "Copied!" toast feedback on clipboard copy.
-2. Strategy 'Time Left' Indicator & Expiry Guidance:
-   - Displays remaining time ("Time Left") clearly on strategy cards and detail
-     views so users can avoid entering expiring or expired setups.
-   - Highlights expired strategies with EXPIRED status styling.
-3. Preserved Core Capabilities:
-   - Retains VIBGYOR theme switcher, tiered CSV key verification, token search
-     suggestions, strategy caching, and multi-page navigation.
-
-[v34] — Baseline Archive
---------------------------------------------------------------------------------
-- Multi-timeframe box oscillator engine (1h to 48h), strategy card ribbon,
-  detail view visualizer, tiered access keys, and theme system.
+- Added top card social share panel and strategy Time Left countdown timers.

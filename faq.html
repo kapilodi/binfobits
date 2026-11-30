@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>binfobits — Comprehensive FAQ & Knowledge Base</title>
+  <meta name="title" content="binfobits — Comprehensive FAQ & Knowledge Base" />
+  <meta name="description" content="Find answers to all queries about binfobits multi-timeframe strategy builder, access keys, box oscillator metrics, and Binance Perpetual setups." />
+  <meta name="keywords" content="binfobits faq, trading bot help, crypto setup guide, binance futures questions, access key tier" />
+  <meta name="author" content="binfobits Structured Precision AI" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://kapilodi.github.io/binfobits/faq.html" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page-id="faq">
+  <div id="loaderMount"></div>
+  <div id="header-placeholder"></div>
+
+  <main class="page-container">
+    <section class="about-hero-section">
+      <div class="hero-badge">❓ FREQUENTLY ASKED QUESTIONS</div>
+      <h1 class="hero-title">Comprehensive <span class="brand-accent">FAQ & Support</span></h1>
+      <p class="hero-subtitle">
+        Everything you need to know about binfobits strategy boxes, multi-timeframe analysis, access key verification, and social sharing.
+      </p>
+    </section>
+
+    <div class="faq-accordion">
+      <div class="faq-item">
+        <button type="button" class="faq-question" onclick="toggleFaq(this)">
+          <span>1. What is binfobits Structured Precision AI?</span>
+          <span class="faq-icon">▼</span>
+        </button>
+        <div class="faq-answer">
+          binfobits is an advanced multi-timeframe strategy builder specifically engineered for Binance USDⓈ-M Perpetual Futures. It fetches live 24-hour market kline data and computes dynamic price-box ranges across 8 timeframe windows (1h, 2h, 4h, 6h, 8h, 12h, 24h, 48h) to generate high-probability trading signals.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" onclick="toggleFaq(this)">
+          <span>2. How does the 'Time Left' Expiration Timer work?</span>
+          <span class="faq-icon">▼</span>
+        </button>
+        <div class="faq-answer">
+          Each timeframe strategy box has a dedicated active trading window based on its window hours. The 'Time Left' indicator counts down the remaining validity time in real time. When the timer hits zero, the strategy status switches to <strong>EXPIRED</strong>, warning traders to avoid initiating new position entries on outdated price setups.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" onclick="toggleFaq(this)">
+          <span>3. How do I share or copy strategy parameters?</span>
+          <span class="faq-icon">▼</span>
+        </button>
+        <div class="faq-answer">
+          Every strategy card features a top share/copy panel. Clicking the 📋 Copy icon copies formatted setup parameters directly to your clipboard with instant "Copied!" feedback. Clicking the WhatsApp, Telegram, X, or LinkedIn icons automatically generates platform-optimized text containing direction, win probability, entry range, TP, SL, remaining time, and direct strategy URL.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" onclick="toggleFaq(this)">
+          <span>4. How do Tier Access Keys work and how do I remove key prompts?</span>
+          <span class="faq-icon">▼</span>
+        </button>
+        <div class="faq-answer">
+          binfobits features a tiered access key system (Free, Tier 1, Tier 2, Tier 3, and Developer). Entering a valid Access Key in User Settings (⚙️) unlocks higher rolling strategy generation limits per 6-hour window. Once a valid key is verified, the search input field automatically switches to <code>Enter token name (e.g. BTCUSDT)</code> without asking for a key input.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" onclick="toggleFaq(this)">
+          <span>5. Where is my Premium Member status displayed?</span>
+          <span class="faq-icon">▼</span>
+        </button>
+        <div class="faq-answer">
+          Your active membership rank is clean and elegantly displayed right below the Settings gear icon (⚙️) as a Golden Crown Badge (👑 Member). Clicking the crown badge opens User Settings where you can inspect or update your active key and theme preferences.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-question" onclick="toggleFaq(this)">
+          <span>6. What do Oscillator Position (Osc. Pos %) and Win Prob % mean?</span>
+          <span class="faq-icon">▼</span>
+        </button>
+        <div class="faq-answer">
+          Oscillator Position indicates where the current market price sits relative to the low (0%) and high (100%) of the calculated timeframe range. High Osc Pos (>70%) suggests short/resistance setups, low Osc Pos (<35%) signals long/support setups, and mid-range (35-70%) indicates potential breakout conditions. Win Prob % is an algorithmic confidence metric calculated from timeframe window confluence.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-placeholder"></div>
+  <script src="app.js"></script>
+  <script>
+    function toggleFaq(btn) {
+      const item = btn.parentElement;
+      item.classList.toggle("active");
+    }
+  </script>
+</body>
+</html>
