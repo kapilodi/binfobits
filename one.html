@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binance USDⓈ-M Quant Scanner</title>
+  <style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--blue:#3b82f6;--up:#22c55e;--down:#ef4444;--gold:#facc15}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+.wrap{max-width:1200px;margin:0 auto;padding:16px;width:100%}
+main.wrap{flex:1}
+.bar{border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;background:rgba(15,23,42,.92);backdrop-filter:blur(8px)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+h2{font-size:15px;margin:0 0 2px}
+.muted,small{color:var(--mut)}
+small{display:block;font-size:11px}
+nav{display:flex;gap:4px;padding:4px;background:#020617;border:1px solid var(--line);border-radius:10px}
+nav button{background:none;border:0;color:var(--mut);padding:6px 14px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.active{background:var(--blue);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#grid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.setup{margin:0}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 10px;font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.ghost{background:#334155}.btn.ok{background:#059669}.btn.danger{background:#7f1d1d}
+.track{height:6px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:8px}
+#bar,#r_bar{height:100%;width:0;background:var(--blue);transition:width .2s}
+.badge{padding:2px 10px;border-radius:6px;font-weight:800;font-size:12px;border:1px solid}
+.badge.long{color:var(--up);border-color:#22c55e66;background:#22c55e1a}
+.badge.mid{color:var(--gold);border-color:#facc1566;background:#facc151a}
+.badge.none{color:var(--mut);border-color:var(--line)}
+.badge.short{color:var(--down);border-color:#ef444466;background:#ef44441a}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.metrics>div,.stat{background:#0f172a99;border:1px solid var(--line);border-radius:8px;padding:8px}
+.stat b{font-size:20px;display:block}
+.up{color:var(--up)}.down{color:var(--down)}.gold{color:var(--gold)}
+.empty{grid-column:1/-1;text-align:center;padding:40px 12px;color:var(--mut)}
+.warn{background:#7f1d1d55;border:1px solid #991b1b;color:#fca5a5;padding:12px;border-radius:10px;grid-column:1/-1}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-size:12px;font-weight:600}
+a{color:var(--blue)}
+footer{border-top:1px solid var(--line);padding:12px;text-align:center;color:var(--mut);font-size:12px}
+
+</style>
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap row">
+      <div>
+        <h1>Binance USDⓈ-M Quant Scanner</h1>
+        <span class="muted">15m range mean-reversion scanner and data collector</span>
+      </div>
+      <nav id="tabs">
+        <button data-view="live" class="active">Live</button>
+        <button data-view="data">Storage</button>
+        <button data-view="out">Outcomes</button>
+        <button data-view="strat">Strategies</button>
+        <button data-view="rank">Rank moves</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Each section is filled on demand from views/<name>.html + js/<name>.js -->
+  <main class="wrap" id="views">
+    <section data-view="live"></section>
+    <section data-view="data" hidden></section>
+    <section data-view="out" hidden></section>
+    <section data-view="strat" hidden></section>
+    <section data-view="rank" hidden></section>
+  </main>
+
+  <footer>Perpetual trading carries financial risk. Scores are heuristics, not predictions. Check the Outcomes tab before trusting any setup.</footer>
+  <script>
+const __m = {};
+const __files = {"views/data.html": "<div class=\"card\">\n  <div class=\"row\" style=\"margin-bottom:12px\">\n    <div><h2>Stored data<\/h2><span class=\"muted\">Every scan saves signals and closed 15m candles in this browser. Candles are stored once per symbol and time.<\/span><\/div>\n    <div class=\"row\" style=\"gap:8px\">\n      <button id=\"refresh\" class=\"btn ghost\">Refresh<\/button>\n      <button id=\"export\" class=\"btn ok\">Download JSON<\/button>\n      <button id=\"clear\" class=\"btn danger\">Delete all data<\/button>\n    <\/div>\n  <\/div>\n  <div class=\"grid\">\n    <div class=\"stat\"><small>Signals<\/small><b id=\"sSignals\">0<\/b><\/div>\n    <div class=\"stat\"><small>Candles<\/small><b id=\"sCandles\">0<\/b><\/div>\n    <div class=\"stat\"><small>Symbols<\/small><b id=\"sSyms\">0<\/b><\/div>\n    <div class=\"stat\"><small>Oldest signal<\/small><span id=\"sOld\">N/A<\/span><\/div>\n    <div class=\"stat\"><small>Newest signal<\/small><span id=\"sNew\">N/A<\/span><\/div>\n  <\/div>\n  <div class=\"grid\" style=\"margin-top:14px\">\n    <div><label for=\"from\">From<\/label><input id=\"from\" type=\"datetime-local\"><\/div>\n    <div><label for=\"to\">To<\/label><input id=\"to\" type=\"datetime-local\"><\/div>\n    <div><label for=\"sym\">Symbol (empty = all)<\/label><input id=\"sym\" placeholder=\"BTCUSDT\"><\/div>\n  <\/div>\n<\/div>\n", "views/live.html": "<div class=\"card\" id=\"timing\"><\/div>\n<div class=\"card\">\n  <div class=\"grid\">\n    <div><label for=\"minVol\">Min 24h volume ($M)<\/label><input id=\"minVol\" type=\"number\" value=\"30\"><\/div>\n    <div><label for=\"depth\">Pairs to scan<\/label><input id=\"depth\" type=\"number\" value=\"60\" min=\"10\" max=\"150\"><\/div>\n    <div><label for=\"topN\">Show top N setups<\/label><input id=\"topN\" type=\"number\" value=\"15\" min=\"3\" max=\"50\"><\/div>\n    <div><label for=\"minRR\">Min risk : reward (after costs)<\/label><input id=\"minRR\" type=\"number\" value=\"1.2\" min=\"0.5\" step=\"0.1\"><\/div>\n    <div style=\"align-self:end\"><button id=\"scanBtn\" class=\"btn\" style=\"width:100%\">Scan market now<\/button><\/div>\n  <\/div>\n  <div class=\"grid\" style=\"margin-top:12px\">\n    <div><label for=\"c_taker\">Taker fee %<\/label><input id=\"c_taker\" type=\"number\" step=\"0.001\" min=\"0\"><\/div>\n    <div><label for=\"c_maker\">Maker fee %<\/label><input id=\"c_maker\" type=\"number\" step=\"0.001\"><\/div>\n    <div><label for=\"c_slip\">Slippage % per market order<\/label><input id=\"c_slip\" type=\"number\" step=\"0.01\" min=\"0\"><\/div>\n    <div><label for=\"c_fund\">Funding % per payment (backtests)<\/label><input id=\"c_fund\" type=\"number\" step=\"0.001\" min=\"0\"><\/div>\n  <\/div>\n  <div class=\"muted\" id=\"rule\" style=\"margin-top:12px\"><\/div>\n  <div class=\"row muted\" style=\"margin-top:12px\">\n    <span id=\"msg\">Ready. Scans only run when you press the button.<\/span>\n    <span><span id=\"count\">0 / 0<\/span> · <span id=\"last\">Last scan: never<\/span><\/span>\n  <\/div>\n  <div class=\"track\"><div id=\"bar\"><\/div><\/div>\n<\/div>\n<div id=\"grid\" class=\"grid\"><div class=\"empty\">No scan yet. Press “Scan market now”.<\/div><\/div>\n", "views/out.html": "<div class=\"card\">\n  <div class=\"row\" style=\"margin-bottom:12px\">\n    <div><h2>Signal outcomes<\/h2>\n      <span class=\"muted\">Checks stored signals against the candles that followed: TP first = win, SL first = loss, neither within 4 hours = expired. Same-candle touches count as losses. Results are net of fees, slippage and funding (set on the Live tab). Signals with missing candles stay open.<\/span><\/div>\n    <button id=\"run\" class=\"btn\">Recalculate<\/button>\n  <\/div>\n  <div id=\"totals\" class=\"grid\"><\/div>\n<\/div>\n<div class=\"card scroll\">\n  <h2>By signal source<\/h2>\n  <table>\n    <thead><tr><th>Source<\/th><th>Signals<\/th><th>Wins<\/th><th>Losses<\/th><th>Expired<\/th><th>Open<\/th><th>Hit rate<\/th><th>Avg net R<\/th><\/tr><\/thead>\n    <tbody id=\"src\"><\/tbody>\n  <\/table>\n<\/div>\n<div class=\"card scroll\">\n  <h2>Hit rate by time since funding (UTC 8h schedule)<\/h2>\n  <table>\n    <thead><tr><th>Window<\/th><th>Signals<\/th><th>Wins<\/th><th>Losses<\/th><th>Expired<\/th><th>Open<\/th><th>Hit rate<\/th><th>Avg net R<\/th><\/tr><\/thead>\n    <tbody id=\"phases\"><\/tbody>\n  <\/table>\n<\/div>\n<div class=\"card scroll\">\n  <table>\n    <thead><tr><th>Symbol<\/th><th>Signals<\/th><th>Wins<\/th><th>Losses<\/th><th>Expired<\/th><th>Open<\/th><th>Hit rate<\/th><th>Avg net R<\/th><\/tr><\/thead>\n    <tbody id=\"rows\"><tr><td colspan=\"8\" class=\"muted\">No data yet. Let the scanner run for a few hours first.<\/td><\/tr><\/tbody>\n  <\/table>\n<\/div>\n", "views/rank.html": "<div class=\"card\">\n  <h2>Rank-move strategies<\/h2>\n  <span class=\"muted\">Rebuilds the 24h-change ranking from stored 15m candles, finds rank moves (top-10 entries, big rank jumps, ±15% crossings), then tests “ride it” and “fade it” rules with TP/SL. Candles are saved in this browser, so later runs download only what is new. Costs come from the Live tab. Signals with a positive backtest are saved for the Outcomes tab to track.<\/span>\n  <div class=\"grid\" style=\"margin-top:12px\">\n    <div><label for=\"r_size\">Pairs (top by volume)<\/label><select id=\"r_size\"><option>100<\/option><option selected>150<\/option><\/select><\/div>\n    <div><label for=\"r_days\">History window<\/label><select id=\"r_days\"><option value=\"10\">10 days<\/option><option value=\"20\" selected>20 days<\/option><option value=\"30\">30 days<\/option><\/select><\/div>\n    <div style=\"align-self:end\"><button id=\"r_go\" class=\"btn\" style=\"width:100%\">Analyze rank moves<\/button><\/div>\n  <\/div>\n  <div class=\"muted\" id=\"r_status\">Ready. First run downloads candles (about a minute for 20 days); later runs are fast.<\/div>\n  <div class=\"track\"><div id=\"r_bar\"><\/div><\/div>\n<\/div>\n<div class=\"card\"><h2>Top 5 rank-move strategies<\/h2><div id=\"r_str\" class=\"grid\" style=\"grid-template-columns:repeat(auto-fill,minmax(300px,1fr))\"><span class=\"muted\">–<\/span><\/div><\/div>\n<div class=\"card\"><h2>Active signals (last 30 min)<\/h2><div id=\"r_sig\" class=\"grid\" style=\"grid-template-columns:repeat(auto-fill,minmax(300px,1fr))\"><span class=\"muted\">–<\/span><\/div><\/div>\n<div class=\"card\"><h2>Right now<\/h2><div id=\"r_now\" class=\"two\"><span class=\"muted\">–<\/span><\/div><\/div>\n<div class=\"card scroll\"><h2>What happened next<\/h2><div id=\"r_hist\" class=\"muted\">–<\/div><\/div>\n", "views/strat.html": "<div class=\"card\">\n  <div class=\"row\" style=\"margin-bottom:8px\">\n    <div><h2>Top 5 strategies from your stored data<\/h2>\n      <span class=\"muted\">40 rule variants are replayed on every stored 15m candle, using the fee, slippage and funding values from the Live tab. They are ranked on the first 70% of the data, then re-checked on the last 30% they never saw.<\/span><\/div>\n    <div class=\"row\" style=\"gap:8px\">\n      <button id=\"fill\" class=\"btn ghost\">Backfill ~10 days<\/button>\n      <button id=\"run\" class=\"btn\">Re-run analysis<\/button>\n    <\/div>\n  <\/div>\n  <div id=\"info\" class=\"muted\">Starting…<\/div>\n<\/div>\n<div id=\"list\" class=\"grid\" style=\"grid-template-columns:repeat(auto-fill,minmax(300px,1fr))\"><\/div>\n", "components/card.html": "<article class=\"card setup\">\n  <div class=\"row\"><b><span class=\"muted\">#{{rank}}<\/span> {{symbol}}<\/b><span class=\"badge {{cls}}\">{{dir}}<\/span><\/div>\n  <div class=\"metrics\">\n    <div><small>Entry<\/small><b>${{entry}}<\/b><\/div>\n    <div><small>Score (not a win rate)<\/small><b class=\"gold\">{{score}} / 100<\/b><\/div>\n    <div><small>Target<\/small><b class=\"up\">${{tp}} (+{{tpPct}}%)<\/b><\/div>\n    <div><small>Stop loss<\/small><b class=\"down\">${{sl}} (-{{slPct}}%)<\/b><\/div>\n    <div><small>R:R gross / after costs<\/small><b>1 : {{rr}} / {{netRR}}<\/b><\/div>\n    <div><small>24h volume / box range<\/small><b>${{volM}}M ({{rangePct}}%)<\/b><\/div>\n  <\/div>\n  <div class=\"{{fcls}}\" style=\"margin-bottom:8px\">{{fund}}<\/div>\n  <div class=\"row muted\"><span>ATR {{atrPct}}%<\/span><a href=\"https://www.binance.com/en/futures/{{symbol}}\" target=\"_blank\" rel=\"noopener\">Open chart<\/a><\/div>\n<\/article>\n", "components/rcard.html": "<article class=\"card setup\">\n  <div class=\"row\"><b>{{link}}<\/b><span class=\"badge {{vcls}}\">{{dir}}<\/span><\/div>\n  <div class=\"muted\" style=\"margin:4px 0\">{{label}} · {{age}} · 24h {{ch}} · rank {{r}} of {{nv}}<\/div>\n  <div class=\"metrics\">\n    <div><small>Entry (last close)<\/small><b>${{entry}}<\/b><\/div>\n    <div><small>Rule<\/small><b>{{mode}}<\/b><\/div>\n    <div><small>Target<\/small><b class=\"up\">${{tp}}<\/b><\/div>\n    <div><small>Stop<\/small><b class=\"down\">${{sl}}<\/b><\/div>\n  <\/div>\n  <div class=\"muted\">{{note}}<\/div>\n<\/article>\n", "components/scard.html": "<article class=\"card setup\">\n  <div class=\"row\"><b>#{{rank}} {{name}}<\/b><span class=\"badge {{vcls}}\">{{verdict}}<\/span><\/div>\n  <div class=\"muted\" style=\"margin:6px 0\">{{rule}}<\/div>\n  <div class=\"metrics\">\n    <div><small>Trades (training / unseen)<\/small><b>{{ntrain}} / {{ntest}}<\/b><\/div>\n    <div><small>Hit rate (TP before SL)<\/small><b>{{hit}}<\/b><\/div>\n    <div><small>Avg net R, training<\/small><b class=\"{{c1}}\">{{r1}}<\/b><\/div>\n    <div><small>Avg net R, unseen<\/small><b class=\"{{c2}}\">{{r2}}<\/b><\/div>\n    <div><small>Typical time to profit<\/small><b class=\"gold\">{{med}}<\/b><\/div>\n    <div><small>75% of wins within<\/small><b>{{p75}}<\/b><\/div>\n  <\/div>\n  <div class=\"muted\">Closed at the time limit without TP or SL: {{exp}}<\/div>\n  <div class=\"muted\" style=\"margin-top:6px\">{{reg}}<\/div>\n  <div style=\"margin-top:8px\">{{btn}}<\/div>\n<\/article>\n"};
+const __local = p => p in __files ? Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(__files[p]) })
+  : Promise.reject(new Error('missing ' + p));
+__m.cfg = (() => {
+const API = 'https://fapi.binance.com';
+const LIMIT = 30;          // klines fetched per symbol (last one is still forming and is dropped)
+const BOX = 24;            // closed 15m candles that define the range box (6 hours)
+const HORIZON = 16;        // candles (4h) a signal gets to hit TP or SL before it expires
+const CANDLE_MS = 15 * 60 * 1000;
+const MIN_TRADES = 30;      // minimum training trades before a strategy can be ranked
+const TRAIN_FRAC = 0.7;      // first 70% of the data picks strategies, last 30% re-checks them
+const CONCURRENCY = 5;     // parallel kline requests
+
+return {API,LIMIT,BOX,HORIZON,CANDLE_MS,MIN_TRADES,TRAIN_FRAC,CONCURRENCY};
+})();
+__m.cost = (() => {
+// All values in percent. Fees are Binance's regular-user USDⓈ-M rates; slippage and funding are assumptions you can edit.
+const DEF = { taker: 0.05, maker: 0.02, slip: 0.03, fund: 0.01 };
+const getCosts = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('costs') || '{}') }; } catch { return { ...DEF }; } };
+const setCosts = c => { try { localStorage.setItem('costs', JSON.stringify(c)); } catch { /* storage unavailable */ } };
+
+// Thinner markets slip more: the slippage setting is the cost for a $500M+/day pair and is multiplied for smaller ones.
+const slipX = usd => (usd >= 5e8 ? 1 : usd >= 1e8 ? 1.5 : usd >= 3e7 ? 2 : 3);
+const dailyUsd = cs => { const a = cs.slice(-96); return a.length ? (a.reduce((s, c) => s + c.v * c.c, 0) / a.length) * 96 : 0; };
+const costsFor = (usd, c = getCosts()) => ({ ...c, slip: c.slip * slipX(usd) });
+
+// The rule the Live tab scans with (chosen on the Strategies tab); null = built-in range fade.
+const getRule = () => { try { return JSON.parse(localStorage.getItem('rule') || 'null'); } catch { return null; } };
+const setRule = v => { try { v ? localStorage.setItem('rule', JSON.stringify(v)) : localStorage.removeItem('rule'); } catch { /* storage unavailable */ } };
+
+return {getCosts,setCosts,slipX,dailyUsd,costsFor,getRule,setRule};
+})();
+__m.util = (() => {
+const fill = (t, o) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => o[k]);
+
+return {fill};
+})();
+__m.sim = (() => {
+const { HORIZON, CANDLE_MS } = __m.cfg;
+const { getCosts } = __m.cost;
+const FUND = 8 * 3600e3;
+
+// Replay candles from index i (the entry candle). SL is checked before TP inside one candle (conservative).
+// Gaps between candles or too little data -> OPEN (unknown). No TP/SL within HORIZON candles -> EXPIRED at the close.
+function walk(cs, i, dir, tp, sl) {
+  const long = dir === 'LONG';
+  let n = 0, prev = null, last = null;
+  for (let k = i; k < cs.length && n < HORIZON; k++) {
+    const c = cs[k];
+    if (prev !== null && c.t - prev !== CANDLE_MS) return { res: 'OPEN' };
+    prev = c.t; last = c; n++;
+    if (long ? c.l <= sl : c.h >= sl) return { res: 'LOSS', bars: n, exit: sl, end: c.t + CANDLE_MS };
+    if (long ? c.h >= tp : c.l <= tp) return { res: 'WIN', bars: n, exit: tp, end: c.t + CANDLE_MS };
+  }
+  return n >= HORIZON ? { res: 'EXPIRED', bars: n, exit: last.c, end: last.t + CANDLE_MS } : { res: 'OPEN' };
+}
+
+// Result in R (1R = the stop-loss distance) after costs:
+//  entry = market (taker + slippage); TP = limit (maker, assumed filled when touched); SL / time exit = market (taker + slippage);
+//  plus one funding payment if the trade spans a funding time (00/08/16 UTC).
+function netR(dir, entry, sl, t0, r, c = getCosts()) {
+  const risk = Math.abs(entry - sl) / entry;
+  if (!(risk > 0)) return 0;
+  const gross = ((dir === 'LONG' ? 1 : -1) * (r.exit - entry)) / entry;
+  const crossed = Math.floor(r.end / FUND) !== Math.floor(t0 / FUND);
+  const t = c.taker / 100, m = c.maker / 100, s = c.slip / 100;
+  const cost = (r.res === 'WIN' ? t + s + m : 2 * (t + s)) + (crossed ? c.fund / 100 : 0);
+  return (gross - cost) / risk;
+}
+
+return {walk,netR};
+})();
+__m.rng = (() => {
+const { BOX } = __m.cfg;
+const { getCosts, slipX } = __m.cost;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+// Binance kline rows -> closed candles only (the last row is the candle still forming).
+const toCandles = klines =>
+  klines.slice(0, -1).map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
+
+// Mean-reversion inside the last BOX candles' range:
+//   price in the lower third -> LONG toward 80% of the box; upper third -> SHORT.
+//   SL sits half an ATR beyond the box edge. Setups with R:R below minRR are dropped.
+function analyze(candles, symbol, ticker, minRR = 1.2, costs = getCosts()) {
+  const box = candles.slice(-BOX);
+  if (box.length < BOX) return null;
+  const hi = Math.max(...box.map(k => k.h));
+  const lo = Math.min(...box.map(k => k.l));
+  const entry = +ticker.lastPrice, range = hi - lo;
+  if (!(range > 0) || !(entry > 0)) return null;
+
+  let tr = 0;
+  for (let i = 1; i < box.length; i++)
+    tr += Math.max(box[i].h - box[i].l, Math.abs(box[i].h - box[i - 1].c), Math.abs(box[i].l - box[i - 1].c));
+  const atr = tr / (box.length - 1);
+
+  const pos = (entry - lo) / range;
+  if (pos < 0 || pos > 1) return null;                 // box already broken
+  const dir = pos <= 0.35 ? 'LONG' : pos >= 0.65 ? 'SHORT' : null;
+  if (!dir) return null;                               // middle of the box = no edge
+  const L = dir === 'LONG';
+
+  const tp = L ? lo + 0.8 * range : hi - 0.8 * range;
+  const sl = L ? lo - 0.5 * atr : hi + 0.5 * atr;
+  const reward = L ? tp - entry : entry - tp;
+  const risk = L ? entry - sl : sl - entry;
+  if (risk <= 0 || reward <= 0) return null;
+  const rr = reward / risk;
+  // costs: entry (taker + slippage) + TP (maker) on a win; entry + SL (both taker + slippage) on a loss
+  const slip = costs.slip * slipX(+ticker.quoteVolume); // thinner pair = more slippage
+  const winCost = ((costs.taker + slip + costs.maker) / 100) * entry, lossCost = ((2 * (costs.taker + slip)) / 100) * entry;
+  const netRR = (reward - winCost) / (risk + lossCost);
+  if (netRR < minRR) return null;
+
+  const rangePct = (range / lo) * 100, atrPct = (atr / entry) * 100;
+  const tight = clamp(1 - rangePct / 6);
+  const edge = clamp(1 - (L ? pos : 1 - pos) / 0.35);
+  const score = Math.round(100 * (0.4 * clamp((netRR - 1) / 2) + 0.3 * tight + 0.3 * edge));
+
+  return {
+    symbol, dir, entry, tp, sl, rr, netRR, score, rangePct, atrPct,
+    tpPct: (reward / entry) * 100, slPct: (risk / entry) * 100,
+    volM: +ticker.quoteVolume / 1e6,
+  };
+}
+
+return {toCandles,analyze};
+})();
+__m.db = (() => {
+// IndexedDB: "snapshots" = generated signals, "candles" = closed 15m candles (deduplicated by symbol + open time).
+let db;
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const store = (name, mode = 'readonly') => db.transaction(name, mode).objectStore(name);
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('BinanceQuantDB', 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('snapshots')) {
+        const s = d.createObjectStore('snapshots', { keyPath: 'id', autoIncrement: true });
+        s.createIndex('timestamp', 'timestamp');
+        s.createIndex('symbol', 'symbol');
+      }
+      if (!d.objectStoreNames.contains('candles')) {
+        d.createObjectStore('candles', { keyPath: ['symbol', 't'] }).createIndex('t', 't');
+      }
+    };
+    r.onsuccess = () => { db = r.result; res(db); };
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function saveScan(signals, candles) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(['snapshots', 'candles'], 'readwrite');
+    signals.forEach(s => tx.objectStore('snapshots').add(s));
+    candles.forEach(c => tx.objectStore('candles').put(c)); // put = overwrite duplicates
+    tx.oncomplete = res;
+    tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+}
+
+const candlesOf = (sym, from = 0) =>
+  req(store('candles').getAll(IDBKeyRange.bound([sym, from], [sym, Number.MAX_SAFE_INTEGER])));
+
+const count = name => req(store(name).count());
+
+async function bounds() {
+  const idx = () => store('snapshots').index('timestamp');
+  const first = await req(idx().openKeyCursor(null, 'next'));
+  const last = await req(idx().openKeyCursor(null, 'prev'));
+  return first && last ? [first.key, last.key] : null;
+}
+
+function uniqueSymbols() {
+  return new Promise((res, rej) => {
+    let n = 0;
+    const r = store('candles').openKeyCursor();
+    r.onsuccess = () => {
+      const c = r.result;
+      if (!c) return res(n);
+      n++;
+      c.continue([c.key[0], Infinity]); // jump to the next symbol
+    };
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function query(name, index, from = 0, to = Infinity, pred = () => true) {
+  return new Promise((res, rej) => {
+    const out = [];
+    const range = IDBKeyRange.bound(from, Math.min(to, Number.MAX_SAFE_INTEGER));
+    const r = store(name).index(index).openCursor(range);
+    r.onsuccess = () => {
+      const c = r.result;
+      if (!c) return res(out);
+      if (pred(c.value)) out.push(c.value);
+      c.continue();
+    };
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function clearAll() {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(['snapshots', 'candles'], 'readwrite');
+    tx.objectStore('snapshots').clear();
+    tx.objectStore('candles').clear();
+    tx.oncomplete = res;
+    tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+}
+
+return {openDB,saveScan,candlesOf,count,bounds,uniqueSymbols,query,clearAll};
+})();
+__m.res = (() => {
+const { CANDLE_MS } = __m.cfg;
+const { walk, netR } = __m.sim;
+const { getCosts } = __m.cost;
+const H2 = 2 * 3600e3, FUND = 8 * 3600e3;
+
+function evaluate(s, cs) {
+  const i = cs.findIndex(c => c.t >= s.timestamp);
+  if (i < 0 || cs[i].t - s.timestamp > CANDLE_MS) return { res: 'OPEN' };
+  return walk(cs, i, s.dir, s.tp, s.sl);
+}
+
+function summarize(signals, candles) {
+  const costs = getCosts();
+  const bySym = {};
+  candles.forEach(c => (bySym[c.symbol] ??= []).push(c));
+  Object.values(bySym).forEach(a => a.sort((x, y) => x.t - y.t));
+
+  const rows = {};
+  const blank = symbol => ({ symbol, signals: 0, win: 0, loss: 0, exp: 0, open: 0, r: 0 });
+  const total = blank('ALL'), srcRows = {};
+  const phases = [0, 1, 2, 3].map(i => blank(`${i * 2}–${i * 2 + 2}h after funding`)); // standard 00/08/16 UTC schedule
+  for (const s of signals) {
+    if (s.tp == null) continue; // records from the old app version
+    const r = evaluate(s, bySym[s.symbol] || []);
+    const R = r.res === 'OPEN' ? 0 : netR(s.dir, s.entry, s.sl, s.timestamp, r, costs);
+    for (const row of [(rows[s.symbol] ??= blank(s.symbol)), total, (srcRows[s.src || 'range'] ??= blank(s.src || 'range')), phases[Math.floor((s.timestamp % FUND) / H2)]]) {
+      row.signals++;
+      if (r.res === 'WIN') row.win++;
+      else if (r.res === 'LOSS') row.loss++;
+      else if (r.res === 'EXPIRED') row.exp++;
+      else row.open++;
+      row.r += R;
+    }
+  }
+  return { total, phases, srcRows: Object.values(srcRows), rows: Object.values(rows).sort((a, b) => b.signals - a.signals) };
+}
+
+return {evaluate,summarize};
+})();
+__m.bt = (() => {
+const { CANDLE_MS, HORIZON, MIN_TRADES, TRAIN_FRAC } = __m.cfg;
+const { walk, netR } = __m.sim;
+const { costsFor, dailyUsd, slipX } = __m.cost;
+
+const FUND = 8 * 3600e3, HOLD = HORIZON * CANDLE_MS, MIN_RR = 1.2, MIN = CANDLE_MS / 60000;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+// 40 rule variants: range fade (like the live scanner) and range breakout, 3h/6h boxes, any time or only the first 4h after funding.
+const VARIANTS = [];
+for (const box of [12, 24]) for (const win of ['any', 'free']) {
+  for (const z of [0.25, 0.35]) for (const tpf of [0.5, 0.8]) for (const slA of [0.5, 1])
+    VARIANTS.push({ fam: 'revert', box, win, z, tpf, slA });
+  for (const m of [1.5, 2.5]) VARIANTS.push({ fam: 'breakout', box, win, m });
+}
+
+function describe(v) {
+  const hrs = (v.box * MIN) / 60;
+  const when = v.win === 'free' ? 'only in the first 4h after funding' : 'any time of day';
+  return v.fam === 'revert'
+    ? { name: `Range fade, ${hrs}h box`, rule: `Enter in the outer ${v.z * 100}% of the box (long at the bottom, short at the top). Target ${v.tpf * 100}% of the box. Stop ${v.slA} ATR beyond the edge. ${when}.` }
+    : { name: `Range breakout, ${hrs}h box`, rule: `Enter in the direction of a close beyond the ${hrs}h high/low. Target ${v.m} ATR, stop 1 ATR. ${when}.` };
+}
+
+// BTC 4h trend: up / flat / down. Used to show WHEN a rule works, not to pick rules (that would multiply the variants tested).
+const regimeOf = ret => (ret > 0.005 ? 'up' : ret < -0.005 ? 'down' : 'flat');
+function btcRegime(by) {
+  const a = by.BTCUSDT;
+  if (!a || a.length < 17) return null;
+  const m = new Map();
+  for (let i = 16; i < a.length; i++) m.set(a[i].t, regimeOf(a[i].c / a[i - 16].c - 1));
+  return t => m.get(t); // t = open time of the last closed candle before entry
+}
+
+// Entry signal for one rule on closed candle i (entry = the price you would actually get).
+function signalAt(v, cs, i, entry) {
+  const B = v.box, a = v.fam === 'revert' ? i - B + 1 : i - B, z = v.fam === 'revert' ? i : i - 1;
+  if (a < 0) return null;
+  let hi = -Infinity, lo = Infinity, tr = 0;
+  for (let k = a; k <= z; k++) {
+    const c = cs[k];
+    if (c.h > hi) hi = c.h;
+    if (c.l < lo) lo = c.l;
+    if (k > a) tr += Math.max(c.h - c.l, Math.abs(c.h - cs[k - 1].c), Math.abs(c.l - cs[k - 1].c));
+  }
+  const atr = tr / (z - a), range = hi - lo;
+  if (!(range > 0) || !(atr > 0)) return null;
+  let dir, tp, sl;
+  if (v.fam === 'revert') {
+    const pos = (entry - lo) / range;
+    if (pos < 0 || pos > 1) return null;
+    dir = pos <= v.z ? 'LONG' : pos >= 1 - v.z ? 'SHORT' : null;
+    if (!dir) return null;
+    tp = dir === 'LONG' ? lo + v.tpf * range : hi - v.tpf * range;
+    sl = dir === 'LONG' ? lo - v.slA * atr : hi + v.slA * atr;
+  } else {
+    const c = cs[i].c;
+    dir = c > hi ? 'LONG' : c < lo ? 'SHORT' : null;
+    if (!dir) return null;
+    tp = dir === 'LONG' ? entry + v.m * atr : entry - v.m * atr;
+    sl = dir === 'LONG' ? entry - atr : entry + atr;
+  }
+  const reward = dir === 'LONG' ? tp - entry : entry - tp, risk = dir === 'LONG' ? entry - sl : sl - entry;
+  if (reward <= 0 || risk <= 0 || reward / risk < MIN_RR) return null;
+  return { dir, tp, sl, reward, risk, range, lo, atr };
+}
+
+// One position per symbol at a time. Signal = closed candle i, entry = open of candle i+1 (no look-ahead).
+// Costs use this symbol's own slippage tier (from its traded volume).
+function runVariant(v, cs, regOf) {
+  const out = [], B = v.box, c = costsFor(dailyUsd(cs));
+  for (let i = B; i < cs.length - 1; i++) {
+    const e = cs[i + 1];
+    if (cs[i].t - cs[i - B].t !== B * CANDLE_MS || e.t - cs[i].t !== CANDLE_MS) continue;
+    if (v.win === 'free' && e.t % FUND > FUND - HOLD) continue;
+    const sg = signalAt(v, cs, i, e.o);
+    if (!sg) continue;
+    const r = walk(cs, i + 1, sg.dir, sg.tp, sg.sl);
+    if (r.res === 'OPEN') continue;
+    out.push({ t: e.t, res: r.res, bars: r.bars, R: netR(sg.dir, e.o, sg.sl, e.t, r, c), reg: regOf ? regOf(e.t - CANDLE_MS) : null });
+    i += r.bars - 1; // stay flat until this trade is closed
+  }
+  return out;
+}
+
+// Same rule on live data: closed candles + the live ticker price. Same output shape as rng.js analyze().
+function liveSignal(v, cs, ticker, minRR, c) {
+  const i = cs.length - 1, entry = +ticker.lastPrice;
+  if (i < v.box || !(entry > 0)) return null;
+  if (v.win === 'free' && Date.now() % FUND > FUND - HOLD) return null;
+  const sg = signalAt(v, cs, i, entry);
+  if (!sg) return null;
+  const slip = c.slip * slipX(+ticker.quoteVolume);
+  const winCost = ((c.taker + slip + c.maker) / 100) * entry, lossCost = ((2 * (c.taker + slip)) / 100) * entry;
+  const netRR = (sg.reward - winCost) / (sg.risk + lossCost);
+  if (netRR < minRR) return null;
+  return { symbol: ticker.symbol, dir: sg.dir, entry, tp: sg.tp, sl: sg.sl, rr: sg.reward / sg.risk, netRR,
+    score: Math.round(100 * clamp((netRR - 1) / 2)), rangePct: (sg.range / sg.lo) * 100, atrPct: (sg.atr / entry) * 100,
+    tpPct: (sg.reward / entry) * 100, slPct: (sg.risk / entry) * 100, volM: +ticker.quoteVolume / 1e6 };
+}
+
+const q = (a, p) => (a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : null);
+function stats(tr) {
+  const n = tr.length;
+  if (!n) return { n: 0 };
+  const mean = tr.reduce((s, x) => s + x.R, 0) / n;
+  const sd = Math.sqrt(tr.reduce((s, x) => s + (x.R - mean) ** 2, 0) / Math.max(1, n - 1));
+  const w = tr.filter(x => x.res === 'WIN'), l = tr.filter(x => x.res === 'LOSS');
+  const wt = w.map(x => x.bars * MIN).sort((x, y) => x - y);
+  return {
+    n, avgR: mean, se: sd / Math.sqrt(n),
+    hit: w.length + l.length ? w.length / (w.length + l.length) : null,
+    expPct: tr.filter(x => x.res === 'EXPIRED').length / n,
+    medWin: q(wt, 0.5), p75Win: q(wt, 0.75),
+  };
+}
+
+const byRegime = tr => ({ up: stats(tr.filter(x => x.reg === 'up')), flat: stats(tr.filter(x => x.reg === 'flat')), down: stats(tr.filter(x => x.reg === 'down')) });
+const Rf = s => (s.n ? `${s.avgR >= 0 ? '+' : ''}${s.avgR.toFixed(2)}R (n=${s.n})` : '–');
+const regText = b => (b ? `BTC 4h trend: up ${Rf(b.up)} · flat ${Rf(b.flat)} · down ${Rf(b.down)}` : 'BTC trend split unavailable (BTCUSDT candles not stored).');
+
+// With 40-100+ rules tried, "best of many" is partly luck. Confirmed needs a positive training result AND t >= 2 on the unseen 30%.
+function verdict(r) {
+  const z = r.test.n >= 30 ? r.test.avgR / r.test.se : 0;
+  if (r.train.avgR <= 0) return { verdict: 'Loses after costs', vcls: 'short' };
+  return z >= 2 ? { verdict: 'Holds on unseen data', vcls: 'long' } : { verdict: 'Not confirmed', vcls: 'mid' };
+}
+
+// Rank on the training period (avg net R minus TWO standard errors), then report the unseen later period.
+// Only the best variant per (family, box, time window) is kept so the top 5 are genuinely different.
+async function findStrategies(candles) {
+  const by = {};
+  candles.forEach(c => (by[c.symbol] ??= []).push(c));
+  const series = Object.values(by).map(a => a.sort((x, y) => x.t - y.t)).filter(a => a.length > 60);
+  if (!series.length) return null;
+  const regOf = btcRegime(by);
+  let min = Infinity, max = -Infinity;
+  candles.forEach(c => { if (c.t < min) min = c.t; if (c.t > max) max = c.t; });
+  const cutoff = min + TRAIN_FRAC * (max - min);
+
+  const rows = [];
+  for (const v of VARIANTS) {
+    const tr = series.flatMap(cs => runVariant(v, cs, regOf));
+    const train = stats(tr.filter(x => x.t <= cutoff)), test = stats(tr.filter(x => x.t > cutoff));
+    rows.push({ v, train, test, all: stats(tr), byReg: regOf ? byRegime(tr) : null, score: train.n >= MIN_TRADES ? train.avgR - 2 * train.se : -Infinity });
+    await new Promise(r => setTimeout(r)); // keep the page responsive
+  }
+  const seen = new Set(), top = [];
+  for (const r of rows.sort((x, y) => y.score - x.score)) {
+    const key = `${r.v.fam}|${r.v.box}|${r.v.win}`;
+    if (r.score === -Infinity || seen.has(key)) continue;
+    seen.add(key); top.push(r);
+  }
+  return { top: top.slice(0, 5), tested: rows.length, symbols: series.length, days: (max - min) / 864e5 };
+}
+
+return {VARIANTS,describe,regimeOf,btcRegime,signalAt,runVariant,liveSignal,stats,byRegime,regText,verdict,findStrategies};
+})();
+__m.rk = (() => {
+const { CANDLE_MS, MIN_TRADES, TRAIN_FRAC } = __m.cfg;
+const { walk, netR } = __m.sim;
+const { stats, byRegime, regimeOf } = __m.bt;
+const { costsFor, dailyUsd } = __m.cost;
+
+const STEP = CANDLE_MS, DAY = 96, HOUR = 4, COOLDOWN = 16, ATRN = 16, FUND = 8 * 3600e3;
+const HORIZONS = [1, 4, 16]; // candles after the move: 15 min, 1 h, 4 h
+const CLASSES = {
+  top10_in:  { sign: 1,  label: 'Enters top-10 gainers' },
+  jump_up:   { sign: 1,  label: 'Rank up 15+ places in 1h' },
+  pump15:    { sign: 1,  label: '24h change crosses +15%' },
+  bot10_in:  { sign: -1, label: 'Enters top-10 losers' },
+  jump_down: { sign: -1, label: 'Rank down 15+ places in 1h' },
+  dump15:    { sign: -1, label: '24h change crosses -15%' },
+};
+
+// series: { SYMBOL: [{t,o,h,l,c}, ...] } ascending. All closes are laid on one 15m grid (NaN where a candle is missing).
+function buildGrid(series) {
+  let t0 = Infinity, t1 = -Infinity;
+  for (const s in series) { const a = series[s]; if (a.length) { t0 = Math.min(t0, a[0].t); t1 = Math.max(t1, a[a.length - 1].t); } }
+  const N = Math.round((t1 - t0) / STEP) + 1, C = {}, off = {};
+  for (const s in series) {
+    const a = series[s], arr = new Float64Array(N).fill(NaN);
+    for (const c of a) arr[Math.round((c.t - t0) / STEP)] = c.c;
+    C[s] = arr; off[s] = a.length ? Math.round((a[0].t - t0) / STEP) : 0;
+  }
+  return { t0, N, C, S: series, off, syms: Object.keys(series).filter(s => series[s].length) };
+}
+
+// Rolling 24h change (close vs close 96 candles earlier) and every symbol's rank at every candle (1 = top gainer).
+function rank(g) {
+  const { N, C, syms } = g, R = {}, CH = {}, NV = new Int16Array(N);
+  syms.forEach(s => { R[s] = new Int16Array(N); CH[s] = new Float32Array(N).fill(NaN); });
+  for (let k = DAY; k < N; k++) {
+    const liveSet = [];
+    for (const s of syms) {
+      const a = C[s][k], b = C[s][k - DAY];
+      if (a > 0 && b > 0) { const ch = a / b - 1; CH[s][k] = ch; liveSet.push([s, ch]); }
+    }
+    liveSet.sort((x, y) => y[1] - x[1]);
+    NV[k] = liveSet.length;
+    liveSet.forEach(([s], i) => (R[s][k] = i + 1));
+  }
+  return { R, CH, NV };
+}
+
+// Rank-move events; a 4h cool-down per symbol and class stops overlapping samples of the same move.
+function events(g, rk) {
+  const { N, syms } = g, { R, CH, NV } = rk, out = [], last = {};
+  for (let k = DAY + HOUR; k < N; k++) for (const s of syms) {
+    const r = R[s][k], rp = R[s][k - HOUR];
+    if (!r || !rp) continue;
+    const nv = NV[k], nvp = NV[k - HOUR], ch = CH[s][k], chp = CH[s][k - 1], hit = [];
+    if (r <= 10 && rp > 10) hit.push('top10_in');
+    if (nv - r < 10 && nvp - rp >= 10) hit.push('bot10_in');
+    if (rp - r >= 15) hit.push('jump_up');
+    if (r - rp >= 15) hit.push('jump_down');
+    if (ch >= 0.15 && chp < 0.15) hit.push('pump15');
+    if (ch <= -0.15 && chp > -0.15) hit.push('dump15');
+    for (const cls of hit) {
+      const key = s + cls;
+      if (k - (last[key] ?? -999) < COOLDOWN) continue;
+      last[key] = k; out.push({ s, k, cls });
+    }
+  }
+  return out;
+}
+
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const se = (a, m) => Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)) / Math.sqrt(a.length) || 1e-9;
+
+function summarize(a) {
+  const n = a.length, cont = a.map(x => x.cont), f = a.map(x => x.cont - x.cost), d = a.map(x => -x.cont - x.cost);
+  const mf = mean(f), md = mean(d), te = a.filter(x => x.test);
+  const tf = te.length ? mean(te.map(x => x.cont - x.cost)) : NaN, td = te.length ? mean(te.map(x => -x.cont - x.cost)) : NaN;
+  let verdict = 'none';
+  if (n >= MIN_TRADES && mf / se(f, mf) > 2 && tf > 0) verdict = 'momentum';       // following pays after costs, in both periods
+  else if (n >= MIN_TRADES && md / se(d, md) > 2 && td > 0) verdict = 'fade';      // fading pays after costs, in both periods
+  const m = mean(cont);
+  return { n, win: cont.filter(x => x > 0).length / n, mean: m, ci: 1.96 * se(cont, m), adj: mean(a.map(x => x.adj)), follow: mf, fade: md, nTest: te.length, verdict };
+}
+
+// What happened after each event. cont = return in the direction of the move (positive = it continued);
+// adj removes the average return of all symbols over the same window. c = shared costs (percent values).
+function evaluate(g, evs, c) {
+  const { N, C, syms } = g, kCut = DAY + TRAIN_FRAC * (N - DAY), mkt = {}, cache = {};
+  const cxOf = s => (cache[s] ??= costsFor(dailyUsd(g.S[s]), c)); // this symbol's slippage tier
+  for (const h of HORIZONS) {
+    const m = new Float64Array(N).fill(NaN);
+    for (let k = 0; k + h < N; k++) {
+      let sum = 0, n = 0;
+      for (const s of syms) { const a = C[s][k], b = C[s][k + h]; if (a > 0 && b > 0) { sum += b / a - 1; n++; } }
+      if (n) m[k] = sum / n;
+    }
+    mkt[h] = m;
+  }
+  const buckets = {};
+  for (const e of evs) {
+    const sign = CLASSES[e.cls].sign, a = C[e.s][e.k], tIn = g.t0 + (e.k + 1) * STEP, cx = cxOf(e.s), base = (2 * (cx.taker + cx.slip)) / 100;
+    for (const h of HORIZONS) {
+      const b = C[e.s][e.k + h];
+      if (!(a > 0 && b > 0)) continue;
+      const fr = b / a - 1, tOut = tIn + h * STEP;
+      (buckets[e.cls + '|' + h] ??= []).push({ cont: sign * fr, adj: sign * (fr - mkt[h][e.k]), test: e.k > kCut,
+        cost: base + (Math.floor(tOut / FUND) !== Math.floor(tIn / FUND) ? c.fund / 100 : 0) });
+    }
+  }
+  return Object.keys(buckets).map(key => { const [cls, h] = key.split('|'); return { cls, h: +h, ...summarize(buckets[key]) }; });
+}
+
+const atrAt = (S, i) => {
+  let tr = 0;
+  for (let j = i - ATRN + 1; j <= i; j++) tr += Math.max(S[j].h - S[j].l, Math.abs(S[j].h - S[j - 1].c), Math.abs(S[j].l - S[j - 1].c));
+  return tr / ATRN;
+};
+const dirOf = v => ((v.mode === 'follow') === (CLASSES[v.cls].sign > 0) ? 'LONG' : 'SHORT');
+
+// Ride-it / fade-it rules: enter at the next candle's open, TP = m x ATR, SL = 1 x ATR, 4h time limit.
+const VARIANTS = [];
+for (const cls in CLASSES) for (const mode of ['follow', 'fade']) for (const m of [1, 1.5, 2.5]) VARIANTS.push({ cls, mode, m });
+
+function simulate(g, evs, v, cxOf) {
+  const B = g.C.BTCUSDT, regAt = k => (B && B[k] > 0 && B[k - 16] > 0 ? regimeOf(B[k] / B[k - 16] - 1) : null);
+  const out = [], dir = dirOf(v), long = dir === 'LONG';
+  for (const e of evs) {
+    if (e.cls !== v.cls) continue;
+    const S = g.S[e.s], i = e.k - g.off[e.s];
+    if (i < ATRN || !S[i + 1] || S[i].t !== g.t0 + e.k * STEP || S[i + 1].t !== S[i].t + STEP) continue;
+    const entry = S[i + 1].o, atr = atrAt(S, i);
+    if (!(atr > 0)) continue;
+    const tp = long ? entry + v.m * atr : entry - v.m * atr, sl = long ? entry - atr : entry + atr;
+    const r = walk(S, i + 1, dir, tp, sl);
+    if (r.res === 'OPEN') continue;
+    out.push({ t: S[i + 1].t, res: r.res, bars: r.bars, R: netR(dir, entry, sl, S[i + 1].t, r, cxOf(e.s)), reg: regAt(e.k) });
+  }
+  return out;
+}
+
+// Best variant per class, ranked on the first 70% (avg net R minus one standard error), re-checked on the last 30%.
+function strategies(g, evs, c) {
+  const cache = {}, cxOf = s => (cache[s] ??= costsFor(dailyUsd(g.S[s]), c));
+  const tCut = g.t0 + (DAY + TRAIN_FRAC * (g.N - DAY)) * STEP, best = {};
+  for (const v of VARIANTS) {
+    const tr = simulate(g, evs, v, cxOf), train = stats(tr.filter(x => x.t <= tCut)), test = stats(tr.filter(x => x.t > tCut));
+    const r = { v, train, test, all: stats(tr), byReg: g.C.BTCUSDT ? byRegime(tr) : null, score: train.n >= MIN_TRADES ? train.avgR - 2 * train.se : -Infinity };
+    if (!best[v.cls] || r.score > best[v.cls].score) best[v.cls] = r;
+  }
+  return Object.values(best).filter(r => r.score > -Infinity).sort((a, b) => b.score - a.score);
+}
+
+// Trade plan for a live event, from the symbol's newest closed candle.
+function plan(g, s, v) {
+  const S = g.S[s], i = S.length - 1;
+  if (i < ATRN || S[i].t !== g.t0 + (g.N - 1) * STEP) return null;
+  const atr = atrAt(S, i), entry = S[i].c, dir = dirOf(v), long = dir === 'LONG';
+  return { dir, entry, tp: long ? entry + v.m * atr : entry - v.m * atr, sl: long ? entry - atr : entry + atr };
+}
+
+function live(g, rk, evs) {
+  const kL = g.N - 1, { R, CH, NV } = rk, rows = [];
+  for (const s of g.syms) {
+    const r = R[s][kL];
+    if (!r) continue;
+    const rp = R[s][kL - HOUR];
+    rows.push({ s, r, ch: CH[s][kL], d1h: rp ? rp - r : null, price: g.C[s][kL] });
+  }
+  rows.sort((a, b) => a.r - b.r);
+  return { time: g.t0 + (kL + 1) * STEP, rows, nv: NV[kL], kL, active: evs.filter(e => e.k >= kL - 1) };
+}
+
+return {HORIZONS,CLASSES,buildGrid,rank,events,evaluate,dirOf,strategies,plan,live};
+})();
+__m.tim = (() => {
+const { HORIZON, CANDLE_MS } = __m.cfg;
+
+// Standard Binance USDⓈ-M funding: every 8h at 00:00 / 08:00 / 16:00 UTC (some symbols settle every 4h or 1h;
+// the cards use each symbol's real nextFundingTime). A signal is held at most HORIZON candles (4h), so a scan made
+// inside [funding, funding + 4h] can never be held across the next 8h funding.
+const H = 3600e3, FUND = 8 * H, HOLD = HORIZON * CANDLE_MS, BUFFER = 2 * 60e3;
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return `${Math.floor(m / 60)}h ${m % 60}m`; };
+const clock = (t, now) => new Date(t).toLocaleString([], {
+  ...(new Date(t).toDateString() === new Date(now).toDateString() ? {} : { weekday: 'short' }),
+  hour: '2-digit', minute: '2-digit',
+});
+
+function startTiming(el) {
+  const draw = () => { el.innerHTML = html(Date.now()); };
+  draw();
+  setInterval(draw, 30000); // display only, never triggers a scan
+}
+
+function html(now) {
+  const last = Math.floor(now / FUND) * FUND, next = last + FUND, safeEnd = next - HOLD;
+  const inWindow = now <= safeEnd;
+  const body = inWindow
+    ? `<b class="up">Good time to scan now.</b> A trade opened now will not cross a funding payment if closed within 4h. Window ends ${clock(safeEnd, now)}.`
+    : `<b class="gold">Next best scan: ${clock(next + BUFFER, now)}</b> (in ${dur(next + BUFFER - now)}), just after funding at ${clock(next, now)}. Window runs until ${clock(next + FUND - HOLD, now)}.`;
+  return `<h2>Scan timing (your local time, ${tz})</h2>
+    <div>${body}</div>
+    <small style="margin-top:6px">Based on the standard 8h schedule (00:00, 08:00, 16:00 UTC). This only avoids funding cost; it does not predict profit. The Outcomes tab shows hit rate by hours after funding once you have data.</small>`;
+}
+
+return {startTiming};
+})();
+__m.load = (() => {
+// Loads a view's HTML partial + JS module the first time it is needed, then keeps it mounted
+// (hidden, not destroyed) so timers such as the auto-scan keep running in the background.
+const mounted = {};
+
+async function mountView(name) {
+  const sec = document.querySelector(`section[data-view="${name}"]`);
+  if (!mounted[name]) {
+    try {
+      const [html, mod] = await Promise.all([
+        __local(`views/${name}.html`).then(r => { if (!r.ok) throw new Error(`views/${name}.html → HTTP ${r.status}`); return r.text(); }),
+        Promise.resolve(__m[name]),
+      ]);
+      sec.innerHTML = html;
+      mounted[name] = mod;
+      await mod.init(sec);
+    } catch (e) {
+      sec.innerHTML = `<div class="warn">View "${name}" ലോഡ് ചെയ്യാനായില്ല: ${e.message}</div>`;
+      return;
+    }
+  }
+  await mounted[name].onShow?.();
+}
+
+return {mountView};
+})();
+__m.live = (() => {
+const { API, LIMIT, CONCURRENCY } = __m.cfg;
+const { toCandles, analyze } = __m.rng;
+const { saveScan } = __m.db;
+const { startTiming } = __m.tim;
+const { getCosts, setCosts, getRule, setRule } = __m.cost;
+const { liveSignal, describe } = __m.bt;
+const { HORIZON, CANDLE_MS } = __m.cfg;
+
+const fmt = n => +(+n).toPrecision(6);
+const fill = (t, o) => t.replace(/\{\{(\w+)\}\}/g, (_, k) => o[k]);
+let root, tpl, busy = false;
+const SAFE_MIN = (HORIZON * CANDLE_MS) / 60000;
+const $ = s => root.querySelector(s);
+const num = (id, d) => parseFloat($(id).value) || d;
+
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); }));
+}
+
+const CK = ['taker', 'maker', 'slip', 'fund'];
+const readCosts = () => { const c = {}; CK.forEach(k => (c[k] = parseFloat($('#c_' + k).value) || 0)); setCosts(c); return c; };
+
+async function init(sec) {
+  root = sec;
+  tpl = await __local('components/card.html').then(r => r.text());
+  $('#scanBtn').onclick = scan;
+  startTiming($('#timing'));
+  CK.forEach(k => ($('#c_' + k).value = getCosts()[k]));
+  renderRule();
+}
+
+const onShow = () => renderRule();
+function renderRule() {
+  const rule = getRule();
+  $('#rule').innerHTML = rule ? `Rule: <b>${describe(rule).name}</b>, chosen on the Strategies tab · <a href="#" id="ruleReset">use default</a>`
+    : 'Rule: built-in range fade (24 candles, outer 35%, target 80%). Pick another on the Strategies tab.';
+  const reset = $('#ruleReset');
+  if (reset) reset.onclick = e => { e.preventDefault(); setRule(null); renderRule(); };
+}
+
+async function fetchFunding() {
+  try {
+    const r = await fetch(`${API}/fapi/v1/premiumIndex`);
+    if (!r.ok) return {};
+    const m = {};
+    for (const x of await r.json()) m[x.symbol] = { rate: +x.lastFundingRate, next: +x.nextFundingTime };
+    return m;
+  } catch { return {}; }
+}
+
+const dur = m => `${Math.floor(m / 60)}h ${Math.round(m % 60)}m`;
+function fundText(s) {
+  if (s.nextFunding == null) return { fund: 'Funding: n/a', fcls: 'muted' };
+  const mins = (s.nextFunding - Date.now()) / 60000;
+  if (mins > SAFE_MIN) return { fund: `No funding payment for ${dur(mins)}`, fcls: 'muted' };
+  if (!s.fundingRate) return { fund: `Funding in ${dur(Math.max(0, mins))}: rate 0`, fcls: 'muted' };
+  const pay = (s.dir === 'LONG') === (s.fundingRate > 0);
+  return { fund: `Funding in ${dur(Math.max(0, mins))}: ${(s.fundingRate * 100).toFixed(4)}% (you ${pay ? 'pay' : 'receive'})`, fcls: pay ? 'down' : 'up' };
+}
+
+const status = (msg, pct) => { $('#msg').textContent = msg; if (pct != null) $('#bar').style.width = pct + '%'; };
+
+async function scan() {
+  if (busy) return;
+  busy = true; $('#scanBtn').disabled = true;
+  try {
+    const minVol = num('#minVol', 30) * 1e6, depth = num('#depth', 60), topN = num('#topN', 15), minRR = num('#minRR', 1.2);
+    const costs = readCosts(), rule = getRule();
+    status('Fetching 24h tickers…', 3);
+    const r = await fetch(`${API}/fapi/v1/ticker/24hr`);
+    if (!r.ok) throw new Error(r.status === 451
+      ? 'Binance ഈ ലൊക്കേഷനിൽ നിന്ന് ബ്ലോക്ക് ചെയ്തിരിക്കുന്നു (HTTP 451). മറ്റൊരു നെറ്റ്‌വർക്ക്/VPN പരീക്ഷിക്കുക.'
+      : `Binance API error: HTTP ${r.status}`);
+    const pairs = (await r.json())
+      .filter(t => t.symbol.endsWith('USDT') && +t.quoteVolume >= minVol)
+      .sort((a, b) => b.quoteVolume - a.quoteVolume)
+      .slice(0, depth);
+    if (!pairs.length) throw new Error('Min volume ഫിൽട്ടറിന് ചേരുന്ന pairs ഇല്ല.');
+
+    const fund = await fetchFunding();
+    const ts = Date.now(), setups = [], candles = [];
+    let done = 0, failed = 0;
+    await pool(pairs, CONCURRENCY, async p => {
+      try {
+        const k = await fetch(`${API}/fapi/v1/klines?symbol=${p.symbol}&interval=15m&limit=${LIMIT}`);
+        if (!k.ok) throw new Error(k.status);
+        const cs = toCandles(await k.json());
+        cs.forEach(c => candles.push({ symbol: p.symbol, ...c }));
+        const s = rule ? liveSignal(rule, cs, p, minRR, costs) : analyze(cs, p.symbol, p, minRR, costs);
+        if (s) setups.push({ ...s, src: 'range', timestamp: ts, fundingRate: fund[p.symbol]?.rate ?? null, nextFunding: fund[p.symbol]?.next ?? null });
+      } catch { failed++; }
+      $('#count').textContent = `${++done} / ${pairs.length}`;
+      status(`Analyzing ${p.symbol}…`, Math.round((done / pairs.length) * 100));
+    });
+    if (failed === pairs.length) throw new Error('ഒരു symbol-ന്റെ പോലും candles ലഭിച്ചില്ല.');
+
+    await saveScan(setups, candles);
+    setups.sort((a, b) => b.score - a.score);
+    render(setups.slice(0, topN));
+    status(`Done: ${setups.length} setups from ${pairs.length - failed} pairs${failed ? ` (${failed} failed)` : ''}. All saved.`);
+    $('#last').textContent = `Last scan: ${new Date().toLocaleTimeString()}`;
+  } catch (e) {
+    status(`Scan error: ${e.message}`);
+    $('#grid').innerHTML = `<div class="warn">${e.message}</div>`;
+  } finally {
+    busy = false; $('#scanBtn').disabled = false;
+  }
+}
+
+function render(list) {
+  $('#grid').innerHTML = list.length
+    ? list.map((s, i) => fill(tpl, {
+        rank: i + 1, symbol: s.symbol, dir: s.dir, cls: s.dir.toLowerCase(), score: s.score,
+        entry: fmt(s.entry), tp: fmt(s.tp), sl: fmt(s.sl),
+        tpPct: s.tpPct.toFixed(2), slPct: s.slPct.toFixed(2), rr: s.rr.toFixed(2), netRR: s.netRR.toFixed(2),
+        ...fundText(s), volM: s.volM.toFixed(1), rangePct: s.rangePct.toFixed(2), atrPct: s.atrPct.toFixed(2),
+      })).join('')
+    : '<div class="empty">ഇപ്പോൾ ചേരുന്ന setup ഇല്ല. Min R:R കുറച്ച് നോക്കുക.</div>';
+}
+
+return {init,onShow};
+})();
+__m.data = (() => {
+const { count, uniqueSymbols, bounds, query, clearAll } = __m.db;
+
+let root;
+const $ = s => root.querySelector(s);
+
+function init(sec) {
+  root = sec;
+  $('#refresh').onclick = onShow;
+  $('#export').onclick = exportJSON;
+  $('#clear').onclick = async () => {
+    if (!confirm('സേവ് ചെയ്ത എല്ലാ signals-ഉം candles-ഉം ഡിലീറ്റ് ചെയ്യണോ?')) return;
+    await clearAll(); await onShow();
+  };
+}
+
+async function onShow() {
+  $('#sSignals').textContent = (await count('snapshots')).toLocaleString();
+  $('#sCandles').textContent = (await count('candles')).toLocaleString();
+  $('#sSyms').textContent = await uniqueSymbols();
+  const b = await bounds();
+  $('#sOld').textContent = b ? new Date(b[0]).toLocaleString() : 'N/A';
+  $('#sNew').textContent = b ? new Date(b[1]).toLocaleString() : 'N/A';
+}
+
+async function exportJSON() {
+  const from = $('#from').value ? new Date($('#from').value).getTime() : 0;
+  const to = $('#to').value ? new Date($('#to').value).getTime() : Infinity;
+  const sym = $('#sym').value.trim().toUpperCase();
+  const ok = r => !sym || r.symbol === sym;
+  const signals = await query('snapshots', 'timestamp', from, to, ok);
+  const candles = await query('candles', 't', from, to, ok);
+  if (!signals.length && !candles.length) return alert('ഈ ഫിൽട്ടറിൽ റെക്കോർഡുകൾ ഇല്ല.');
+
+  const data = { metadata: { exportedAt: new Date().toISOString(), symbol: sym || 'ALL', signals: signals.length, candles: candles.length }, signals, candles };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  a.download = `binance_quant_${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+return {init,onShow};
+})();
+__m.out = (() => {
+const { query, candlesOf } = __m.db;
+const { summarize } = __m.res;
+
+let root;
+const $ = s => root.querySelector(s);
+const pct = (w, l) => (w + l ? ((w / (w + l)) * 100).toFixed(1) + '%' : '–');
+const avgR = r => { const n = r.win + r.loss + r.exp; return n ? (r.r / n).toFixed(2) : '–'; };
+
+function init(sec) { root = sec; $('#run').onclick = onShow; }
+
+async function onShow() {
+  // Only the candles after the earliest signal, only for symbols that have signals (the candle store can hold 100k+ rows).
+  const signals = await query('snapshots', 'timestamp');
+  const from = Math.min(...signals.map(s => s.timestamp));
+  const candles = signals.length ? (await Promise.all([...new Set(signals.map(s => s.symbol))].map(sym => candlesOf(sym, from)))).flat() : [];
+  const { total, phases, srcRows, rows } = summarize(signals, candles);
+  const stat = (label, val, cls = '') => `<div class="stat"><small>${label}</small><b class="${cls}">${val}</b></div>`;
+  $('#totals').innerHTML =
+    stat('Signals', total.signals) + stat('Resolved (win/loss)', total.win + total.loss) +
+    stat('Hit rate', pct(total.win, total.loss), 'gold') + stat('Avg net R per signal', avgR(total));
+  const line = r => `<tr><td><b>${r.symbol}</b></td><td>${r.signals}</td><td class="up">${r.win}</td><td class="down">${r.loss}</td>
+        <td>${r.exp}</td><td>${r.open}</td><td>${pct(r.win, r.loss)}</td><td>${avgR(r)}</td></tr>`;
+  $('#phases').innerHTML = phases.map(line).join('');
+  const SRC = { range: 'Range scanner (Live tab)', rank: 'Rank moves' };
+  $('#src').innerHTML = srcRows.map(r => line({ ...r, symbol: SRC[r.symbol] || r.symbol })).join('');
+  $('#rows').innerHTML = rows.length
+    ? rows.map(r => `<tr><td><b>${r.symbol}</b></td><td>${r.signals}</td><td class="up">${r.win}</td><td class="down">${r.loss}</td>
+        <td>${r.exp}</td><td>${r.open}</td><td>${pct(r.win, r.loss)}</td><td>${avgR(r)}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="muted">No data yet. Let the scanner run for a few hours first.</td></tr>';
+}
+
+return {init,onShow};
+})();
+__m.strat = (() => {
+const { query, saveScan } = __m.db;
+const { findStrategies, describe, verdict, regText } = __m.bt;
+const { getCosts, setRule } = __m.cost;
+const { API, CONCURRENCY } = __m.cfg;
+const { toCandles } = __m.rng;
+const { fill } = __m.util;
+
+let root, tpl, busy = false;
+const $ = s => root.querySelector(s);
+const dur = m => (m == null ? '–' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)}h ${Math.round(m % 60)}m`);
+const R = s => (s.n ? `${s.avgR >= 0 ? '+' : ''}${s.avgR.toFixed(2)}R` : '–');
+const cls = s => (!s.n ? 'muted' : s.avgR > 0 ? 'up' : 'down');
+
+async function init(sec) {
+  root = sec;
+  tpl = await __local('components/scard.html').then(r => r.text());
+  $('#run').onclick = onShow;
+  $('#fill').onclick = backfill;
+}
+
+async function onShow() {
+  if (busy) return;
+  busy = true; $('#run').disabled = $('#fill').disabled = true;
+  $('#info').textContent = 'Analyzing stored candles…';
+  try {
+    const res = await findStrategies(await query('candles', 't'));
+    if (!res || !res.top.length) {
+      $('#info').textContent = 'Not enough stored data yet (each strategy needs at least 30 training trades).';
+      $('#list').innerHTML = '<div class="empty">Press “Backfill ~10 days” to download recent candles for the top 40 pairs, or keep scanning for a few days.</div>';
+      return;
+    }
+    const c = getCosts();
+    $('#info').textContent = `${res.symbols} symbols · ${res.days.toFixed(1)} days of candles · ${res.tested} variants tested · costs: taker ${c.taker}%, maker ${c.maker}%, slippage ${c.slip}%, funding ${c.fund}%. `
+      + (res.days < 7 ? 'Under a week of data is thin: treat the ranking as a hint, not proof. ' : '') + 'Confirmed = positive after costs and t ≥ 2 on the unseen 30%.';
+    $('#list').innerHTML = res.top.map((r, i) => fill(tpl, {
+      rank: i + 1, ...describe(r.v), ...verdict(r),
+      ntrain: r.train.n, ntest: r.test.n, hit: r.all.hit == null ? '–' : (r.all.hit * 100).toFixed(1) + '%',
+      r1: R(r.train), c1: cls(r.train), r2: R(r.test), c2: cls(r.test),
+      med: dur(r.all.medWin), p75: dur(r.all.p75Win), exp: (r.all.expPct * 100).toFixed(0) + '% of trades',
+      reg: regText(r.byReg), btn: `<button class="btn ghost use" data-i="${i}">Use in scanner</button>`,
+    })).join('');
+    root.querySelectorAll('.use').forEach(b => (b.onclick = () => {
+      const v = res.top[+b.dataset.i].v;
+      setRule(v);
+      $('#info').textContent = `Live tab now scans with: ${describe(v).name}. ${describe(v).rule}`;
+    }));
+  } catch (e) {
+    $('#list').innerHTML = `<div class="warn">${e.message}</div>`;
+  } finally {
+    busy = false; $('#run').disabled = $('#fill').disabled = false;
+  }
+}
+
+async function backfill() {
+  $('#fill').disabled = true;
+  try {
+    const r = await fetch(`${API}/fapi/v1/ticker/24hr`);
+    if (!r.ok) throw new Error(r.status === 451 ? 'Binance ഈ ലൊക്കേഷനിൽ ബ്ലോക്ക് ചെയ്തിരിക്കുന്നു (HTTP 451).' : `HTTP ${r.status}`);
+    const pairs = (await r.json()).filter(t => t.symbol.endsWith('USDT')).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, 40);
+    const total = pairs.length, all = [];
+    let n = 0;
+    await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+      while (pairs.length) {
+        const p = pairs.pop();
+        try {
+          const k = await fetch(`${API}/fapi/v1/klines?symbol=${p.symbol}&interval=15m&limit=1000`);
+          if (k.ok) toCandles(await k.json()).forEach(c => all.push({ symbol: p.symbol, ...c }));
+        } catch { /* skip this symbol */ }
+        $('#info').textContent = `Backfilling… ${++n} / ${total}`;
+      }
+    }));
+    await saveScan([], all);
+  } catch (e) {
+    $('#info').textContent = `Backfill error: ${e.message}`;
+    $('#fill').disabled = false;
+    return;
+  }
+  $('#fill').disabled = false;
+  await onShow();
+}
+
+return {init,onShow};
+})();
+__m.rank = (() => {
+const { query, saveScan, candlesOf } = __m.db;
+const { API, CONCURRENCY, CANDLE_MS } = __m.cfg;
+const { getCosts } = __m.cost;
+const { fill } = __m.util;
+const { verdict, regText } = __m.bt;
+const { CLASSES, buildGrid, rank, events, evaluate, live, strategies, plan, dirOf } = __m.rk;
+
+let root, tplS, tplG, busy = false;
+const $ = s => root.querySelector(s);
+const HL = { 1: '15 min', 4: '1 h', 16: '4 h' };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pct = (x, d = 2) => (x >= 0 ? '+' : '') + (x * 100).toFixed(d) + '%';
+const dur = m => (m == null ? '–' : m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)}h ${Math.round(m % 60)}m`);
+const Rs = s => (s.n ? `${s.avgR >= 0 ? '+' : ''}${s.avgR.toFixed(2)}R` : '–');
+const cls = s => (!s.n ? 'muted' : s.avgR > 0 ? 'up' : 'down');
+const arrow = d => (d == null ? '–' : d > 0 ? `<span class="up">▲${d}</span>` : d < 0 ? `<span class="down">▼${-d}</span>` : '–');
+const link = s => `<a href="https://www.binance.com/en/futures/${s}" target="_blank" rel="noopener">${s}</a>`;
+const status = (m, p) => { $('#r_status').textContent = m; if (p != null) $('#r_bar').style.width = p + '%'; };
+
+async function init(sec) {
+  root = sec;
+  [tplS, tplG] = await Promise.all(['scard', 'rcard'].map(n => __local(`components/${n}.html`).then(r => r.text())));
+  $('#r_go').onclick = run;
+}
+
+async function getJSON(url) {
+  for (let a = 0; a < 3; a++) {
+    const r = await fetch(url);
+    if (r.ok) return r.json();
+    const fatal = m => Object.assign(new Error(m), { fatal: true });
+    if (r.status === 451) throw fatal('Binance ഈ ലൊക്കേഷനിൽ ബ്ലോക്ക് ചെയ്തിരിക്കുന്നു (HTTP 451). മറ്റൊരു നെറ്റ്‌വർക്ക്/VPN പരീക്ഷിക്കുക.');
+    if (r.status === 429 || r.status === 418) { const w = (+r.headers.get('retry-after') || 20) * 1000; status(`Rate limit: ${w / 1000}s കാത്തിരിക്കുന്നു…`); await sleep(w); continue; }
+    throw fatal('Binance API error: HTTP ' + r.status);
+  }
+  throw Object.assign(new Error('Rate limit തുടരുന്നു. കുറച്ച് മിനിറ്റ് കഴിഞ്ഞ് ശ്രമിക്കുക.'), { fatal: true });
+}
+
+async function fetchCandles(sym, from, tClosed) {
+  const out = [];
+  while (from <= tClosed) {
+    const rows = await getJSON(`${API}/fapi/v1/klines?symbol=${sym}&interval=15m&limit=1000&startTime=${from}`);
+    if (!rows.length) break;
+    for (const r of rows) if (r[0] <= tClosed) out.push({ symbol: sym, t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] });
+    from = rows[rows.length - 1][0] + CANDLE_MS;
+    if (rows.length < 1000) break;
+  }
+  return out;
+}
+
+// Stored candles first; download only what is missing (newer candles, an older start, or a hole in the middle).
+async function load(sym, winStart, tClosed) {
+  const stored = await candlesOf(sym, winStart);
+  let from = winStart;
+  if (stored.length && stored[0].t <= winStart + CANDLE_MS) {
+    from = stored[stored.length - 1].t + CANDLE_MS;
+    for (let i = 1; i < stored.length; i++) if (stored[i].t - stored[i - 1].t !== CANDLE_MS) { from = stored[i - 1].t + CANDLE_MS; break; }
+  }
+  const fresh = from <= tClosed ? await fetchCandles(sym, from, tClosed) : [];
+  if (fresh.length) await saveScan([], fresh);
+  const m = new Map(stored.map(c => [c.t, c]));
+  fresh.forEach(c => m.set(c.t, c));
+  return { arr: [...m.values()].filter(c => c.t <= tClosed).sort((a, b) => a.t - b.t), fresh: fresh.length };
+}
+
+async function run() {
+  if (busy) return;
+  busy = true; $('#r_go').disabled = true;
+  try {
+    const size = +$('#r_size').value, days = +$('#r_days').value, c = getCosts();
+    status('Loading pair list…', 2);
+    const syms = (await getJSON(API + '/fapi/v1/ticker/24hr')).filter(t => t.symbol.endsWith('USDT') && !t.symbol.includes('_'))
+      .sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, size).map(t => t.symbol);
+    const tClosed = Math.floor(Date.now() / CANDLE_MS) * CANDLE_MS - CANDLE_MS, winStart = tClosed - days * 96 * CANDLE_MS;
+    const series = {}, queue = syms.slice();
+    let done = 0, fresh = 0;
+    await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+      while (queue.length) {
+        const s = queue.pop();
+        try { const r = await load(s, winStart, tClosed); series[s] = r.arr; fresh += r.fresh; } catch (e) { if (e.fatal) throw e; }
+        status(`Loading candles… ${++done} / ${syms.length}`, 5 + (done / syms.length) * 80);
+      }
+    }));
+    if (!Object.keys(series).length) throw new Error('Candles ലഭിച്ചില്ല.');
+
+    status('Ranking and testing rules…', 90);
+    await sleep(0);
+    const g = buildGrid(series), rk = rank(g), evs = events(g, rk), now = live(g, rk, evs);
+    const hist = evaluate(g, evs, c), strats = strategies(g, evs, c);
+    const saved = await saveSignals(g, now, strats, c);
+    render(now, hist, strats, g, c);
+    status(`Done: ${g.syms.length} pairs · ${(g.N / 96).toFixed(1)} days · ${evs.length} rank moves · ${fresh.toLocaleString()} new candles stored · ${saved} signal(s) saved for Outcomes · as of ${new Date(now.time).toLocaleTimeString()}`, 100);
+  } catch (e) {
+    status('Error: ' + e.message, 0);
+    $('#r_now').innerHTML = `<div class="warn">${e.message}</div>`;
+  } finally { busy = false; $('#r_go').disabled = false; }
+}
+
+// Active moves whose best rule had a positive training result become tracked signals: the Outcomes tab judges them on later candles.
+function activePlans(g, now, strats) {
+  return now.active.map(e => {
+    const st = strats.find(x => x.v.cls === e.cls);
+    const p = st && st.train.avgR > 0 ? plan(g, e.s, st.v) : null;
+    return p ? { e, st, p } : null;
+  }).filter(Boolean);
+}
+async function saveSignals(g, now, strats) {
+  const fresh = [];
+  for (const { e, st, p } of activePlans(g, now, strats)) {
+    const ts = g.t0 + (e.k + 1) * CANDLE_MS;
+    const ex = await query('snapshots', 'timestamp', ts, ts, x => x.src === 'rank' && x.symbol === e.s && x.cls === e.cls);
+    if (!ex.length) fresh.push({ timestamp: ts, symbol: e.s, dir: p.dir, entry: p.entry, tp: p.tp, sl: p.sl, rr: st.v.m, score: 0, src: 'rank', cls: e.cls });
+  }
+  if (fresh.length) await saveScan(fresh, []);
+  return fresh.length;
+}
+
+const describe = v => {
+  const label = CLASSES[v.cls].label, dir = dirOf(v);
+  return { name: `${label}: ${v.mode === 'follow' ? 'ride it' : 'fade it'}`,
+    rule: `When a coin “${label.toLowerCase()}”, go ${dir} at the next candle open. Target ${v.m} ATR, stop 1 ATR, closed after 4h if neither is hit.` };
+};
+
+function table(title, rows) {
+  return `<div class="scroll"><h2>${title}</h2><table><thead><tr><th>#</th><th>Symbol</th><th>24h</th><th>Rank 1h</th><th>Price</th></tr></thead><tbody>${rows.map(r =>
+    `<tr><td>${r.r}</td><td><b>${link(r.s)}</b></td><td class="${r.ch >= 0 ? 'up' : 'down'}">${pct(r.ch, 1)}</td><td>${arrow(r.d1h)}</td><td>${+r.price.toPrecision(5)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function render(now, hist, strats, g, c) {
+  const f = x => +x.toPrecision(5);
+  $('#r_str').innerHTML = strats.length ? strats.slice(0, 5).map((r, i) => fill(tplS, {
+    rank: i + 1, ...describe(r.v), ...verdict(r),
+    ntrain: r.train.n, ntest: r.test.n, hit: r.all.hit == null ? '–' : (r.all.hit * 100).toFixed(1) + '%',
+    r1: Rs(r.train), c1: cls(r.train), r2: Rs(r.test), c2: cls(r.test),
+    med: dur(r.all.medWin), p75: dur(r.all.p75Win), exp: (r.all.expPct * 100).toFixed(0) + '% of trades', reg: regText(r.byReg), btn: '',
+  })).join('') : '<div class="empty">Not enough rank-move events yet. Use a longer window or more pairs.</div>';
+
+  const plans = activePlans(g, now, strats);
+  $('#r_sig').innerHTML = plans.length ? plans.map(({ e, st, p }) => {
+    const row = now.rows.find(r => r.s === e.s), v = verdict(st);
+    return fill(tplG, {
+      link: link(e.s), label: CLASSES[e.cls].label, age: now.kL - e.k ? '15 min ago' : 'latest candle', ch: pct(row.ch, 1), r: row.r, nv: now.nv,
+      dir: p.dir, vcls: p.dir === 'LONG' ? 'long' : 'short', entry: f(p.entry), tp: f(p.tp), sl: f(p.sl), mode: st.v.mode === 'follow' ? 'ride it' : 'fade it',
+      note: `${v.verdict}: ${Rs(st.train)} training, ${Rs(st.test)} unseen. Saved to Outcomes for tracking.`,
+    });
+  }).join('') : '<span class="muted">No active rank move with a positive backtest right now. Skipping is the data-backed choice.</span>';
+
+  $('#r_now').innerHTML = table('Top 10 gainers (24h)', now.rows.slice(0, 10)) + table('Top 10 losers (24h)', now.rows.slice(-10).reverse());
+
+  const order = Object.keys(CLASSES), chip = v => `<span class="badge ${{ momentum: 'long', fade: 'mid', none: 'none' }[v]}">${{ momentum: 'Ride it', fade: 'Fade it', none: 'No edge' }[v]}</span>`;
+  const rows = hist.slice().sort((a, b) => order.indexOf(a.cls) - order.indexOf(b.cls) || a.h - b.h);
+  $('#r_hist').innerHTML = `<p>“Continued” = price kept moving the way the rank move was heading. Costs ${((2 * (c.taker + c.slip))).toFixed(2)}% round trip, plus funding when a payment falls inside the window. “vs market” removes the average move of all pairs.</p>
+    <table><thead><tr><th>Rank move</th><th>After</th><th>Events</th><th>Continued</th><th>Avg move</th><th>Ride it (net)</th><th>Fade it (net)</th><th>vs market</th><th>Verdict</th></tr></thead><tbody>${rows.map(r =>
+    `<tr><td>${CLASSES[r.cls].label}</td><td>${HL[r.h]}</td><td>${r.n}</td><td>${(r.win * 100).toFixed(0)}%</td><td>${pct(r.mean)} ±${(r.ci * 100).toFixed(2)}</td>
+     <td class="${r.follow > 0 ? 'up' : 'down'}">${pct(r.follow)}</td><td class="${r.fade > 0 ? 'up' : 'down'}">${pct(r.fade)}</td><td>${pct(r.adj)}</td><td>${chip(r.verdict)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+return {init};
+})();
+__m.main = (async () => {
+const { openDB } = __m.db;
+const { mountView } = __m.load;
+
+const tabs = document.querySelectorAll('#tabs button');
+const sections = document.querySelectorAll('#views section');
+
+async function show(name) {
+  tabs.forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  sections.forEach(s => (s.hidden = s.dataset.view !== name));
+  await mountView(name);
+}
+
+tabs.forEach(b => (b.onclick = () => show(b.dataset.view)));
+
+try { await openDB(); await show('live'); }
+catch (e) { document.getElementById('views').innerHTML = `<div class="warn">IndexedDB തുറക്കാനായില്ല: ${e.message}</div>`; }
+
+})();
+</script>
+</body>
+</html>
