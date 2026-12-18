@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>MinuteEdge Pro – Binance USD-M Scalper</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg2: #1e293b;
+      --bg3: #334155;
+      --text: #f1f5f9;
+      --text2: #94a3b8;
+      --accent: #3b82f6;
+      --accent2: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --card: #1e293b;
+      --border: #334155;
+      --shadow: 0 4px 20px rgba(0,0,0,0.4);
+      --radius: 12px;
+      --font-size: 16px;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg2: #ffffff;
+      --bg3: #e2e8f0;
+      --text: #0f172a;
+      --text2: #64748b;
+      --accent: #2563eb;
+      --accent2: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: var(--font-size);
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* Access Gate */
+    #access-gate {
+      position: fixed; inset: 0; z-index: 9999;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    #access-gate.hidden { display: none; }
+    .gate-card {
+      background: var(--bg2);
+      border-radius: 20px;
+      padding: 32px 28px;
+      max-width: 380px; width: 100%;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .gate-card h1 { font-size: 1.5rem; margin-bottom: 8px; }
+    .gate-card p { color: var(--text2); margin-bottom: 20px; font-size: 0.95rem; }
+    .gate-card input {
+      width: 100%; padding: 14px 16px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 1rem; margin-bottom: 16px;
+      outline: none;
+    }
+    .gate-card input:focus { border-color: var(--accent); }
+    .gate-card button {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      background: var(--accent); color: white; font-weight: 600;
+      font-size: 1rem; cursor: pointer;
+    }
+    .gate-card button:active { transform: scale(0.98); }
+    .gate-error { color: var(--danger); font-size: 0.9rem; margin-top: 12px; display: none; }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: white; font-size: 0.9rem;
+    }
+    .app-title { font-weight: 700; font-size: 1.05rem; }
+    .app-sub { font-size: 0.75rem; color: var(--text2); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1.1rem;
+    }
+    .icon-btn:active { background: var(--bg3); }
+
+    /* Ribbon Banner */
+    .ribbon-wrap {
+      overflow: hidden; height: 0; transition: height 0.35s ease;
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+    }
+    .ribbon-wrap.show { height: 36px; }
+    .ribbon {
+      height: 36px; display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 0.85rem; font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    /* Settings Panel */
+    #settings-panel {
+      position: fixed; top: 0; right: -320px; width: 300px; height: 100%;
+      background: var(--bg2); z-index: 200;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.3);
+      transition: right 0.3s ease;
+      padding: 20px; overflow-y: auto;
+    }
+    #settings-panel.open { right: 0; }
+    .settings-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 150; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .settings-overlay.open { opacity: 1; pointer-events: auto; }
+    .settings-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 20px; }
+    .setting-row { margin-bottom: 18px; }
+    .setting-row label { display: block; font-size: 0.85rem; color: var(--text2); margin-bottom: 6px; }
+    .setting-row select, .setting-row input {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    }
+    .theme-toggle {
+      display: flex; gap: 8px;
+    }
+    .theme-btn {
+      flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); cursor: pointer; font-size: 0.9rem;
+    }
+    .theme-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+    /* Main Content */
+    main {
+      flex: 1; padding: 16px; max-width: 900px; width: 100%; margin: 0 auto;
+    }
+
+    /* Input Card */
+    .input-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .input-card h2 { font-size: 1.1rem; margin-bottom: 16px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 500px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-group label {
+      display: block; font-size: 0.8rem; color: var(--text2); margin-bottom: 5px;
+    }
+    .form-group input {
+      width: 100%; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 1rem;
+    }
+    .form-group input:focus { outline: none; border-color: var(--accent); }
+    .btn-primary {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      color: white; font-weight: 700; font-size: 1.05rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Progress */
+    #progress-section {
+      display: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+    #progress-section.active { display: block; }
+    .progress-bar-bg {
+      height: 10px; background: var(--bg3); border-radius: 6px; overflow: hidden;
+      margin: 10px 0;
+    }
+    .progress-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 6px; transition: width 0.3s ease;
+    }
+    .progress-text { font-size: 0.85rem; color: var(--text2); }
+    .progress-detail { font-size: 0.8rem; color: var(--text2); margin-top: 6px; }
+
+    /* Results */
+    #results-section { margin-bottom: 30px; }
+    .results-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .results-header h2 { font-size: 1.1rem; }
+    .results-meta { font-size: 0.8rem; color: var(--text2); }
+
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 600px) {
+      .strategy-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .strategy-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .strategy-card.long { border-left: 4px solid var(--accent2); }
+    .strategy-card.short { border-left: 4px solid var(--danger); }
+    .card-top {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .symbol-name { font-weight: 700; font-size: 1.15rem; }
+    .direction-badge {
+      font-size: 0.7rem; font-weight: 700; padding: 4px 10px;
+      border-radius: 20px; text-transform: uppercase;
+    }
+    .direction-badge.long { background: rgba(34,197,94,0.15); color: var(--accent2); }
+    .direction-badge.short { background: rgba(239,68,68,0.15); color: var(--danger); }
+    .score-badge {
+      position: absolute; top: 12px; right: 12px;
+      background: var(--bg3); font-size: 0.75rem; padding: 3px 8px;
+      border-radius: 6px; color: var(--text2);
+    }
+    .levels {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .level-item {
+      background: var(--bg); border-radius: 8px; padding: 8px;
+      text-align: center;
+    }
+    .level-item .label { font-size: 0.7rem; color: var(--text2); display: block; }
+    .level-item .value { font-weight: 700; font-size: 0.95rem; }
+    .level-item.entry .value { color: var(--accent); }
+    .level-item.target .value { color: var(--accent2); }
+    .level-item.sl .value { color: var(--danger); }
+    .reason {
+      font-size: 0.8rem; color: var(--text2); line-height: 1.4;
+      border-top: 1px solid var(--border); padding-top: 10px;
+    }
+    .card-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; font-size: 0.75rem; color: var(--text2);
+    }
+    .copy-btn {
+      background: var(--bg3); border: none; color: var(--text);
+      padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer;
+    }
+
+    /* Empty / Loading states */
+    .empty-state {
+      text-align: center; padding: 40px 20px; color: var(--text2);
+    }
+    .empty-state svg { width: 64px; height: 64px; margin-bottom: 12px; opacity: 0.5; }
+
+    /* Footer */
+    footer {
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      padding: 0;
+    }
+    .footer-toggle {
+      width: 100%; padding: 12px 16px;
+      background: transparent; border: none; color: var(--text2);
+      font-size: 0.85rem; display: flex; justify-content: space-between;
+      align-items: center; cursor: pointer;
+    }
+    .footer-content {
+      max-height: 0; overflow: hidden; transition: max-height 0.35s ease;
+      padding: 0 16px;
+    }
+    .footer-content.open { max-height: 320px; padding-bottom: 20px; }
+    .footer-actions {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .btn-secondary {
+      padding: 10px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 0.85rem; cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-secondary:active { background: var(--bg3); }
+    .gsheet-row {
+      display: flex; gap: 8px; margin-top: 8px;
+    }
+    .gsheet-row input {
+      flex: 1; padding: 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 0.85rem;
+    }
+    .storage-info {
+      font-size: 0.75rem; color: var(--text2); margin-top: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+      background: var(--bg3); color: var(--text);
+      padding: 12px 20px; border-radius: 10px;
+      font-size: 0.9rem; z-index: 500;
+      opacity: 0; transition: opacity 0.3s;
+      pointer-events: none; max-width: 90%;
+      box-shadow: var(--shadow);
+    }
+    .toast.show { opacity: 1; }
+
+    /* Fullscreen helpers */
+    .fs-active header { padding-top: env(safe-area-inset-top); }
+  </style>
+</head>
+<body>
+  <!-- Access Gate -->
+  <div id="access-gate">
+    <div class="gate-card">
+      <div class="logo" style="margin:0 auto 16px;width:48px;height:48px;font-size:1.2rem;">ME</div>
+      <h1>MinuteEdge Pro</h1>
+      <p>Enter access key to unlock the strategy engine</p>
+      <input type="password" id="access-key-input" placeholder="Access Key" autocomplete="off" />
+      <button id="unlock-btn">Unlock Application</button>
+      <div class="gate-error" id="gate-error">Invalid key. Access denied and data cleared.</div>
+    </div>
+  </div>
+
+  <!-- Settings Overlay -->
+  <div class="settings-overlay" id="settings-overlay"></div>
+  <div id="settings-panel">
+    <div class="settings-title">Settings</div>
+    <div class="setting-row">
+      <label>Theme</label>
+      <div class="theme-toggle">
+        <button class="theme-btn" data-theme="dark">Dark</button>
+        <button class="theme-btn" data-theme="light">Light</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label>Font Size</label>
+      <select id="font-size-select">
+        <option value="14">Small</option>
+        <option value="16" selected>Medium</option>
+        <option value="18">Large</option>
+        <option value="20">Extra Large</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label>Candle Interval</label>
+      <select id="interval-select">
+        <option value="1m" selected>1 Minute</option>
+        <option value="3m">3 Minutes</option>
+        <option value="5m">5 Minutes</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label>Min 24h Volume (USDT)</label>
+      <input type="number" id="min-volume" value="5000000" min="100000" step="100000" />
+    </div>
+    <button class="btn-primary" style="margin-top:12px;" id="close-settings">Done</button>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <div class="logo">ME</div>
+      <div>
+        <div class="app-title">MinuteEdge Pro</div>
+        <div class="app-sub">Binance USD-M Scalper</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="fullscreen-btn" title="Fullscreen">⛶</button>
+      <button class="icon-btn" id="settings-btn" title="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Ribbon -->
+  <div class="ribbon-wrap" id="ribbon-wrap">
+    <div class="ribbon" id="ribbon-text">Momentum Pulse Strategy</div>
+  </div>
+
+  <!-- Main -->
+  <main>
+    <div class="input-card">
+      <h2>Strategy Parameters</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Desired Profit %</label>
+          <input type="number" id="profit-pct" value="0.8" min="0.1" max="10" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label>Acceptable Loss %</label>
+          <input type="number" id="loss-pct" value="0.4" min="0.1" max="5" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label>Strategies to Show</label>
+          <input type="number" id="num-strategies" value="5" min="1" max="20" step="1" />
+        </div>
+        <div class="form-group">
+          <label>Lookback Candles</label>
+          <input type="number" id="lookback" value="60" min="20" max="200" step="10" />
+        </div>
+      </div>
+      <button class="btn-primary" id="get-strategy-btn">
+        <span>Get Better Strategy</span>
+      </button>
+    </div>
+
+    <div id="progress-section">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Analyzing Markets...</strong>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-text" id="progress-status">Initializing...</div>
+      <div class="progress-detail" id="progress-detail"></div>
+    </div>
+
+    <div id="results-section">
+      <div class="results-header">
+        <h2>Top Strategies</h2>
+        <div class="results-meta" id="results-meta"></div>
+      </div>
+      <div class="strategy-grid" id="strategy-grid">
+        <div class="empty-state">
+          <div style="font-size:2.5rem;opacity:0.4;">📊</div>
+          <p>Set your parameters and tap<br><strong>Get Better Strategy</strong></p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <button class="footer-toggle" id="footer-toggle">
+      <span>Data & Export Tools</span>
+      <span id="footer-arrow">▲</span>
+    </button>
+    <div class="footer-content" id="footer-content">
+      <div class="footer-actions">
+        <button class="btn-secondary" id="download-csv">📥 Download CSV</button>
+        <button class="btn-secondary" id="copy-storage-key">🔑 Copy Storage Key</button>
+        <button class="btn-secondary" id="clear-old-data">🧹 Clear Old Data</button>
+      </div>
+      <div>
+        <label style="font-size:0.8rem;color:var(--text2);">Google Sheet Web App URL (optional)</label>
+        <div class="gsheet-row">
+          <input type="url" id="gsheet-url" placeholder="https://script.google.com/macros/s/..." />
+          <button class="btn-secondary" id="sync-gsheet">Sync</button>
+        </div>
+      </div>
+      <div class="storage-info" id="storage-info">Local records: 0</div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===================== CONFIG & CONSTANTS =====================
+    const ACCESS_KEY = "RajeshPardhan";
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+    const STORAGE_KEY = "minuteEdgePro_data_v1";
+    const ACCESS_META_KEY = "minuteEdgePro_access_v1";
+    const SETTINGS_KEY = "minuteEdgePro_settings_v1";
+    const FAPI = "https://fapi.binance.com";
+
+    // ===================== STATE =====================
+    let strategiesCache = [];
+    let isRunning = false;
+
+    // ===================== UTILITIES =====================
+    function $(id) { return document.getElementById(id); }
+    function toast(msg, ms = 2500) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), ms);
+    }
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // ===================== ACCESS CONTROL =====================
+    function getAccessMeta() {
+      try { return JSON.parse(localStorage.getItem(ACCESS_META_KEY)) || null; }
+      catch { return null; }
+    }
+    function setAccessMeta() {
+      localStorage.setItem(ACCESS_META_KEY, JSON.stringify({
+        unlockedAt: Date.now(),
+        keyHash: btoa(ACCESS_KEY)
+      }));
+    }
+    function clearAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(ACCESS_META_KEY);
+      localStorage.removeItem(SETTINGS_KEY);
+    }
+    function needsUnlock() {
+      const meta = getAccessMeta();
+      if (!meta) return true;
+      if (meta.keyHash !== btoa(ACCESS_KEY)) return true;
+      if (Date.now() - meta.unlockedAt > WEEK_MS) return true;
+      return false;
+    }
+    function showGate() {
+      $("access-gate").classList.remove("hidden");
+      $("access-key-input").value = "";
+      $("gate-error").style.display = "none";
+    }
+    function hideGate() {
+      $("access-gate").classList.add("hidden");
+    }
+    function initAccess() {
+      if (needsUnlock()) {
+        showGate();
+      } else {
+        hideGate();
+      }
+    }
+    $("unlock-btn").addEventListener("click", () => {
+      const val = $("access-key-input").value.trim();
+      if (val === ACCESS_KEY) {
+        setAccessMeta();
+        hideGate();
+        toast("Access granted. Welcome back!");
+      } else {
+        clearAllData();
+        $("gate-error").style.display = "block";
+        toast("Invalid key. All local data cleared.", 3500);
+      }
+    });
+    $("access-key-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") $("unlock-btn").click();
+    });
+
+    // ===================== SETTINGS =====================
+    function loadSettings() {
+      try {
+        const s = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+        if (s.theme) document.documentElement.setAttribute("data-theme", s.theme);
+        if (s.fontSize) {
+          document.documentElement.style.setProperty("--font-size", s.fontSize + "px");
+          $("font-size-select").value = s.fontSize;
+        }
+        if (s.interval) $("interval-select").value = s.interval;
+        if (s.minVolume) $("min-volume").value = s.minVolume;
+        updateThemeButtons();
+      } catch {}
+    }
+    function saveSettings() {
+      const s = {
+        theme: document.documentElement.getAttribute("data-theme") || "dark",
+        fontSize: $("font-size-select").value,
+        interval: $("interval-select").value,
+        minVolume: $("min-volume").value
+      };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+    }
+    function updateThemeButtons() {
+      const th = document.documentElement.getAttribute("data-theme") || "dark";
+      document.querySelectorAll(".theme-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.theme === th);
+      });
+    }
+    $("settings-btn").addEventListener("click", () => {
+      $("settings-panel").classList.add("open");
+      $("settings-overlay").classList.add("open");
+    });
+    $("close-settings").addEventListener("click", () => {
+      saveSettings();
+      $("settings-panel").classList.remove("open");
+      $("settings-overlay").classList.remove("open");
+    });
+    $("settings-overlay").addEventListener("click", () => $("close-settings").click());
+    document.querySelectorAll(".theme-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.documentElement.setAttribute("data-theme", btn.dataset.theme);
+        updateThemeButtons();
+        saveSettings();
+      });
+    });
+    $("font-size-select").addEventListener("change", () => {
+      document.documentElement.style.setProperty("--font-size", $("font-size-select").value + "px");
+      saveSettings();
+    });
+
+    // Fullscreen
+    $("fullscreen-btn").addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.() || document.documentElement.webkitRequestFullscreen?.();
+      } else {
+        document.exitFullscreen?.() || document.webkitExitFullscreen?.();
+      }
+    });
+
+    // Footer toggle
+    let footerOpen = false;
+    $("footer-toggle").addEventListener("click", () => {
+      footerOpen = !footerOpen;
+      $("footer-content").classList.toggle("open", footerOpen);
+      $("footer-arrow").textContent = footerOpen ? "▼" : "▲";
+    });
+
+    // ===================== DATA STORAGE =====================
+    function getStoredData() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { records: [], version: 1 };
+      } catch { return { records: [], version: 1 }; }
+    }
+    function saveRecord(record) {
+      const data = getStoredData();
+      data.records.push({
+        ...record,
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+        savedAt: new Date().toISOString()
+      });
+      // Keep last 500 records
+      if (data.records.length > 500) data.records = data.records.slice(-500);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      updateStorageInfo();
+    }
+    function updateStorageInfo() {
+      const data = getStoredData();
+      $("storage-info").textContent = `Local records: ${data.records.length} | Last sync: ${data.records.length ? new Date(data.records[data.records.length-1].savedAt).toLocaleString() : "—"}`;
+    }
+
+    // ===================== BINANCE API =====================
+    async function fetchJSON(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function getTopMovers(minVol, limit = 40) {
+      const tickers = await fetchJSON(`${FAPI}/fapi/v1/ticker/24hr`);
+      return tickers
+        .filter(t => t.symbol.endsWith("USDT") && !t.symbol.includes("_") && parseFloat(t.quoteVolume) >= minVol)
+        .map(t => ({
+          symbol: t.symbol,
+          price: parseFloat(t.lastPrice),
+          changePct: parseFloat(t.priceChangePercent),
+          volume: parseFloat(t.quoteVolume),
+          high: parseFloat(t.highPrice),
+          low: parseFloat(t.lowPrice)
+        }))
+        .sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct))
+        .slice(0, limit);
+    }
+
+    async function getKlines(symbol, interval, limit) {
+      const data = await fetchJSON(`${FAPI}/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+      return data.map(k => ({
+        t: k[0],
+        o: parseFloat(k[1]),
+        h: parseFloat(k[2]),
+        l: parseFloat(k[3]),
+        c: parseFloat(k[4]),
+        v: parseFloat(k[5]),
+        qv: parseFloat(k[7])
+      }));
+    }
+
+    // ===================== STRATEGY ENGINE =====================
+    function analyzeSymbol(klines, currentPrice, profitPct, lossPct) {
+      if (klines.length < 25) return null;
+
+      const closes = klines.map(k => k.c);
+      const highs = klines.map(k => k.h);
+      const lows = klines.map(k => k.l);
+      const vols = klines.map(k => k.qv);
+      const n = closes.length;
+
+      // Simple indicators
+      const sma = (arr, period) => {
+        if (arr.length < period) return null;
+        return arr.slice(-period).reduce((a, b) => a + b, 0) / period;
+      };
+      const ema = (arr, period) => {
+        if (arr.length < period) return null;
+        const k = 2 / (period + 1);
+        let e = arr.slice(0, period).reduce((a, b) => a + b, 0) / period;
+        for (let i = period; i < arr.length; i++) e = arr[i] * k + e * (1 - k);
+        return e;
+      };
+      const rsi = (arr, period = 14) => {
+        if (arr.length < period + 1) return 50;
+        let gains = 0, losses = 0;
+        for (let i = arr.length - period; i < arr.length; i++) {
+          const d = arr[i] - arr[i - 1];
+          if (d >= 0) gains += d; else losses -= d;
+        }
+        if (losses === 0) return 100;
+        const rs = gains / losses;
+        return 100 - (100 / (1 + rs));
+      };
+
+      const sma9 = sma(closes, 9);
+      const sma21 = sma(closes, 21);
+      const ema8 = ema(closes, 8);
+      const ema21 = ema(closes, 21);
+      const rsi14 = rsi(closes, 14);
+      const recentVol = vols.slice(-5).reduce((a, b) => a + b, 0) / 5;
+      const olderVol = vols.slice(-20, -5).reduce((a, b) => a + b, 0) / 15 || 1;
+      const volRatio = recentVol / olderVol;
+
+      // Momentum & structure
+      const last5 = closes.slice(-5);
+      const momentum5 = ((last5[4] - last5[0]) / last5[0]) * 100;
+      const range = Math.max(...highs.slice(-20)) - Math.min(...lows.slice(-20));
+      const atrApprox = range / 20;
+      const positionInRange = (currentPrice - Math.min(...lows.slice(-20))) / (range || 1);
+
+      // Score candidates
+      let best = null;
+      const candidates = [];
+
+      // LONG setups
+      if (ema8 > ema21 && sma9 > sma21 && rsi14 > 45 && rsi14 < 72 && momentum5 > 0.15 && volRatio > 1.1) {
+        const entry = currentPrice;
+        const target = entry * (1 + profitPct / 100);
+        const sl = entry * (1 - lossPct / 100);
+        const score = 50
+          + Math.min(25, momentum5 * 8)
+          + Math.min(15, (volRatio - 1) * 20)
+          + (rsi14 > 55 ? 8 : 0)
+          + (positionInRange < 0.7 ? 7 : 0);
+        candidates.push({
+          direction: "LONG",
+          entry, target, sl,
+          score: Math.round(score),
+          reason: `EMA8>EMA21 cross + RSI ${rsi14.toFixed(0)} + vol surge ${volRatio.toFixed(1)}x + 5c mom ${momentum5.toFixed(2)}%`
+        });
+      }
+
+      // SHORT setups
+      if (ema8 < ema21 && sma9 < sma21 && rsi14 < 55 && rsi14 > 28 && momentum5 < -0.15 && volRatio > 1.1) {
+        const entry = currentPrice;
+        const target = entry * (1 - profitPct / 100);
+        const sl = entry * (1 + lossPct / 100);
+        const score = 50
+          + Math.min(25, Math.abs(momentum5) * 8)
+          + Math.min(15, (volRatio - 1) * 20)
+          + (rsi14 < 45 ? 8 : 0)
+          + (positionInRange > 0.3 ? 7 : 0);
+        candidates.push({
+          direction: "SHORT",
+          entry, target, sl,
+          score: Math.round(score),
+          reason: `EMA8<EMA21 + RSI ${rsi14.toFixed(0)} + vol surge ${volRatio.toFixed(1)}x + 5c mom ${momentum5.toFixed(2)}%`
+        });
+      }
+
+      // Breakout LONG
+      const recentHigh = Math.max(...highs.slice(-12, -1));
+      if (currentPrice > recentHigh && volRatio > 1.3 && rsi14 > 50) {
+        const entry = currentPrice;
+        const target = entry * (1 + profitPct / 100);
+        const sl = Math.min(...lows.slice(-5));
+        const score = 55 + Math.min(20, (volRatio - 1) * 15) + Math.min(15, (currentPrice - recentHigh) / atrApprox * 5);
+        candidates.push({
+          direction: "LONG",
+          entry, target, sl: Math.max(sl, entry * (1 - lossPct / 100)),
+          score: Math.round(score),
+          reason: `Breakout above ${recentHigh.toFixed(6)} with volume ${volRatio.toFixed(1)}x`
+        });
+      }
+
+      // Breakdown SHORT
+      const recentLow = Math.min(...lows.slice(-12, -1));
+      if (currentPrice < recentLow && volRatio > 1.3 && rsi14 < 50) {
+        const entry = currentPrice;
+        const target = entry * (1 - profitPct / 100);
+        const sl = Math.max(...highs.slice(-5));
+        const score = 55 + Math.min(20, (volRatio - 1) * 15) + Math.min(15, (recentLow - currentPrice) / atrApprox * 5);
+        candidates.push({
+          direction: "SHORT",
+          entry, target, sl: Math.min(sl, entry * (1 + lossPct / 100)),
+          score: Math.round(score),
+          reason: `Breakdown below ${recentLow.toFixed(6)} with volume ${volRatio.toFixed(1)}x`
+        });
+      }
+
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => b.score - a.score);
+      return candidates[0];
+    }
+
+    // ===================== MAIN FLOW =====================
+    async function runStrategySearch() {
+      if (isRunning) return;
+      isRunning = true;
+      const btn = $("get-strategy-btn");
+      btn.disabled = true;
+
+      const profitPct = parseFloat($("profit-pct").value) || 0.8;
+      const lossPct = parseFloat($("loss-pct").value) || 0.4;
+      const numShow = parseInt($("num-strategies").value) || 5;
+      const lookback = parseInt($("lookback").value) || 60;
+      const interval = $("interval-select").value || "1m";
+      const minVol = parseFloat($("min-volume").value) || 5000000;
+
+      // Show progress
+      const prog = $("progress-section");
+      prog.classList.add("active");
+      $("progress-fill").style.width = "0%";
+      $("progress-pct").textContent = "0%";
+      $("progress-status").textContent = "Fetching top movers from Binance...";
+      $("progress-detail").textContent = "";
+
+      // Ribbon
+      $("ribbon-wrap").classList.add("show");
+      $("ribbon-text").textContent = "Momentum Pulse • Scanning Live Markets";
+
+      try {
+        const movers = await getTopMovers(minVol, 45);
+        $("progress-fill").style.width = "15%";
+        $("progress-pct").textContent = "15%";
+        $("progress-status").textContent = `Found ${movers.length} active pairs. Analyzing candles...`;
+
+        const results = [];
+        for (let i = 0; i < movers.length; i++) {
+          const m = movers[i];
+          $("progress-detail").textContent = `${m.symbol} (${i + 1}/${movers.length})`;
+          const pct = 15 + Math.round((i / movers.length) * 80);
+          $("progress-fill").style.width = pct + "%";
+          $("progress-pct").textContent = pct + "%";
+
+          try {
+            const klines = await getKlines(m.symbol, interval, lookback);
+            const analysis = analyzeSymbol(klines, m.price, profitPct, lossPct);
+            if (analysis && analysis.score >= 55) {
+              results.push({
+                symbol: m.symbol,
+                price: m.price,
+                changePct: m.changePct,
+                volume: m.volume,
+                ...analysis,
+                interval,
+                timestamp: new Date().toISOString()
+              });
+            }
+          } catch (e) {
+            // skip failed symbols
+          }
+          // small delay to be nice to API
+          if (i % 5 === 4) await sleep(120);
+        }
+
+        results.sort((a, b) => b.score - a.score);
+        const top = results.slice(0, numShow);
+        strategiesCache = top;
+
+        $("progress-fill").style.width = "100%";
+        $("progress-pct").textContent = "100%";
+        $("progress-status").textContent = `Done. Found ${results.length} quality setups. Showing top ${top.length}.`;
+        $("progress-detail").textContent = "";
+
+        renderStrategies(top);
+        $("results-meta").textContent = `Updated ${new Date().toLocaleTimeString()} • ${interval}`;
+
+        // Save to local storage
+        if (top.length) {
+          saveRecord({
+            type: "strategy_batch",
+            params: { profitPct, lossPct, interval, lookback, minVol },
+            strategies: top,
+            foundCount: results.length
+          });
+        }
+
+        // Hide progress after short delay
+        setTimeout(() => {
+          prog.classList.remove("active");
+          $("ribbon-wrap").classList.remove("show");
+        }, 1800);
+
+        // Auto-hide ribbon after success
+        setTimeout(() => $("ribbon-wrap").classList.remove("show"), 4000);
+
+      } catch (err) {
+        console.error(err);
+        $("progress-status").textContent = "Error: " + (err.message || "Network issue");
+        $("progress-detail").textContent = "Check connection or try again later.";
+        toast("Failed to fetch Binance data. Try again.");
+        setTimeout(() => prog.classList.remove("active"), 3000);
+      } finally {
+        isRunning = false;
+        btn.disabled = false;
+      }
+    }
+
+    function renderStrategies(list) {
+      const grid = $("strategy-grid");
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-state">
+          <div style="font-size:2.5rem;opacity:0.4;">🔍</div>
+          <p>No strong minute-scale setups found right now.<br>Try adjusting profit/loss % or lower min volume.</p>
+        </div>`;
+        return;
+      }
+      grid.innerHTML = list.map((s, idx) => {
+        const dirClass = s.direction.toLowerCase();
+        const entryStr = formatPrice(s.entry);
+        const targetStr = formatPrice(s.target);
+        const slStr = formatPrice(s.sl);
+        const rr = (Math.abs(s.target - s.entry) / Math.abs(s.entry - s.sl)).toFixed(2);
+        return `
+          <div class="strategy-card ${dirClass}">
+            <div class="score-badge">Score ${s.score}</div>
+            <div class="card-top">
+              <div>
+                <div class="symbol-name">${s.symbol.replace("USDT","")}</div>
+                <div style="font-size:0.8rem;color:var(--text2);margin-top:2px;">${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}% 24h</div>
+              </div>
+              <span class="direction-badge ${dirClass}">${s.direction}</span>
+            </div>
+            <div class="levels">
+              <div class="level-item entry">
+                <span class="label">Entry</span>
+                <span class="value">${entryStr}</span>
+              </div>
+              <div class="level-item target">
+                <span class="label">Target</span>
+                <span class="value">${targetStr}</span>
+              </div>
+              <div class="level-item sl">
+                <span class="label">Stop Loss</span>
+                <span class="value">${slStr}</span>
+              </div>
+            </div>
+            <div class="reason">${s.reason}</div>
+            <div class="card-footer">
+              <span>R:R ≈ ${rr} • ${s.interval}</span>
+              <button class="copy-btn" data-idx="${idx}">Copy</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Attach copy handlers
+      grid.querySelectorAll(".copy-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const s = list[parseInt(btn.dataset.idx)];
+          const text = `${s.symbol} ${s.direction}\nEntry: ${formatPrice(s.entry)}\nTarget: ${formatPrice(s.target)}\nSL: ${formatPrice(s.sl)}\nScore: ${s.score}\n${s.reason}`;
+          navigator.clipboard.writeText(text).then(() => toast("Copied to clipboard"));
+        });
+      });
+    }
+
+    function formatPrice(p) {
+      if (p >= 1000) return p.toFixed(2);
+      if (p >= 1) return p.toFixed(4);
+      if (p >= 0.01) return p.toFixed(6);
+      return p.toFixed(8);
+    }
+
+    $("get-strategy-btn").addEventListener("click", runStrategySearch);
+
+    // ===================== FOOTER ACTIONS =====================
+    $("download-csv").addEventListener("click", () => {
+      const data = getStoredData();
+      if (!data.records.length) {
+        toast("No data to export");
+        return;
+      }
+      const rows = [["id", "savedAt", "type", "symbol", "direction", "entry", "target", "sl", "score", "interval", "reason"]];
+      data.records.forEach(r => {
+        if (r.strategies) {
+          r.strategies.forEach(s => {
+            rows.push([
+              r.id, r.savedAt, r.type, s.symbol, s.direction,
+              s.entry, s.target, s.sl, s.score, s.interval, `"${(s.reason||"").replace(/"/g,"'")}"`
+            ]);
+          });
+        }
+      });
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `minuteedge_strategies_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("CSV downloaded");
+    });
+
+    $("copy-storage-key").addEventListener("click", () => {
+      navigator.clipboard.writeText(STORAGE_KEY).then(() => toast("Storage key copied: " + STORAGE_KEY));
+    });
+
+    $("clear-old-data").addEventListener("click", () => {
+      if (confirm("Clear all stored strategy records?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        updateStorageInfo();
+        toast("Storage cleared");
+      }
+    });
+
+    $("sync-gsheet").addEventListener("click", async () => {
+      const url = $("gsheet-url").value.trim();
+      if (!url || !url.includes("script.google.com")) {
+        toast("Paste a valid Google Apps Script Web App URL");
+        return;
+      }
+      const data = getStoredData();
+      if (!data.records.length) {
+        toast("No records to sync");
+        return;
+      }
+      try {
+        toast("Syncing...");
+        const res = await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "append", records: data.records.slice(-50) })
+        });
+        // no-cors means we can't read response, but request is sent
+        toast("Sync request sent (check your Sheet)");
+      } catch (e) {
+        toast("Sync failed: " + e.message);
+      }
+    });
+
+    // ===================== INIT =====================
+    loadSettings();
+    initAccess();
+    updateStorageInfo();
+
+    // Show ribbon briefly on load
+    setTimeout(() => {
+      $("ribbon-wrap").classList.add("show");
+      $("ribbon-text").textContent = "MinuteEdge Pro • Ready";
+      setTimeout(() => $("ribbon-wrap").classList.remove("show"), 2500);
+    }, 600);
+  </script>
+</body>
+</html>
