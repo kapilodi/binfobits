@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Binance USDⓈ-M Quant Scanner — Pro</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --bg2: #0c1220;
+    --card: #111827;
+    --card2: #0f172a;
+    --border: #1e293b;
+    --border2: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent2: #2563eb;
+    --green: #22c55e;
+    --green-bg: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.12);
+    --yellow: #eab308;
+    --yellow-bg: rgba(234,179,8,0.12);
+    --purple: #a855f7;
+    --radius: 14px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ========== HEADER ========== */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 60;
+  }
+  .brand { display: flex; flex-direction: column; gap: 1px; }
+  .brand h1 { font-size: 1.05rem; font-weight: 650; letter-spacing: -0.02em; }
+  .brand span { font-size: 0.72rem; color: var(--muted); }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+
+  .icon-btn {
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover, .icon-btn.active {
+    background: #1e293b;
+    color: var(--text);
+    border-color: var(--border2);
+  }
+
+  /* Dropdown menu */
+  .menu-wrap { position: relative; }
+  .menu-dropdown {
+    display: none;
+    position: absolute;
+    right: 0; top: calc(100% + 8px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    min-width: 200px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    z-index: 70;
+  }
+  .menu-dropdown.open { display: block; }
+  .menu-dropdown button {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    color: var(--text);
+    padding: 12px 16px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .menu-dropdown button:hover { background: #1e293b; }
+  .menu-dropdown button.active { background: rgba(59,130,246,0.15); color: #93c5fd; }
+  .menu-dropdown .sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* ========== MAIN ========== */
+  main { padding: 16px; max-width: 960px; margin: 0 auto; padding-bottom: 40px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-desc { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
+
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 640px) {
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+  }
+
+  label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  input, select {
+    width: 100%;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 11px;
+    border-radius: 9px;
+    font-size: 0.88rem;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+  }
+
+  .btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 9px;
+    font-size: 0.88rem;
+    font-weight: 560;
+    cursor: pointer;
+    transition: filter 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover { background: #1e293b; color: var(--text); }
+  .btn-danger { background: #7f1d1d; }
+  .btn-success { background: #166534; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .status { font-size: 0.82rem; color: var(--muted); }
+  .status.good { color: var(--green); }
+
+  /* ========== STRATEGY CARDS ========== */
+  .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .setup-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.18s;
+    position: relative;
+    overflow: hidden;
+  }
+  .setup-card:hover {
+    border-color: var(--border2);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+  .setup-card.long { border-left: 4px solid var(--green); }
+  .setup-card.short { border-left: 4px solid var(--red); }
+
+  .setup-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .setup-symbol {
+    font-weight: 650;
+    font-size: 1rem;
+    letter-spacing: -0.02em;
+  }
+  .side-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+  }
+  .side-badge.long { background: var(--green-bg); color: var(--green); }
+  .side-badge.short { background: var(--red-bg); color: var(--red); }
+
+  .setup-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+  .meta-item span { color: var(--muted); display: block; font-size: 0.7rem; }
+  .meta-item strong { font-weight: 600; }
+
+  .setup-footer {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+  }
+  .validity {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .dot.warn { background: var(--yellow); }
+  .dot.bad { background: var(--red); }
+
+  .pnl-est {
+    font-weight: 600;
+    color: var(--green);
+  }
+  .pnl-est.neg { color: var(--red); }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 36px 12px;
+    font-size: 0.9rem;
+  }
+
+  /* ========== DETAIL OVERLAY ========== */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+    padding: 12px;
+  }
+  .overlay.open { display: flex; }
+  @media (min-width: 640px) {
+    .overlay { align-items: center; }
+  }
+  .overlay-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px 18px 12px 12px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .overlay-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .overlay-header h2 { font-size: 1.15rem; font-weight: 650; }
+  .close-btn {
+    background: none; border: none; color: var(--muted);
+    font-size: 1.5rem; cursor: pointer; line-height: 1;
+  }
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+  .detail-row span { color: var(--muted); }
+  .detail-row strong { font-weight: 600; }
+
+  .timer-box {
+    background: var(--card2);
+    border-radius: 10px;
+    padding: 12px;
+    margin: 14px 0;
+    text-align: center;
+  }
+  .timer-box .label { font-size: 0.75rem; color: var(--muted); }
+  .timer-box .value { font-size: 1.4rem; font-weight: 700; margin-top: 2px; }
+
+  /* ========== SETTINGS MODAL ========== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 110;
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .modal h2 { font-size: 1.1rem; margin-bottom: 4px; }
+  .modal .sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
+  .section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .section h3 { font-size: 0.88rem; margin-bottom: 8px; }
+  .key-box {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    word-break: break-all;
+    margin-bottom: 8px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e293b;
+    border: 1px solid var(--border2);
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    opacity: 0;
+    transition: all 0.25s;
+    z-index: 200;
+    pointer-events: none;
+    box-shadow: var(--shadow);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer {
+    text-align: center;
+    padding: 14px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Stats pills */
+  .stat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .pill {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-width: 90px;
+  }
+  .pill .n { font-size: 1.15rem; font-weight: 650; }
+  .pill .l { font-size: 0.68rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>USDⓈ-M Quant Scanner</h1>
+    <span>15m range mean-reversion · local storage</span>
+  </div>
+  <div class="header-actions">
+    <div class="menu-wrap">
+      <button class="icon-btn" id="menuBtn" title="Menu" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+        </svg>
+      </button>
+      <div class="menu-dropdown" id="menuDropdown">
+        <button data-tab="live" class="active">Live Scan</button>
+        <button data-tab="storage">Storage</button>
+        <button data-tab="outcomes">Outcomes</button>
+        <button data-tab="strategies">Strategies</button>
+        <button data-tab="rank">Rank Moves</button>
+        <div class="sep"></div>
+        <button id="menuSettings">Settings & Data</button>
+      </div>
+    </div>
+    <button class="icon-btn" id="settingsBtn" title="Settings">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- LIVE -->
+  <section id="tab-live" class="tab-content">
+    <div class="card">
+      <div class="card-title">Scan parameters</div>
+      <p class="card-desc" id="fundingStatus">Checking funding window…</p>
+      <div class="grid-4" style="margin-bottom:12px;">
+        <div>
+          <label>Min 24h vol ($M)</label>
+          <input type="number" id="minVol" value="20" min="5" step="5">
+        </div>
+        <div>
+          <label>Pairs to scan</label>
+          <input type="number" id="pairCount" value="50" min="10" max="120">
+        </div>
+        <div>
+          <label>Show top N</label>
+          <input type="number" id="topN" value="12" min="3" max="24">
+        </div>
+        <div>
+          <label>Min R:R</label>
+          <input type="number" id="minRR" value="1.2" min="0.8" step="0.1">
+        </div>
+      </div>
+      <div class="grid-4" style="margin-bottom:14px;">
+        <div>
+          <label>Taker fee %</label>
+          <input type="number" id="takerFee" value="0.05" step="0.01">
+        </div>
+        <div>
+          <label>Maker fee %</label>
+          <input type="number" id="makerFee" value="0.02" step="0.01">
+        </div>
+        <div>
+          <label>Slippage %</label>
+          <input type="number" id="slippage" value="0.03" step="0.01">
+        </div>
+        <div>
+          <label>Funding % (bt)</label>
+          <input type="number" id="fundingPct" value="0.01" step="0.01">
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="scanBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Scan market now
+        </button>
+        <span class="status" id="scanStatus">Ready</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        Scan results
+        <span id="resultCount" style="font-size:0.8rem;color:var(--muted);font-weight:500;"></span>
+      </div>
+      <div id="resultsArea" class="empty">No scan yet. Press “Scan market now”.</div>
+    </div>
+  </section>
+
+  <!-- STORAGE -->
+  <section id="tab-storage" class="tab-content" style="display:none;">
+    <div class="card">
+      <div class="card-title">Stored data</div>
+      <p class="card-desc">Signals + 15m candles are saved per symbol with timestamps. Other strategy engines can read this structure.</p>
+      <div class="stat-pills" id="storageStats">
+        <div class="pill"><div class="n" id="statSignals">0</div><div class="l">Signals</div></div>
+        <div class="pill"><div class="n" id="statCandles">0</div><div class="l">Candles</div></div>
+        <div class="pill"><div class="n" id="statSymbols">0</div><div class="l">Symbols</div></div>
+      </div>
+      <div class="row">
+        <button class="btn btn-ghost" onclick="refreshStorageStats()">Refresh</button>
+        <button class="btn btn-success" onclick="exportData()">Download JSON</button>
+        <button class="btn btn-danger" onclick="clearAllData()">Delete all</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- OUTCOMES -->
+  <section id="tab-outcomes" class="tab-content" style="display:none;">
+    <div class="card">
+      <div class="card-title">Signal outcomes</div>
+      <p class="card-desc">TP first = win · SL first = loss · neither in 4h = expired. Net of fees & slippage.</p>
+      <button class="btn" onclick="recalcOutcomes()">Recalculate</button>
+      <div class="stat-pills" style="margin-top:14px;">
+        <div class="pill"><div class="n" id="outSignals">0</div><div class="l">Signals</div></div>
+        <div class="pill"><div class="n" id="outResolved">0</div><div class="l">Resolved</div></div>
+        <div class="pill"><div class="n" id="outHit">—</div><div class="l">Hit rate</div></div>
+        <div class="pill"><div class="n" id="outAvgR">—</div><div class="l">Avg net R</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">By symbol</div>
+      <div id="outcomesTable" class="empty">No data yet.</div>
+    </div>
+  </section>
+
+  <!-- STRATEGIES -->
+  <section id="tab-strategies" class="tab-content" style="display:none;">
+    <div class="card">
+      <div class="card-title">Strategy engine</div>
+      <p class="card-desc">Rule variants replayed on stored candles. Ranked on first 70%, validated on last 30%.</p>
+      <div class="row">
+        <button class="btn btn-ghost" onclick="backfillCandles()">Backfill ~10 days</button>
+        <button class="btn" onclick="runStrategyAnalysis()">Re-run analysis</button>
+      </div>
+      <div id="strategyResults" class="empty" style="margin-top:16px;">Need more stored data (≥30 signals).</div>
+    </div>
+  </section>
+
+  <!-- RANK -->
+  <section id="tab-rank" class="tab-content" style="display:none;">
+    <div class="card">
+      <div class="card-title">Rank-move strategies</div>
+      <p class="card-desc">24h ranking jumps → ride / fade rules with TP/SL.</p>
+      <div class="row" style="margin-bottom:12px;">
+        <div>
+          <label>Pairs</label>
+          <select id="rankPairs"><option>100</option><option selected>150</option></select>
+        </div>
+        <div>
+          <label>Window</label>
+          <select id="rankDays"><option>10 days</option><option selected>20 days</option><option>30 days</option></select>
+        </div>
+        <button class="btn" onclick="analyzeRankMoves()" style="align-self:flex-end;">Analyze</button>
+      </div>
+      <div id="rankResults" class="empty">Run Live scans first to populate candles.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Perpetual trading carries financial risk. Scores are heuristics, not predictions.
+</footer>
+
+<!-- DETAIL OVERLAY -->
+<div class="overlay" id="detailOverlay">
+  <div class="overlay-panel" id="detailPanel"></div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>Settings & Data</h2>
+      <button class="close-btn" id="closeSettings">×</button>
+    </div>
+    <p class="sub">Storage key, export/import, risk defaults.</p>
+
+    <div class="section">
+      <h3>Storage Key</h3>
+      <div class="key-box" id="storageKeyDisplay">binfobits_quant_v2</div>
+      <div class="row">
+        <button class="btn btn-ghost" onclick="copyStorageKey()">Copy key</button>
+        <button class="btn btn-ghost" onclick="copyFullData()">Copy full JSON</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Data Management</h3>
+      <div class="row" style="margin-bottom:8px;">
+        <button class="btn btn-success" onclick="exportData()">Export JSON</button>
+        <label class="btn btn-ghost" style="cursor:pointer;">
+          Import JSON
+          <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
+        </label>
+        <button class="btn btn-danger" onclick="clearAllData()">Clear all</button>
+      </div>
+      <p style="font-size:0.75rem;color:var(--muted);">Export = backup. Import can replace or merge.</p>
+    </div>
+
+    <div class="section">
+      <h3>Risk Defaults</h3>
+      <div class="grid-2">
+        <div>
+          <label>Account balance (USDT)</label>
+          <input type="number" id="setBalance" value="1000" min="10">
+        </div>
+        <div>
+          <label>Risk % per trade</label>
+          <input type="number" id="setRiskPct" value="0.75" min="0.1" max="5" step="0.05">
+        </div>
+      </div>
+      <button class="btn" style="margin-top:10px;" onclick="saveRiskSettings()">Save</button>
+    </div>
+
+    <div class="section">
+      <h3>Utilities</h3>
+      <div class="row">
+        <button class="btn btn-ghost" onclick="resetFees()">Reset fees</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== STORAGE ==================== */
+const STORAGE_KEY = 'binfobits_quant_v2';
+
+const DEFAULTS = {
+  version: 2,
+  signals: [],           // array of signal objects
+  tokens: {},            // { "BTCUSDT": { lastUpdate, candles: [], meta: {} } }
+  settings: {
+    balance: 1000,
+    riskPct: 0.75,
+    takerFee: 0.05,
+    makerFee: 0.02,
+    slippage: 0.03,
+    fundingPct: 0.01
+  }
+};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULTS);
+    const p = JSON.parse(raw);
+    // migrate old shape if needed
+    if (p.candles && !p.tokens) {
+      p.tokens = {};
+      Object.keys(p.candles).forEach(sym => {
+        p.tokens[sym] = { lastUpdate: Date.now(), candles: p.candles[sym], meta: {} };
+      });
+      delete p.candles;
+    }
+    return { ...structuredClone(DEFAULTS), ...p };
+  } catch {
+    return structuredClone(DEFAULTS);
+  }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let DB = loadData();
+
+/* ==================== UI HELPERS ==================== */
+function toast(msg, ms = 2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(s => s.style.display = 'none');
+  document.getElementById('tab-' + name).style.display = 'block';
+  document.querySelectorAll('#menuDropdown button[data-tab]').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+  closeMenu();
+  if (name === 'storage') refreshStorageStats();
+  if (name === 'outcomes') recalcOutcomes();
+}
+
+/* Menu */
+const menuBtn = document.getElementById('menuBtn');
+const menuDropdown = document.getElementById('menuDropdown');
+function closeMenu() { menuDropdown.classList.remove('open'); menuBtn.classList.remove('active'); }
+menuBtn.onclick = (e) => {
+  e.stopPropagation();
+  menuDropdown.classList.toggle('open');
+  menuBtn.classList.toggle('active');
+};
+document.addEventListener('click', () => closeMenu());
+menuDropdown.addEventListener('click', e => {
+  if (e.target.dataset.tab) showTab(e.target.dataset.tab);
+  if (e.target.id === 'menuSettings') openSettings();
+});
+
+/* Settings */
+const settingsModal = document.getElementById('settingsModal');
+function openSettings() {
+  document.getElementById('storageKeyDisplay').textContent = STORAGE_KEY;
+  document.getElementById('setBalance').value = DB.settings.balance;
+  document.getElementById('setRiskPct').value = DB.settings.riskPct;
+  settingsModal.classList.add('open');
+  closeMenu();
+}
+document.getElementById('settingsBtn').onclick = openSettings;
+document.getElementById('closeSettings').onclick = () => settingsModal.classList.remove('open');
+settingsModal.addEventListener('click', e => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
+
+/* ==================== SETTINGS ACTIONS ==================== */
+function copyStorageKey() {
+  navigator.clipboard.writeText(STORAGE_KEY).then(() => toast('Storage key copied'));
+}
+function copyFullData() {
+  navigator.clipboard.writeText(JSON.stringify(DB, null, 2)).then(() => toast('Full JSON copied'));
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `binfobits-v2-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('JSON downloaded');
+}
+function importData(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.signals && !imported.tokens) throw new Error('Invalid format');
+      if (confirm('Replace all data with imported file?\nCancel = merge signals + tokens')) {
+        DB = { ...structuredClone(DEFAULTS), ...imported };
+      } else {
+        DB.signals = [...(DB.signals||[]), ...(imported.signals||[])];
+        Object.assign(DB.tokens || (DB.tokens={}), imported.tokens || {});
+      }
+      saveData(DB);
+      refreshStorageStats();
+      toast('Import successful');
+    } catch (err) {
+      toast('Import failed: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+function clearAllData() {
+  if (!confirm('Delete ALL signals and token data? Cannot be undone.')) return;
+  DB = structuredClone(DEFAULTS);
+  saveData(DB);
+  refreshStorageStats();
+  document.getElementById('resultsArea').innerHTML = '<div class="empty">No scan yet.</div>';
+  toast('All data cleared');
+}
+function saveRiskSettings() {
+  DB.settings.balance = parseFloat(document.getElementById('setBalance').value) || 1000;
+  DB.settings.riskPct = parseFloat(document.getElementById('setRiskPct').value) || 0.75;
+  saveData(DB);
+  toast('Risk settings saved');
+}
+function resetFees() {
+  document.getElementById('takerFee').value = 0.05;
+  document.getElementById('makerFee').value = 0.02;
+  document.getElementById('slippage').value = 0.03;
+  document.getElementById('fundingPct').value = 0.01;
+  toast('Fees reset');
+}
+
+/* ==================== STORAGE STATS ==================== */
+function refreshStorageStats() {
+  const sigs = DB.signals || [];
+  const tokens = DB.tokens || {};
+  const symbols = Object.keys(tokens);
+  let totalCandles = 0;
+  symbols.forEach(s => totalCandles += (tokens[s].candles || []).length);
+  document.getElementById('statSignals').textContent = sigs.length;
+  document.getElementById('statCandles').textContent = totalCandles;
+  document.getElementById('statSymbols').textContent = symbols.length;
+}
+
+/* ==================== FUNDING ==================== */
+function updateFundingStatus() {
+  const utcH = new Date().getUTCHours();
+  const nexts = [0, 8, 16, 24];
+  const next = nexts.find(h => h > utcH) ?? 24;
+  const hoursLeft = next - utcH;
+  const el = document.getElementById('fundingStatus');
+  if (hoursLeft >= 4) {
+    el.innerHTML = `<span class="status good">Good window.</span> Trade now can avoid funding if closed within 4h. Next funding in ~${hoursLeft}h.`;
+  } else {
+    el.innerHTML = `Near funding (in ~${hoursLeft}h). Prefer shorter holds.`;
+  }
+}
+updateFundingStatus();
+setInterval(updateFundingStatus, 60000);
+
+/* ==================== LIVE SCAN ==================== */
+async function scanMarket() {
+  const btn = document.getElementById('scanBtn');
+  const status = document.getElementById('scanStatus');
+  btn.disabled = true;
+  status.textContent = 'Fetching tickers…';
+
+  try {
+    const tickRes = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
+    const tickers = await tickRes.json();
+    const minVol = parseFloat(document.getElementById('minVol').value) * 1e6;
+    const pairLimit = parseInt(document.getElementById('pairCount').value);
+
+    let usdm = tickers
+      .filter(t => t.symbol.endsWith('USDT') && parseFloat(t.quoteVolume) >= minVol)
+      .sort((a,b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume))
+      .slice(0, pairLimit);
+
+    status.textContent = `Scanning ${usdm.length} pairs…`;
+
+    const results = [];
+    const topN = parseInt(document.getElementById('topN').value);
+    const minRR = parseFloat(document.getElementById('minRR').value);
+    const taker = parseFloat(document.getElementById('takerFee').value) / 100;
+    const slip = parseFloat(document.getElementById('slippage').value) / 100;
+
+    for (let i = 0; i < usdm.length; i += 6) {
+      const batch = usdm.slice(i, i + 6);
+      await Promise.all(batch.map(async t => {
+        try {
+          const kRes = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${t.symbol}&interval=15m&limit=32`);
+          const kl = await kRes.json();
+          if (!Array.isArray(kl) || kl.length < 26) return;
+
+          const highs = kl.map(k => +k[2]);
+          const lows  = kl.map(k => +k[3]);
+          const closes= kl.map(k => +k[4]);
+          const last = closes[closes.length-1];
+          const hi = Math.max(...highs.slice(-24));
+          const lo = Math.min(...lows.slice(-24));
+          const range = hi - lo;
+          if (range <= 0) return;
+
+          const pos = (last - lo) / range;
+          let side = null, tp, sl, score = 0;
+
+          if (pos <= 0.32) {
+            side = 'LONG';
+            tp = lo + range * 0.58;
+            sl = lo - range * 0.14;
+            score = (0.32 - pos) * 12 + (range / last * 80);
+          } else if (pos >= 0.68) {
+            side = 'SHORT';
+            tp = hi - range * 0.58;
+            sl = hi + range * 0.14;
+            score = (pos - 0.68) * 12 + (range / last * 80);
+          }
+          if (!side) return;
+
+          const risk = Math.abs(last - sl);
+          const reward = Math.abs(tp - last);
+          const rr = reward / risk;
+          if (rr < minRR) return;
+
+          // expected net R after costs (rough)
+          const costR = (taker * 2 + slip * 2) / (risk / last);
+          const netRR = rr - costR;
+
+          // store token candles with timestamp
+          if (!DB.tokens[t.symbol]) {
+            DB.tokens[t.symbol] = { lastUpdate: 0, candles: [], meta: {} };
+          }
+          const tok = DB.tokens[t.symbol];
+          kl.forEach(k => {
+            const candle = { t: k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5] };
+            if (!tok.candles.some(c => c.t === candle.t)) {
+              tok.candles.push(candle);
+            }
+          });
+          // keep last 300 candles per symbol
+          if (tok.candles.length > 300) tok.candles = tok.candles.slice(-300);
+          tok.lastUpdate = Date.now();
+          tok.meta = {
+            lastPrice: last,
+            range24: range,
+            posInRange: +pos.toFixed(3),
+            vol24: +t.quoteVolume
+          };
+
+          results.push({
+            symbol: t.symbol,
+            side,
+            entry: last,
+            tp,
+            sl,
+            rr: +rr.toFixed(2),
+            netRR: +netRR.toFixed(2),
+            score: +score.toFixed(2),
+            vol24: (parseFloat(t.quoteVolume)/1e6).toFixed(1),
+            pos: Math.round(pos * 100),
+            rangePct: +(range / last * 100).toFixed(2),
+            ts: Date.now()
+          });
+        } catch (_) {}
+      }));
+      status.textContent = `Scanned ${Math.min(i+6, usdm.length)} / ${usdm.length}`;
+    }
+
+    results.sort((a,b) => b.score - a.score);
+    const top = results.slice(0, topN);
+
+    // save signals
+    const now = Date.now();
+    top.forEach(r => {
+      DB.signals.push({
+        id: `${now}_${r.symbol}`,
+        ts: now,
+        symbol: r.symbol,
+        side: r.side,
+        entry: r.entry,
+        tp: r.tp,
+        sl: r.sl,
+        rr: r.rr,
+        netRR: r.netRR,
+        score: r.score,
+        pos: r.pos,
+        rangePct: r.rangePct,
+        source: 'range-fade-15m',
+        status: 'open'
+      });
+    });
+    if (DB.signals.length > 2500) DB.signals = DB.signals.slice(-2500);
+    saveData(DB);
+
+    renderResults(top);
+    status.textContent = `Done · ${top.length} setups · ${new Date().toLocaleTimeString()}`;
+    document.getElementById('resultCount').textContent = top.length ? `${top.length} setups` : '';
+    refreshStorageStats();
+  } catch (err) {
+    status.textContent = 'Error: ' + err.message;
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('scanBtn').onclick = scanMarket;
+
+/* ==================== RENDER RESULTS AS CARDS ==================== */
+function renderResults(list) {
+  const area = document.getElementById('resultsArea');
+  if (!list.length) {
+    area.innerHTML = '<div class="empty">No setups matching filters.</div>';
+    return;
+  }
+
+  const bal = DB.settings.balance || 1000;
+  const riskPct = (DB.settings.riskPct || 0.75) / 100;
+
+  let html = '<div class="setup-grid">';
+  list.forEach((r, idx) => {
+    const sideClass = r.side === 'LONG' ? 'long' : 'short';
+    const riskDist = Math.abs(r.entry - r.sl);
+    const riskAmt = bal * riskPct;
+    const size = riskDist > 0 ? (riskAmt / riskDist) : 0;
+    const expPnL = (r.netRR * riskAmt).toFixed(2);
+    const validity = r.score > 4 ? 'good' : (r.score > 2.5 ? 'warn' : 'bad');
+    const validLabel = validity === 'good' ? 'Strong' : (validity === 'warn' ? 'Moderate' : 'Weak');
+
+    html += `
+      <div class="setup-card ${sideClass}" data-idx="${idx}">
+        <div class="setup-top">
+          <div class="setup-symbol">${r.symbol.replace('USDT','')}</div>
+          <span class="side-badge ${sideClass}">${r.side}</span>
+        </div>
+        <div class="setup-meta">
+          <div class="meta-item"><span>Entry</span><strong>${fmt(r.entry)}</strong></div>
+          <div class="meta-item"><span>R:R</span><strong>${r.rr}</strong></div>
+          <div class="meta-item"><span>TP</span><strong>${fmt(r.tp)}</strong></div>
+          <div class="meta-item"><span>SL</span><strong>${fmt(r.sl)}</strong></div>
+        </div>
+        <div class="setup-footer">
+          <div class="validity">
+            <span class="dot ${validity}"></span>
+            ${validLabel} · Score ${r.score}
+          </div>
+          <div class="pnl-est ${r.netRR >= 0 ? '' : 'neg'}">≈ $${expPnL}</div>
+        </div>
+      </div>`;
+  });
+  html += '</div>';
+  area.innerHTML = html;
+
+  // attach click handlers
+  area.querySelectorAll('.setup-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const idx = +card.dataset.idx;
+      openDetail(list[idx]);
+    });
+  });
+}
+
+function fmt(n) {
+  if (n >= 1) return n.toPrecision(5);
+  if (n >= 0.01) return n.toFixed(5);
+  return n.toPrecision(4);
+}
+
+/* ==================== DETAIL OVERLAY ==================== */
+function openDetail(r) {
+  const bal = DB.settings.balance || 1000;
+  const riskPct = (DB.settings.riskPct || 0.75) / 100;
+  const riskDist = Math.abs(r.entry - r.sl);
+  const riskAmt = bal * riskPct;
+  const size = riskDist > 0 ? riskAmt / riskDist : 0;
+  const notional = size * r.entry;
+  const expPnL = r.netRR * riskAmt;
+  const sideClass = r.side === 'LONG' ? 'long' : 'short';
+
+  // simple validity timer: setups considered fresh for 45 min
+  const ageMin = Math.floor((Date.now() - (r.ts || Date.now())) / 60000);
+  const remainMin = Math.max(0, 45 - ageMin);
+  const timerColor = remainMin > 20 ? 'var(--green)' : (remainMin > 8 ? 'var(--yellow)' : 'var(--red)');
+
+  const panel = document.getElementById('detailPanel');
+  panel.innerHTML = `
+    <div class="overlay-header">
+      <h2>${r.symbol} <span class="side-badge ${sideClass}" style="font-size:0.75rem;vertical-align:middle;">${r.side}</span></h2>
+      <button class="close-btn" onclick="closeDetail()">×</button>
+    </div>
+
+    <div class="timer-box">
+      <div class="label">Setup validity window</div>
+      <div class="value" style="color:${timerColor}">${remainMin} min left</div>
+      <div class="label" style="margin-top:4px;">Freshness decays after ~45 min</div>
+    </div>
+
+    <div class="detail-row"><span>Entry</span><strong>${fmt(r.entry)}</strong></div>
+    <div class="detail-row"><span>Take Profit</span><strong style="color:var(--green)">${fmt(r.tp)}</strong></div>
+    <div class="detail-row"><span>Stop Loss</span><strong style="color:var(--red)">${fmt(r.sl)}</strong></div>
+    <div class="detail-row"><span>Risk : Reward</span><strong>${r.rr}</strong></div>
+    <div class="detail-row"><span>Net R (after costs)</span><strong>${r.netRR}</strong></div>
+    <div class="detail-row"><span>Score</span><strong>${r.score}</strong></div>
+    <div class="detail-row"><span>Position in 24-range</span><strong>${r.pos}%</strong></div>
+    <div class="detail-row"><span>Range width</span><strong>${r.rangePct}%</strong></div>
+    <div class="detail-row"><span>24h Volume</span><strong>$${r.vol24}M</strong></div>
+
+    <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+      <div class="detail-row"><span>Account risk (${(riskPct*100).toFixed(2)}%)</span><strong>$${riskAmt.toFixed(2)}</strong></div>
+      <div class="detail-row"><span>Suggested size</span><strong>${size.toFixed(4)} ${r.symbol.replace('USDT','')}</strong></div>
+      <div class="detail-row"><span>Notional</span><strong>≈ $${notional.toFixed(0)}</strong></div>
+      <div class="detail-row"><span>Expected net PnL</span><strong style="color:${expPnL>=0?'var(--green)':'var(--red)'}">$${expPnL.toFixed(2)}</strong></div>
+    </div>
+
+    <button class="btn" style="width:100%;margin-top:18px;" onclick="closeDetail()">Close</button>
+  `;
+  document.getElementById('detailOverlay').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('open');
+}
+document.getElementById('detailOverlay').addEventListener('click', e => {
+  if (e.target.id === 'detailOverlay') closeDetail();
+});
+
+/* ==================== OUTCOMES ==================== */
+function recalcOutcomes() {
+  const sigs = DB.signals || [];
+  document.getElementById('outSignals').textContent = sigs.length;
+  document.getElementById('outResolved').textContent = '—';
+  document.getElementById('outHit').textContent = '—';
+  document.getElementById('outAvgR').textContent = '—';
+
+  const bySym = {};
+  sigs.forEach(s => {
+    bySym[s.symbol] = (bySym[s.symbol] || 0) + 1;
+  });
+  const entries = Object.entries(bySym).sort((a,b) => b[1]-a[1]);
+  const tbl = document.getElementById('outcomesTable');
+  if (!entries.length) {
+    tbl.innerHTML = '<div class="empty">No data yet.</div>';
+    return;
+  }
+  let html = '<div style="font-size:0.85rem;">';
+  entries.slice(0,40).forEach(([sym, n]) => {
+    html += `<div class="detail-row"><span>${sym}</span><strong>${n}</strong></div>`;
+  });
+  html += '</div>';
+  tbl.innerHTML = html;
+}
+
+/* ==================== PLACEHOLDERS ==================== */
+function backfillCandles() {
+  toast('Backfill: run Live scan repeatedly or implement bulk kline download');
+}
+function runStrategyAnalysis() {
+  const n = (DB.signals || []).length;
+  const el = document.getElementById('strategyResults');
+  if (n < 30) {
+    el.innerHTML = `<div class="empty">Need ≥30 signals (currently ${n}). Keep scanning.</div>`;
+  } else {
+    el.innerHTML = `<div class="empty">${n} signals ready.<br>Full walk-forward engine can be plugged into the tokens{} structure.</div>`;
+  }
+}
+function analyzeRankMoves() {
+  document.getElementById('rankResults').innerHTML = `
+    <div class="empty">Uses stored token candles to rebuild rankings and test ride/fade rules.<br>Populate data via Live Scan first.</div>`;
+}
+
+/* Init */
+refreshStorageStats();
+</script>
+</body>
+</html>
