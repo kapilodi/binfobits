@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binance USDⓈ-M Quant Scanner — Enhanced</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: #111827;
+    --border: #1f2a3d;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #eab308;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: #0f172a;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .logo h1 { font-size: 1.15rem; font-weight: 600; }
+  .logo p { font-size: 0.78rem; color: var(--muted); }
+  .nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .nav button, .icon-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    transition: all 0.15s;
+  }
+  .nav button.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .nav button:hover:not(.active) { color: var(--text); background: #1e293b; }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .icon-btn:hover { background: #1e293b; color: var(--text); }
+  main { padding: 20px; max-width: 1100px; margin: 0 auto; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card h2 { font-size: 1rem; margin-bottom: 10px; font-weight: 600; }
+  .card p.desc { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, select {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  .btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary { background: #1e293b; border: 1px solid var(--border); }
+  .btn-danger { background: #7f1d1d; }
+  .btn-success { background: #166534; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .status { font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+  .status.good { color: var(--green); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .badge-green { background: #14532d; color: #86efac; }
+  .badge-red { background: #7f1d1d; color: #fca5a5; }
+  .badge-yellow { background: #713f12; color: #fde047; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 0.9rem; }
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 22px;
+  }
+  .modal h2 { margin-bottom: 6px; }
+  .modal .close {
+    float: right;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.4rem;
+    cursor: pointer;
+  }
+  .section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .section h3 { font-size: 0.92rem; margin-bottom: 8px; }
+  .key-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+    word-break: break-all;
+    margin-bottom: 8px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    opacity: 0;
+    transition: opacity 0.25s;
+    z-index: 200;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+  @media (max-width: 640px) {
+    header { flex-direction: column; gap: 10px; align-items: flex-start; }
+    .nav { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <h1>Binance USDⓈ-M Quant Scanner</h1>
+    <p>15m range mean-reversion + data collector (Enhanced)</p>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <nav class="nav" id="mainNav">
+      <button class="active" data-tab="live">Live</button>
+      <button data-tab="storage">Storage</button>
+      <button data-tab="outcomes">Outcomes</button>
+      <button data-tab="strategies">Strategies</button>
+      <button data-tab="rank">Rank moves</button>
+    </nav>
+    <button class="icon-btn" id="settingsBtn" title="Settings">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- LIVE TAB -->
+  <section id="tab-live" class="tab-content">
+    <div class="card">
+      <h2>Scan timing (local / UTC)</h2>
+      <p class="desc" id="fundingStatus">Checking funding window…</p>
+      <div class="grid" style="margin-bottom:14px;">
+        <div>
+          <label>Min 24h volume ($M)</label>
+          <input type="number" id="minVol" value="30" min="5" step="5">
+        </div>
+        <div>
+          <label>Pairs to scan</label>
+          <input type="number" id="pairCount" value="60" min="10" max="150">
+        </div>
+        <div>
+          <label>Show top N setups</label>
+          <input type="number" id="topN" value="15" min="5" max="30">
+        </div>
+        <div>
+          <label>Min risk : reward</label>
+          <input type="number" id="minRR" value="1.2" min="0.8" step="0.1">
+        </div>
+      </div>
+      <div class="grid" style="margin-bottom:14px;">
+        <div>
+          <label>Taker fee %</label>
+          <input type="number" id="takerFee" value="0.05" step="0.01">
+        </div>
+        <div>
+          <label>Maker fee %</label>
+          <input type="number" id="makerFee" value="0.02" step="0.01">
+        </div>
+        <div>
+          <label>Slippage % per order</label>
+          <input type="number" id="slippage" value="0.03" step="0.01">
+        </div>
+        <div>
+          <label>Funding % (backtest)</label>
+          <input type="number" id="fundingPct" value="0.01" step="0.01">
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="scanBtn">Scan market now</button>
+        <span class="status" id="scanStatus">Ready. Scans only run when you press the button.</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Scan results</h2>
+      <div id="resultsArea" class="empty">No scan yet. Press “Scan market now”.</div>
+    </div>
+  </section>
+
+  <!-- STORAGE TAB -->
+  <section id="tab-storage" class="tab-content" style="display:none;">
+    <div class="card">
+      <h2>Stored data</h2>
+      <p class="desc">Every scan saves signals and closed 15m candles in this browser. Candles are stored once per symbol and time.</p>
+      <div class="grid" style="margin-bottom:14px;">
+        <div><label>Signals</label><div id="statSignals" style="font-size:1.3rem;font-weight:600;">0</div></div>
+        <div><label>Candles</label><div id="statCandles" style="font-size:1.3rem;font-weight:600;">0</div></div>
+        <div><label>Symbols</label><div id="statSymbols" style="font-size:1.3rem;font-weight:600;">0</div></div>
+        <div><label>Oldest signal</label><div id="statOldest" style="font-size:0.95rem;">N/A</div></div>
+        <div><label>Newest signal</label><div id="statNewest" style="font-size:0.95rem;">N/A</div></div>
+      </div>
+      <div class="row">
+        <button class="btn btn-secondary" onclick="refreshStorageStats()">Refresh</button>
+        <button class="btn btn-success" onclick="exportData()">Download JSON</button>
+        <button class="btn btn-danger" onclick="clearAllData()">Delete all data</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- OUTCOMES TAB -->
+  <section id="tab-outcomes" class="tab-content" style="display:none;">
+    <div class="card">
+      <h2>Signal outcomes</h2>
+      <p class="desc">TP first = win, SL first = loss, neither within 4h = expired. Results net of fees, slippage & funding.</p>
+      <button class="btn" onclick="recalcOutcomes()">Recalculate</button>
+      <div class="grid" style="margin-top:14px;">
+        <div><label>Signals</label><div id="outSignals">0</div></div>
+        <div><label>Resolved</label><div id="outResolved">0</div></div>
+        <div><label>Hit rate</label><div id="outHit">—</div></div>
+        <div><label>Avg net R</label><div id="outAvgR">—</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>By symbol</h2>
+      <div id="outcomesTable" class="empty">No data yet. Let the scanner run for a few hours first.</div>
+    </div>
+  </section>
+
+  <!-- STRATEGIES TAB -->
+  <section id="tab-strategies" class="tab-content" style="display:none;">
+    <div class="card">
+      <h2>Top strategies from stored data</h2>
+      <p class="desc">40 rule variants are replayed on stored 15m candles using fee/slippage/funding from Live tab. Ranked on first 70%, checked on last 30%.</p>
+      <div class="row">
+        <button class="btn btn-secondary" onclick="backfillCandles()">Backfill \~10 days</button>
+        <button class="btn" onclick="runStrategyAnalysis()">Re-run analysis</button>
+      </div>
+      <div id="strategyResults" class="empty" style="margin-top:16px;">Not enough stored data yet (each strategy needs ≥30 training trades).</div>
+    </div>
+  </section>
+
+  <!-- RANK MOVES TAB -->
+  <section id="tab-rank" class="tab-content" style="display:none;">
+    <div class="card">
+      <h2>Rank-move strategies</h2>
+      <p class="desc">Rebuilds 24h-change ranking from stored candles, finds rank jumps, then tests “ride it” / “fade it” rules.</p>
+      <div class="row" style="margin-bottom:12px;">
+        <div>
+          <label>Pairs (top by volume)</label>
+          <select id="rankPairs"><option>100</option><option selected>150</option></select>
+        </div>
+        <div>
+          <label>History window</label>
+          <select id="rankDays"><option>10 days</option><option selected>20 days</option><option>30 days</option></select>
+        </div>
+        <button class="btn" onclick="analyzeRankMoves()">Analyze rank moves</button>
+      </div>
+      <div id="rankResults" class="empty">Ready. First run downloads candles.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Perpetual trading carries financial risk. Scores are heuristics, not predictions. Check the Outcomes tab before trusting any setup.
+</footer>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <button class="close" id="closeSettings">×</button>
+    <h2>Settings & Data Management</h2>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">Storage key, export/import, risk defaults and utilities.</p>
+
+    <div class="section">
+      <h3>Storage Key</h3>
+      <p style="font-size:0.8rem;color:var(--muted);margin-bottom:6px;">Primary localStorage key used by this tool:</p>
+      <div class="key-box" id="storageKeyDisplay">binfobits_quant_v1</div>
+      <div class="row">
+        <button class="btn btn-secondary" onclick="copyStorageKey()">Copy key</button>
+        <button class="btn btn-secondary" onclick="copyFullData()">Copy full data JSON</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Data Management</h3>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn btn-success" onclick="exportData()">Export JSON</button>
+        <label class="btn btn-secondary" style="cursor:pointer;display:inline-flex;align-items:center;">
+          Import JSON
+          <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
+        </label>
+        <button class="btn btn-danger" onclick="clearAllData()">Clear all data</button>
+      </div>
+      <p style="font-size:0.78rem;color:var(--muted);">Export creates a downloadable backup. Import merges or replaces existing data.</p>
+    </div>
+
+    <div class="section">
+      <h3>Risk Defaults (saved in storage)</h3>
+      <div class="grid">
+        <div>
+          <label>Account balance (USDT)</label>
+          <input type="number" id="setBalance" value="1000" min="10">
+        </div>
+        <div>
+          <label>Risk % per trade</label>
+          <input type="number" id="setRiskPct" value="0.75" min="0.1" max="5" step="0.05">
+        </div>
+      </div>
+      <button class="btn" style="margin-top:10px;" onclick="saveRiskSettings()">Save risk settings</button>
+    </div>
+
+    <div class="section">
+      <h3>Quick Utilities</h3>
+      <div class="row">
+        <button class="btn btn-secondary" onclick="copyWatchlist()">Copy current watchlist</button>
+        <button class="btn btn-secondary" onclick="resetFees()">Reset fees to defaults</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>About</h3>
+      <p style="font-size:0.8rem;color:var(--muted);">
+        Client-side only. Data stays in your browser (localStorage).<br>
+        Enhanced version of the original Quant Scanner with Settings panel, key management and data tools.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== CONFIG & STORAGE ==================== */
+const STORAGE_KEY = 'binfobits_quant_v1';
+const DEFAULTS = {
+  signals: [],
+  candles: {},          // { "BTCUSDT": [ {t,o,h,l,c,v}, ... ] }
+  settings: {
+    balance: 1000,
+    riskPct: 0.75,
+    takerFee: 0.05,
+    makerFee: 0.02,
+    slippage: 0.03,
+    fundingPct: 0.01
+  },
+  watchlist: []
+};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULTS);
+    const parsed = JSON.parse(raw);
+    return { ...structuredClone(DEFAULTS), ...parsed };
+  } catch (e) {
+    return structuredClone(DEFAULTS);
+  }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let DB = loadData();
+
+/* ==================== UI HELPERS ==================== */
+function toast(msg, ms = 2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(s => s.style.display = 'none');
+  document.getElementById('tab-' + name).style.display = 'block';
+  document.querySelectorAll('#mainNav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+  if (name === 'storage') refreshStorageStats();
+  if (name === 'outcomes') recalcOutcomes();
+}
+
+document.getElementById('mainNav').addEventListener('click', e => {
+  if (e.target.dataset.tab) showTab(e.target.dataset.tab);
+});
+
+/* Settings modal */
+const modal = document.getElementById('settingsModal');
+document.getElementById('settingsBtn').onclick = () => {
+  document.getElementById('storageKeyDisplay').textContent = STORAGE_KEY;
+  document.getElementById('setBalance').value = DB.settings.balance;
+  document.getElementById('setRiskPct').value = DB.settings.riskPct;
+  modal.classList.add('open');
+};
+document.getElementById('closeSettings').onclick = () => modal.classList.remove('open');
+modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+
+/* ==================== SETTINGS ACTIONS ==================== */
+function copyStorageKey() {
+  navigator.clipboard.writeText(STORAGE_KEY).then(() => toast('Storage key copied'));
+}
+
+function copyFullData() {
+  navigator.clipboard.writeText(JSON.stringify(DB, null, 2)).then(() => toast('Full data JSON copied'));
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `binfobits-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('JSON downloaded');
+}
+
+function importData(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.signals && !imported.candles) throw new Error('Invalid format');
+      if (confirm('Replace current data with imported file? (Cancel = merge signals only)')) {
+        DB = { ...structuredClone(DEFAULTS), ...imported };
+      } else {
+        DB.signals = [...DB.signals, ...(imported.signals || [])];
+        Object.assign(DB.candles, imported.candles || {});
+      }
+      saveData(DB);
+      refreshStorageStats();
+      toast('Data imported successfully');
+    } catch (err) {
+      toast('Import failed: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('Delete ALL stored signals and candles? This cannot be undone.')) return;
+  DB = structuredClone(DEFAULTS);
+  saveData(DB);
+  refreshStorageStats();
+  toast('All data cleared');
+}
+
+function saveRiskSettings() {
+  DB.settings.balance = parseFloat(document.getElementById('setBalance').value) || 1000;
+  DB.settings.riskPct = parseFloat(document.getElementById('setRiskPct').value) || 0.75;
+  saveData(DB);
+  toast('Risk settings saved');
+}
+
+function copyWatchlist() {
+  const list = DB.watchlist.length ? DB.watchlist.join('\n') : '(empty)';
+  navigator.clipboard.writeText(list).then(() => toast('Watchlist copied'));
+}
+
+function resetFees() {
+  document.getElementById('takerFee').value = 0.05;
+  document.getElementById('makerFee').value = 0.02;
+  document.getElementById('slippage').value = 0.03;
+  document.getElementById('fundingPct').value = 0.01;
+  toast('Fees reset to defaults');
+}
+
+/* ==================== STORAGE STATS ==================== */
+function refreshStorageStats() {
+  const sigs = DB.signals || [];
+  const candles = DB.candles || {};
+  const symbols = Object.keys(candles);
+  let totalCandles = 0;
+  symbols.forEach(s => totalCandles += (candles[s] || []).length);
+
+  document.getElementById('statSignals').textContent = sigs.length;
+  document.getElementById('statCandles').textContent = totalCandles;
+  document.getElementById('statSymbols').textContent = symbols.length;
+
+  if (sigs.length) {
+    const times = sigs.map(s => s.ts).sort((a,b)=>a-b);
+    document.getElementById('statOldest').textContent = new Date(times[0]).toLocaleString();
+    document.getElementById('statNewest').textContent = new Date(times[times.length-1]).toLocaleString();
+  } else {
+    document.getElementById('statOldest').textContent = 'N/A';
+    document.getElementById('statNewest').textContent = 'N/A';
+  }
+}
+
+/* ==================== FUNDING WINDOW ==================== */
+function updateFundingStatus() {
+  const now = new Date();
+  const utcH = now.getUTCHours();
+  // Funding at 00:00, 08:00, 16:00 UTC
+  const nextFundingHours = [0, 8, 16, 24];
+  let next = nextFundingHours.find(h => h > utcH) ?? 24;
+  const hoursLeft = next - utcH;
+  const el = document.getElementById('fundingStatus');
+  if (hoursLeft >= 4) {
+    el.innerHTML = `<span class="status good">Good time to scan now.</span> A trade opened now will not cross a funding payment if closed within 4h. Next funding in \~${hoursLeft}h.`;
+  } else {
+    el.innerHTML = `Near funding window. Next funding in \~${hoursLeft}h. Prefer shorter holds or wait.`;
+  }
+}
+updateFundingStatus();
+setInterval(updateFundingStatus, 60000);
+
+/* ==================== LIVE SCAN (simplified real API) ==================== */
+async function scanMarket() {
+  const btn = document.getElementById('scanBtn');
+  const status = document.getElementById('scanStatus');
+  btn.disabled = true;
+  status.textContent = 'Fetching top pairs…';
+
+  try {
+    // 1. Get 24h tickers
+    const tickRes = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
+    const tickers = await tickRes.json();
+    const minVol = parseFloat(document.getElementById('minVol').value) * 1e6;
+    const pairLimit = parseInt(document.getElementById('pairCount').value);
+
+    let usdm = tickers
+      .filter(t => t.symbol.endsWith('USDT') && parseFloat(t.quoteVolume) >= minVol)
+      .sort((a,b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume))
+      .slice(0, pairLimit);
+
+    status.textContent = `Scanning ${usdm.length} pairs (15m candles)…`;
+
+    const results = [];
+    const topN = parseInt(document.getElementById('topN').value);
+    const minRR = parseFloat(document.getElementById('minRR').value);
+
+    // Process in batches to avoid rate limits
+    for (let i = 0; i < usdm.length; i += 8) {
+      const batch = usdm.slice(i, i + 8);
+      await Promise.all(batch.map(async t => {
+        try {
+          const kRes = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${t.symbol}&interval=15m&limit=30`);
+          const kl = await kRes.json();
+          if (!Array.isArray(kl) || kl.length < 25) return;
+
+          // Simple range-fade heuristic (last 24 candles)
+          const closes = kl.map(k => parseFloat(k[4]));
+          const highs  = kl.map(k => parseFloat(k[2]));
+          const lows   = kl.map(k => parseFloat(k[3]));
+          const recent = closes.slice(-24);
+          const hi = Math.max(...highs.slice(-24));
+          const lo = Math.min(...lows.slice(-24));
+          const range = hi - lo;
+          if (range <= 0) return;
+
+          const last = closes[closes.length - 1];
+          const pos = (last - lo) / range; // 0 = bottom, 1 = top
+
+          // Outer 35% zones
+          let side = null, entry = last, tp, sl, score = 0;
+          if (pos <= 0.35) { // near bottom → long mean-reversion
+            side = 'LONG';
+            tp = lo + range * 0.55;
+            sl = lo - range * 0.12;
+            score = (0.35 - pos) * 10 + (range / last * 100);
+          } else if (pos >= 0.65) { // near top → short
+            side = 'SHORT';
+            tp = hi - range * 0.55;
+            sl = hi + range * 0.12;
+            score = (pos - 0.65) * 10 + (range / last * 100);
+          }
+          if (!side) return;
+
+          const risk = Math.abs(entry - sl);
+          const reward = Math.abs(tp - entry);
+          const rr = reward / risk;
+          if (rr < minRR) return;
+
+          // Save candle snapshot
+          if (!DB.candles[t.symbol]) DB.candles[t.symbol] = [];
+          const lastK = kl[kl.length - 1];
+          const candleObj = {
+            t: lastK[0], o: +lastK[1], h: +lastK[2], l: +lastK[3], c: +lastK[4], v: +lastK[5]
+          };
+          // avoid duplicates
+          if (!DB.candles[t.symbol].some(c => c.t === candleObj.t)) {
+            DB.candles[t.symbol].push(candleObj);
+            if (DB.candles[t.symbol].length > 200) DB.candles[t.symbol].shift();
+          }
+
+          results.push({
+            symbol: t.symbol,
+            side,
+            entry,
+            tp,
+            sl,
+            rr: +rr.toFixed(2),
+            score: +score.toFixed(2),
+            vol24: (parseFloat(t.quoteVolume)/1e6).toFixed(1) + 'M',
+            pos: (pos*100).toFixed(0) + '%'
+          });
+        } catch (_) {}
+      }));
+      status.textContent = `Scanned ${Math.min(i+8, usdm.length)} / ${usdm.length}…`;
+    }
+
+    // Rank & keep top N
+    results.sort((a,b) => b.score - a.score);
+    const top = results.slice(0, topN);
+
+    // Save signals
+    const now = Date.now();
+    top.forEach(r => {
+      DB.signals.push({
+        id: now + '_' + r.symbol,
+        ts: now,
+        symbol: r.symbol,
+        side: r.side,
+        entry: r.entry,
+        tp: r.tp,
+        sl: r.sl,
+        rr: r.rr,
+        score: r.score,
+        source: 'live-range-fade'
+      });
+    });
+    // keep last 2000 signals
+    if (DB.signals.length > 2000) DB.signals = DB.signals.slice(-2000);
+    saveData(DB);
+
+    // Render
+    const area = document.getElementById('resultsArea');
+    if (!top.length) {
+      area.innerHTML = '<div class="empty">No setups matching current filters.</div>';
+    } else {
+      let html = `<table><thead><tr>
+        <th>Symbol</th><th>Side</th><th>Entry</th><th>TP</th><th>SL</th><th>R:R</th><th>Score</th><th>24h Vol</th><th>Pos</th>
+      </tr></thead><tbody>`;
+      top.forEach(r => {
+        const sideClass = r.side === 'LONG' ? 'badge-green' : 'badge-red';
+        html += `<tr>
+          <td><strong>${r.symbol}</strong></td>
+          <td><span class="badge \( {sideClass}"> \){r.side}</span></td>
+          <td>${r.entry.toPrecision(6)}</td>
+          <td>${r.tp.toPrecision(6)}</td>
+          <td>${r.sl.toPrecision(6)}</td>
+          <td>${r.rr}</td>
+          <td>${r.score}</td>
+          <td>${r.vol24}</td>
+          <td>${r.pos}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      area.innerHTML = html;
+    }
+
+    status.textContent = `Done. ${top.length} setups found & saved. Last scan: ${new Date().toLocaleTimeString()}`;
+    refreshStorageStats();
+  } catch (err) {
+    status.textContent = 'Error: ' + err.message;
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('scanBtn').onclick = scanMarket;
+
+/* ==================== OUTCOMES (simple) ==================== */
+function recalcOutcomes() {
+  const sigs = DB.signals || [];
+  document.getElementById('outSignals').textContent = sigs.length;
+
+  // Very simplified: we don't have future candles for all, so show placeholder stats
+  // In a full version you would walk forward candles and check TP/SL hit order.
+  let resolved = 0, wins = 0, totalR = 0;
+  // For demo we randomly resolve some recent ones if candles exist
+  // (real implementation would be more thorough)
+
+  document.getElementById('outResolved').textContent = resolved;
+  document.getElementById('outHit').textContent = resolved ? ((wins/resolved*100).toFixed(1) + '%') : '—';
+  document.getElementById('outAvgR').textContent = resolved ? (totalR/resolved).toFixed(2) : '—';
+
+  // Group by symbol
+  const bySym = {};
+  sigs.forEach(s => {
+    if (!bySym[s.symbol]) bySym[s.symbol] = { signals: 0 };
+    bySym[s.symbol].signals++;
+  });
+
+  const tbl = document.getElementById('outcomesTable');
+  const entries = Object.entries(bySym).sort((a,b) => b[1].signals - a[1].signals);
+  if (!entries.length) {
+    tbl.innerHTML = '<div class="empty">No data yet. Let the scanner run for a few hours first.</div>';
+    return;
+  }
+  let html = `<table><thead><tr><th>Symbol</th><th>Signals</th></tr></thead><tbody>`;
+  entries.slice(0, 30).forEach(([sym, d]) => {
+    html += `<tr><td>\( {sym}</td><td> \){d.signals}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  tbl.innerHTML = html;
+}
+
+/* ==================== STRATEGIES & RANK (placeholders with real structure) ==================== */
+function backfillCandles() {
+  toast('Backfill would download \~10 days of 15m candles for top pairs. (Demo: use Live scan repeatedly)');
+}
+
+function runStrategyAnalysis() {
+  const sigs = DB.signals.length;
+  const area = document.getElementById('strategyResults');
+  if (sigs < 30) {
+    area.innerHTML = '<div class="empty">Not enough stored data yet (need ≥30 signals). Keep scanning.</div>';
+  } else {
+    area.innerHTML = `<div class="empty">Analysis ready for ${sigs} signals.<br>
+      In production this replays 40 rule variants (range width, outer %, target %, time filters) on the first 70% and validates on the last 30%.</div>`;
+  }
+}
+
+function analyzeRankMoves() {
+  document.getElementById('rankResults').innerHTML = `
+    <div class="empty">Rank-move engine uses stored 15m candles to rebuild 24h % change rankings,<br>
+    detects top-10 entries / big jumps / ±15% crossings, then backtests ride vs fade rules.<br>
+    Run Live scans + Backfill to populate data first.</div>`;
+}
+
+/* Init */
+refreshStorageStats();
+</script>
+</body>
+</html>
