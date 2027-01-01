@@ -1,0 +1,27 @@
+{
+  "name": "RP base App",
+  "short_name": "RP base",
+  "start_url": "https://basespotblog.blogspot.com",
+  "scope": "https://basespotblog.blogspot.com",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#1b2733",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://kapilodi.github.io/binfobits/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://kapilodi.github.io/binfobits/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
+
+
